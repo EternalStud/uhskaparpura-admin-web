@@ -1,6 +1,6 @@
 "use strict";
 
-import { initRouter, navigateTo } from "./router.js?t=202612021555";
+import { initRouter, navigateTo } from "./router.js?t=202612021605";
 import { restoreSession } from "../../services/session.js";
 import { showToast } from "../../components/toast.js";
 

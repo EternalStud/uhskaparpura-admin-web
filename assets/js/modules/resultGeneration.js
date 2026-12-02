@@ -2023,20 +2023,20 @@ const formatExamNameHindi = (raw) => {
 };
 
 /**
- * Dynamically loads SheetJS (xlsx) library for native .xlsx Excel workbook export.
+ * Dynamically loads ExcelJS library for fully styled, print-ready .xlsx Excel workbooks.
  */
-const ensureXlsxLoaded = () => {
-    if (typeof window.XLSX !== "undefined") return Promise.resolve();
+const ensureExcelJsLoaded = () => {
+    if (typeof window.ExcelJS !== "undefined") return Promise.resolve();
     return new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[data-sheetjs="true"]');
+        const existing = document.querySelector('script[data-exceljs="true"]');
         if (existing) {
             existing.addEventListener("load", () => resolve());
-            existing.addEventListener("error", () => reject(new Error("Failed to load Excel export library.")));
+            existing.addEventListener("error", () => reject(new Error("Failed to load ExcelJS library.")));
             return;
         }
         const script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-        script.setAttribute("data-sheetjs", "true");
+        script.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+        script.setAttribute("data-exceljs", "true");
         script.onload = () => resolve();
         script.onerror = () => reject(new Error("Failed to load Excel export library. Please check your internet connection."));
         document.head.appendChild(script);
@@ -2044,7 +2044,8 @@ const ensureXlsxLoaded = () => {
 };
 
 /**
- * Exports the currently displayed results to a native .xlsx Excel workbook matching on-screen columns (including Practical marks).
+ * Exports the currently displayed results to a professionally styled, print-ready .xlsx Excel workbook
+ * matching all on-screen columns (including Practical marks).
  */
 const handleExportToExcel = async () => {
     const activeData = currentResults.find(r => r.classVal === activeClassVal);
@@ -2054,7 +2055,7 @@ const handleExportToExcel = async () => {
     }
 
     try {
-        await ensureXlsxLoaded();
+        await ensureExcelJsLoaded();
     } catch (err) {
         showToast(err.message || "Could not load Excel export library.", "error");
         return;
@@ -2102,12 +2103,10 @@ const handleExportToExcel = async () => {
 
     const isSenior = (activeClassVal === 11 || activeClassVal === 12);
 
-    // Sort students: for 11-12, sort by Stream (Science first, then Arts) and then by Roll No
     if (isSenior) {
         filteredStudents.sort((a, b) => {
             const streamDiff = getStreamOrder(a) - getStreamOrder(b);
             if (streamDiff !== 0) return streamDiff;
-
             const rollA = parseInt(a.rollNo, 10);
             const rollB = parseInt(b.rollNo, 10);
             if (isNaN(rollA) && isNaN(rollB)) return 0;
@@ -2135,8 +2134,41 @@ const handleExportToExcel = async () => {
         return s;
     };
 
-    const aoa = [];
-    const merges = [];
+    const wb = new window.ExcelJS.Workbook();
+    wb.creator = "U.H.S. Kaparpura Examination Portal";
+    wb.created = new Date();
+
+    const ws = wb.addWorksheet(`Class ${activeClassVal} Results`, {
+        pageSetup: {
+            paperSize: 9, // A4
+            orientation: "landscape",
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            horizontalCentered: true,
+            margins: { left: 0.35, right: 0.35, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 }
+        }
+    });
+
+    const thinBorder = {
+        top: { style: "thin", color: { argb: "FF334155" } },
+        left: { style: "thin", color: { argb: "FF334155" } },
+        bottom: { style: "thin", color: { argb: "FF334155" } },
+        right: { style: "thin", color: { argb: "FF334155" } }
+    };
+
+    const headerBorder = {
+        top: { style: "thin", color: { argb: "FF0F172A" } },
+        left: { style: "thin", color: { argb: "FF0F172A" } },
+        bottom: { style: "medium", color: { argb: "FF0F172A" } },
+        right: { style: "thin", color: { argb: "FF0F172A" } }
+    };
+
+    let totalCols = 0;
+    let headerEndRow = 4;
+    let aggColIdx = 0; // 1-based
+    let resColIdx = 0; // 1-based
+    let leftAlignCols = [4, 5, 6]; // Student Name, Mother's Name, Father's Name (1-based)
     let colWidths = [];
 
     if (!isSenior) {
@@ -2160,79 +2192,62 @@ const handleExportToExcel = async () => {
         };
 
         const hasPrac = juniorSlots.some(slotHasPractical);
-        const totalCols = hasPrac ? 18 : 15;
+        totalCols = hasPrac ? 18 : 15;
+        aggColIdx = hasPrac ? 17 : 14;
+        resColIdx = hasPrac ? 18 : 15;
+        headerEndRow = hasPrac ? 5 : 4;
 
-        const padRow = (arr) => {
-            const out = arr.slice();
-            while (out.length < totalCols) out.push("");
-            return out;
-        };
+        // Row 1: School Banner
+        ws.addRow([`उत्क्रमित उच्चतर माध्यमिक (+2) विद्यालय कपरपुरा, काँटी, मुजफ्फरपुर  |  विद्यालय कोड : ${schoolCode}`]);
+        ws.mergeCells(1, 1, 1, totalCols);
 
-        // Row 0 & Row 1: Title Header Rows
-        aoa.push(padRow([`उत्क्रमित उच्चतर माध्यमिक (+2) विद्यालय कपरपुरा, काँटी, मुजफ्फरपुर — विद्यालय कोड : ${schoolCode}`]));
-        merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } });
-
-        aoa.push(padRow([`कक्षा ${String(activeClassVal).padStart(2, '0')} की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]));
-        merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } });
+        // Row 2: Exam Banner
+        ws.addRow([`कक्षा ${String(activeClassVal).padStart(2, '0')} की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]);
+        ws.mergeCells(2, 1, 2, totalCols);
 
         if (hasPrac) {
-            // Row 2, 3, 4: Three-row header (matching on-screen Junior Practical table)
-            aoa.push([
+            ws.addRow([
                 "SL NO", "ROLL NO.", "CLASS", "STUDENT NAME", "MOTHER'S NAME", "FATHER'S NAME", "GENDER",
                 "MARKS OBTAINED (THEORY)", "", "", "", "", "",
-                "MARKS OBTAINED (INTERNAL ASSESSMENT & PRACTICAL)", "", "",
+                "INTERNAL ASSESSMENT & PRACTICAL", "", "",
                 "AGGREGATE", "RESULT"
             ]);
-            aoa.push([
+            ws.addRow([
                 "", "", "", "", "", "", "",
                 "MIL", "SIL", "MAT", "SCI", "SSC", "ENG",
                 "SCI", "SSC", "",
                 "", ""
             ]);
-            aoa.push([
+            ws.addRow([
                 "", "", "", "", "", "", "",
                 "", "", "", "", "", "",
                 "", "LIT.ACT", "Project Work",
                 "", ""
             ]);
 
-            // Vertical merges for fixed columns (rows 2..4)
-            [0, 1, 2, 3, 4, 5, 6, 16, 17].forEach(c => merges.push({ s: { r: 2, c }, e: { r: 4, c } }));
-            // Horizontal group headers on row 2
-            merges.push({ s: { r: 2, c: 7 }, e: { r: 2, c: 12 } });
-            merges.push({ s: { r: 2, c: 13 }, e: { r: 2, c: 15 } });
-            // Vertical merges for Theory subjects & SCI practical (rows 3..4)
-            [7, 8, 9, 10, 11, 12, 13].forEach(c => merges.push({ s: { r: 3, c }, e: { r: 4, c } }));
-            // Horizontal merge for SSC Practical sub-header on row 3
-            merges.push({ s: { r: 3, c: 14 }, e: { r: 3, c: 15 } });
+            [1, 2, 3, 4, 5, 6, 7, 17, 18].forEach(c => ws.mergeCells(3, c, 5, c));
+            ws.mergeCells(3, 8, 3, 13);
+            ws.mergeCells(3, 14, 3, 16);
+            [8, 9, 10, 11, 12, 13, 14].forEach(c => ws.mergeCells(4, c, 5, c));
+            ws.mergeCells(4, 15, 4, 16);
 
-            colWidths = [
-                { wch: 7 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 8 },
-                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 },
-                { wch: 8 }, { wch: 10 }, { wch: 13 },
-                { wch: 12 }, { wch: 16 }
-            ];
+            colWidths = [7, 10, 8, 25, 22, 22, 9, 8, 8, 8, 8, 8, 8, 8, 10, 13, 12, 17];
         } else {
-            // Row 2, 3: Two-row header (Theory-only exam)
-            aoa.push([
+            ws.addRow([
                 "SL NO", "ROLL NO.", "CLASS", "STUDENT NAME", "MOTHER'S NAME", "FATHER'S NAME", "GENDER",
                 "MARKS OBTAINED (THEORY)", "", "", "", "", "",
                 "AGGREGATE", "RESULT"
             ]);
-            aoa.push([
+            ws.addRow([
                 "", "", "", "", "", "", "",
                 "MIL", "SIL", "MAT", "SCI", "SSC", "ENG",
                 "", ""
             ]);
 
-            [0, 1, 2, 3, 4, 5, 6, 13, 14].forEach(c => merges.push({ s: { r: 2, c }, e: { r: 3, c } }));
-            merges.push({ s: { r: 2, c: 7 }, e: { r: 2, c: 12 } });
+            [1, 2, 3, 4, 5, 6, 7, 14, 15].forEach(c => ws.mergeCells(3, c, 4, c));
+            ws.mergeCells(3, 8, 3, 13);
 
-            colWidths = [
-                { wch: 7 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 8 },
-                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 },
-                { wch: 12 }, { wch: 16 }
-            ];
+            colWidths = [7, 10, 8, 25, 22, 22, 9, 8, 8, 8, 8, 8, 8, 12, 17];
         }
 
         // Student Data Rows
@@ -2247,14 +2262,7 @@ const handleExportToExcel = async () => {
             const sscId = `${activeClassVal}_SST`;
             const engId = `${activeClassVal}_ENG`;
 
-            const milTheory = milId ? getScore(res.subjectScores, milId, "theoryObt") : "";
-            const silTheory = silId ? getScore(res.subjectScores, silId, "theoryObt") : "";
-            const matTheory = getScore(res.subjectScores, matId, "theoryObt");
-            const sciTheory = getScore(res.subjectScores, sciId, "theoryObt");
-            const sscTheory = getScore(res.subjectScores, sscId, "theoryObt");
-            const engTheory = getScore(res.subjectScores, engId, "theoryObt");
-
-            const row = [
+            const rowVals = [
                 index + 1,
                 toExcelCell(res.rollNo),
                 classNumeral,
@@ -2262,23 +2270,24 @@ const handleExportToExcel = async () => {
                 res.motherName || "",
                 res.fatherName || "",
                 genderText,
-                toExcelCell(milTheory),
-                toExcelCell(silTheory),
-                toExcelCell(matTheory),
-                toExcelCell(sciTheory),
-                toExcelCell(sscTheory),
-                toExcelCell(engTheory)
+                toExcelCell(milId ? getScore(res.subjectScores, milId, "theoryObt") : ""),
+                toExcelCell(silId ? getScore(res.subjectScores, silId, "theoryObt") : ""),
+                toExcelCell(getScore(res.subjectScores, matId, "theoryObt")),
+                toExcelCell(getScore(res.subjectScores, sciId, "theoryObt")),
+                toExcelCell(getScore(res.subjectScores, sscId, "theoryObt")),
+                toExcelCell(getScore(res.subjectScores, engId, "theoryObt"))
             ];
 
             if (hasPrac) {
-                const sciPrac = getScore(res.subjectScores, sciId, "practicalObt");
-                const sscLitAct = getScore(res.subjectScores, sscId, "practicalObt");
-                const sscProjectWork = getScore(res.subjectScores, sscId, "internalObt");
-                row.push(toExcelCell(sciPrac), toExcelCell(sscLitAct), toExcelCell(sscProjectWork));
+                rowVals.push(
+                    toExcelCell(getScore(res.subjectScores, sciId, "practicalObt")),
+                    toExcelCell(getScore(res.subjectScores, sscId, "practicalObt")),
+                    toExcelCell(getScore(res.subjectScores, sscId, "internalObt"))
+                );
             }
 
-            row.push(toExcelCell(res.grandTotal), res.division || res.result || "");
-            aoa.push(row);
+            rowVals.push(toExcelCell(res.grandTotal), res.division || res.result || "");
+            ws.addRow(rowVals);
         });
 
     } else {
@@ -2315,95 +2324,76 @@ const handleExportToExcel = async () => {
         const addSpan = addHasPrac ? 4 : 2;
         const electiveTotalSpan = e1Span + e2Span + e3Span;
 
-        // Fixed cols: SL NO(0), Roll no.(1), Class(2), Student's Name(3), Mother's Name(4), Father's Name(5), M/F(6) = 7 cols
-        // Compulsory Languages: 4 cols (7..10)
-        // Electives: electiveTotalSpan cols
-        // Additional: addSpan cols
-        // Aggregate & Result: 2 cols
-        const langStart = 7;
+        // 1-based column positions
+        const langStart = 8;
         const elecStart = langStart + 4;
         const addStart = elecStart + electiveTotalSpan;
-        const aggCol = addStart + addSpan;
-        const resCol = aggCol + 1;
-        const totalCols = resCol + 1;
+        aggColIdx = addStart + addSpan;
+        resColIdx = aggColIdx + 1;
+        totalCols = resColIdx;
+        headerEndRow = 4;
 
-        const padRow = (arr) => {
-            const out = arr.slice();
-            while (out.length < totalCols) out.push("");
-            return out;
-        };
+        // Row 1: Exam Title Banner
+        ws.addRow([`${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]);
+        ws.mergeCells(1, 1, 1, totalCols);
 
-        // Row 0: Exam Title
-        aoa.push(padRow([`${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]));
-        merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } });
-
-        // Row 1: School Code & Name
+        // Row 2: School Code & Name
         const splitCol = Math.floor(totalCols / 2);
-        const row1 = new Array(totalCols).fill("");
-        row1[0] = `+2 School / College Code : ${schoolCode}`;
-        row1[splitCol] = `+2 School / College Name : U.H.S. KAPARPURA`;
-        aoa.push(row1);
-        merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: splitCol - 1 } });
-        merges.push({ s: { r: 1, c: splitCol }, e: { r: 1, c: totalCols - 1 } });
+        const row2Vals = new Array(totalCols).fill("");
+        row2Vals[0] = `+2 School / College Code : ${schoolCode}`;
+        row2Vals[splitCol] = `+2 School / College Name : U.H.S. KAPARPURA, KANTI (MUZAFFARPUR)`;
+        ws.addRow(row2Vals);
+        ws.mergeCells(2, 1, 2, splitCol);
+        ws.mergeCells(2, splitCol + 1, 2, totalCols);
 
-        // Row 2: Top Group Headers
-        const headerRow1 = new Array(totalCols).fill("");
-        headerRow1[0] = "SL NO";
-        headerRow1[1] = "Roll no.";
-        headerRow1[2] = "Class";
-        headerRow1[3] = "Student's Name";
-        headerRow1[4] = "Mother's Name";
-        headerRow1[5] = "Father's Name";
-        headerRow1[6] = "M/F";
-        headerRow1[langStart] = "Compulsory Language Subjects";
-        headerRow1[elecStart] = "Elective Subjects";
-        headerRow1[addStart] = "Additional Subjects";
-        headerRow1[aggCol] = "Aggregate";
-        headerRow1[resCol] = "Result";
-        aoa.push(headerRow1);
+        // Row 3: Top Group Headers
+        const r3 = new Array(totalCols).fill("");
+        r3[0] = "SL NO";
+        r3[1] = "Roll No.";
+        r3[2] = "Class";
+        r3[3] = "Student's Name";
+        r3[4] = "Mother's Name";
+        r3[5] = "Father's Name";
+        r3[6] = "M/F";
+        r3[langStart - 1] = "Compulsory Language Subjects";
+        r3[elecStart - 1] = "Elective Subjects";
+        r3[addStart - 1] = "Additional Subjects";
+        r3[aggColIdx - 1] = "Aggregate";
+        r3[resColIdx - 1] = "Result";
+        ws.addRow(r3);
 
-        // Row 3: Sub-Headers matching renderSeniorTable
-        const headerRow2 = [
-            "", "", "", "", "", "", "",
-            "Subject - 1", "Marks", "Subject - 2", "Marks"
-        ];
+        // Row 4: Sub-Headers matching renderSeniorTable
+        const r4 = ["", "", "", "", "", "", "", "Subject - 1", "Marks", "Subject - 2", "Marks"];
         const pushSlotHeaders = (label, hasPrac) => {
-            headerRow2.push(label);
-            if (hasPrac) {
-                headerRow2.push("Theory", "Practical");
-            }
-            headerRow2.push("Marks");
+            r4.push(label);
+            if (hasPrac) r4.push("Theory", "Practical");
+            r4.push("Marks");
         };
         pushSlotHeaders("Subject - 1", e1HasPrac);
         pushSlotHeaders("Subject - 2", e2HasPrac);
         pushSlotHeaders("Subject - 3", e3HasPrac);
         pushSlotHeaders("Subject", addHasPrac);
-        headerRow2.push("", "");
-        aoa.push(headerRow2);
+        r4.push("", "");
+        ws.addRow(r4);
 
-        // Merges for Row 2 & Row 3
-        [0, 1, 2, 3, 4, 5, 6, aggCol, resCol].forEach(c => merges.push({ s: { r: 2, c }, e: { r: 3, c } }));
-        merges.push({ s: { r: 2, c: langStart }, e: { r: 2, c: langStart + 3 } });
-        merges.push({ s: { r: 2, c: elecStart }, e: { r: 2, c: elecStart + electiveTotalSpan - 1 } });
-        merges.push({ s: { r: 2, c: addStart }, e: { r: 2, c: addStart + addSpan - 1 } });
+        // Merges for Row 3 & Row 4
+        [1, 2, 3, 4, 5, 6, 7, aggColIdx, resColIdx].forEach(c => ws.mergeCells(3, c, 4, c));
+        ws.mergeCells(3, langStart, 3, langStart + 3);
+        ws.mergeCells(3, elecStart, 3, elecStart + electiveTotalSpan - 1);
+        ws.mergeCells(3, addStart, 3, addStart + addSpan - 1);
 
         // Column widths
-        colWidths = [
-            { wch: 7 }, { wch: 9 }, { wch: 7 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 6 },
-            { wch: 14 }, { wch: 8 }, { wch: 14 }, { wch: 8 }
-        ];
+        colWidths = [7, 9, 7, 25, 22, 22, 6, 13, 8, 13, 8];
         const pushSlotWidths = (hasPrac) => {
-            colWidths.push({ wch: 16 });
-            if (hasPrac) {
-                colWidths.push({ wch: 9 }, { wch: 10 });
-            }
-            colWidths.push({ wch: 9 });
+            colWidths.push(16);
+            if (hasPrac) colWidths.push(9, 10);
+            colWidths.push(9);
         };
         pushSlotWidths(e1HasPrac);
         pushSlotWidths(e2HasPrac);
         pushSlotWidths(e3HasPrac);
         pushSlotWidths(addHasPrac);
-        colWidths.push({ wch: 11 }, { wch: 16 });
+        colWidths.push(11, 17);
 
         // Student Data Rows
         filteredStudents.forEach((res, index) => {
@@ -2444,7 +2434,7 @@ const handleExportToExcel = async () => {
             const genderText = (genderRaw === "female" || genderRaw === "f") ? "F" : ((genderRaw === "male" || genderRaw === "m") ? "M" : "");
             const resultText = res.result === "Fail" ? "Fail" : (res.division || res.result || "Pass");
 
-            const row = [
+            const rowVals = [
                 index + 1,
                 toExcelCell(res.rollNo),
                 toExcelCell(activeClassVal),
@@ -2459,15 +2449,15 @@ const handleExportToExcel = async () => {
             ];
 
             const pushSlotValues = (sd, slotHasPrac) => {
-                row.push(sd.name || "");
+                rowVals.push(sd.name || "");
                 if (slotHasPrac) {
                     if (sd.pMax > 0) {
-                        row.push(toExcelCell(sd.theoryObt), toExcelCell(sd.practicalObt));
+                        rowVals.push(toExcelCell(sd.theoryObt), toExcelCell(sd.practicalObt));
                     } else {
-                        row.push("-", "-");
+                        rowVals.push("-", "-");
                     }
                 }
-                row.push(toExcelCell(sd.totalObt));
+                rowVals.push(toExcelCell(sd.totalObt));
             };
 
             pushSlotValues(sdE1, e1HasPrac);
@@ -2475,25 +2465,121 @@ const handleExportToExcel = async () => {
             pushSlotValues(sdE3, e3HasPrac);
             pushSlotValues(sdAdd, addHasPrac);
 
-            row.push(toExcelCell(res.grandTotal), resultText);
-            aoa.push(row);
+            rowVals.push(toExcelCell(res.grandTotal), resultText);
+            ws.addRow(rowVals);
         });
+    }
+
+    // ── Apply Professional Styling Across All Rows & Cells ──
+    ws.views = [{ state: "frozen", ySplit: headerEndRow }];
+    ws.pageSetup.printTitlesRow = `1:${headerEndRow}`;
+
+    // Set column widths
+    colWidths.forEach((w, idx) => {
+        ws.getColumn(idx + 1).width = w;
+    });
+
+    // Style Row 1 (Primary Navy Banner)
+    const r1Obj = ws.getRow(1);
+    r1Obj.height = 30;
+    for (let c = 1; c <= totalCols; c++) {
+        const cell = r1Obj.getCell(c);
+        cell.font = { name: "Calibri", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E293B" } };
+        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        cell.border = thinBorder;
+    }
+
+    // Style Row 2 (Subtitle Banner)
+    const r2Obj = ws.getRow(2);
+    r2Obj.height = 24;
+    for (let c = 1; c <= totalCols; c++) {
+        const cell = r2Obj.getCell(c);
+        cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF0F172A" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+        cell.alignment = {
+            horizontal: isSenior ? (c <= Math.floor(totalCols / 2) ? "left" : "right") : "center",
+            vertical: "middle",
+            indent: isSenior ? 1 : 0
+        };
+        cell.border = thinBorder;
+    }
+
+    // Style Header Rows (Row 3..headerEndRow)
+    for (let r = 3; r <= headerEndRow; r++) {
+        const rowObj = ws.getRow(r);
+        rowObj.height = 24;
+        const fillArgb = (r === 3) ? "FFDBEAFE" : "FFF1F5F9";
+        for (let c = 1; c <= totalCols; c++) {
+            const cell = rowObj.getCell(c);
+            cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF0F172A" } };
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillArgb } };
+            cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+            cell.border = (r === headerEndRow) ? headerBorder : thinBorder;
+        }
+    }
+
+    // Style Student Data Rows
+    const totalRows = ws.rowCount;
+    for (let r = headerEndRow + 1; r <= totalRows; r++) {
+        const rowObj = ws.getRow(r);
+        rowObj.height = 21;
+        const isEven = (r - headerEndRow) % 2 === 0;
+        const rowFill = isEven ? "FFF8FAFC" : "FFFFFFFF";
+
+        for (let c = 1; c <= totalCols; c++) {
+            const cell = rowObj.getCell(c);
+            const isLeft = leftAlignCols.includes(c);
+            cell.font = { name: "Calibri", size: 10, color: { argb: "FF1E293B" } };
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowFill } };
+            cell.alignment = {
+                horizontal: isLeft ? "left" : "center",
+                vertical: "middle",
+                indent: isLeft ? 1 : 0,
+                wrapText: false
+            };
+            cell.border = thinBorder;
+
+            // Bold Student Name
+            if (c === 4) {
+                cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF0F172A" } };
+            }
+
+            // Highlight Aggregate column
+            if (c === aggColIdx) {
+                cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF0F172A" } };
+                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFEF3C7" } };
+            }
+
+            // Color-code Result column
+            if (c === resColIdx) {
+                const valStr = String(cell.value || "").toLowerCase();
+                let colorArgb = "FF15803D"; // Green (Pass / Division)
+                if (valStr.includes("fail")) colorArgb = "FFB91C1C"; // Red
+                else if (valStr.includes("compart")) colorArgb = "FFC2410C"; // Orange
+                cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: colorArgb } };
+            }
+        }
     }
 
     const safeExamName = (examName || "Exam").replace(/\s+/g, "_");
     const filename = `Results_Class_${activeClassVal}_${safeExamName}_Section_${section}_${year}.xlsx`;
 
     try {
-        const ws = window.XLSX.utils.aoa_to_sheet(aoa);
-        ws["!merges"] = merges;
-        ws["!cols"] = colWidths;
-
-        const wb = window.XLSX.utils.book_new();
-        window.XLSX.utils.book_append_sheet(wb, ws, `Class ${activeClassVal} Results`);
-        window.XLSX.writeFile(wb, filename);
-        showToast("Excel (.xlsx) workbook exported successfully!", "success");
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+        showToast("Formatted Excel (.xlsx) workbook exported successfully!", "success");
     } catch (err) {
-        console.error("XLSX Export Error:", err);
+        console.error("ExcelJS Export Error:", err);
         showToast("Failed to generate .xlsx file: " + (err.message || err), "error");
     }
 };
