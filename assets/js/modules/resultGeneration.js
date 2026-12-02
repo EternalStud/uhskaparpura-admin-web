@@ -2023,12 +2023,40 @@ const formatExamNameHindi = (raw) => {
 };
 
 /**
- * Exports the currently displayed results to an official bordered Excel file matching BSEB specification.
+ * Dynamically loads SheetJS (xlsx) library for native .xlsx Excel workbook export.
  */
-const handleExportToExcel = () => {
+const ensureXlsxLoaded = () => {
+    if (typeof window.XLSX !== "undefined") return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-sheetjs="true"]');
+        if (existing) {
+            existing.addEventListener("load", () => resolve());
+            existing.addEventListener("error", () => reject(new Error("Failed to load Excel export library.")));
+            return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+        script.setAttribute("data-sheetjs", "true");
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Failed to load Excel export library. Please check your internet connection."));
+        document.head.appendChild(script);
+    });
+};
+
+/**
+ * Exports the currently displayed results to a native .xlsx Excel workbook matching on-screen columns (including Practical marks).
+ */
+const handleExportToExcel = async () => {
     const activeData = currentResults.find(r => r.classVal === activeClassVal);
     if (!activeData || !activeData.studentResults || !activeData.studentResults.length) {
         showToast("No data available to export.", "error");
+        return;
+    }
+
+    try {
+        await ensureXlsxLoaded();
+    } catch (err) {
+        showToast(err.message || "Could not load Excel export library.", "error");
         return;
     }
 
@@ -2098,7 +2126,18 @@ const handleExportToExcel = () => {
         });
     }
 
-    let tableHtml = "";
+    const toExcelCell = (val) => {
+        if (val === null || val === undefined) return "";
+        if (typeof val === "number") return isNaN(val) ? "" : val;
+        const s = String(val).trim();
+        if (s === "") return "";
+        if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+        return s;
+    };
+
+    const aoa = [];
+    const merges = [];
+    let colWidths = [];
 
     if (!isSenior) {
         // ── Class 9-10 (Junior) BSEB Official Layout ──
@@ -2121,73 +2160,79 @@ const handleExportToExcel = () => {
         };
 
         const hasPrac = juniorSlots.some(slotHasPractical);
-        const totalCols = hasPrac ? 17 : 15;
+        const totalCols = hasPrac ? 18 : 15;
 
-        // Title Header Rows
-        tableHtml += `
-        <tr>
-            <th colspan="${totalCols}" style="text-align: center; font-size: 13pt; font-weight: bold; border: 1px solid #000000; padding: 6px; background-color: #FFFFFF; font-family: Arial, sans-serif;">
-                उत्क्रमित उच्चतर माध्यमिक (+2) विद्यालय कपरपुरा ,कांटी ,मुजफ्फरपुर<br>
-                विद्यालय कोड : ${schoolCode}
-            </th>
-        </tr>
-        <tr>
-            <th colspan="${totalCols}" style="text-align: center; font-size: 11pt; font-weight: bold; border: 1px solid #000000; padding: 6px; background-color: #FFFFFF; font-family: Arial, sans-serif;">
-                कक्षा ${String(activeClassVal).padStart(2, '0')} की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप
-            </th>
-        </tr>`;
+        const padRow = (arr) => {
+            const out = arr.slice();
+            while (out.length < totalCols) out.push("");
+            return out;
+        };
+
+        // Row 0 & Row 1: Title Header Rows
+        aoa.push(padRow([`उत्क्रमित उच्चतर माध्यमिक (+2) विद्यालय कपरपुरा, काँटी, मुजफ्फरपुर — विद्यालय कोड : ${schoolCode}`]));
+        merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } });
+
+        aoa.push(padRow([`कक्षा ${String(activeClassVal).padStart(2, '0')} की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]));
+        merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } });
 
         if (hasPrac) {
-            tableHtml += `
-            <tr>
-                <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SL NO</th>
-                <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">ROLL NO.</th>
-                <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">CLASS</th>
-                <th rowspan="3" style="text-align: left; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">STUDENT NAME</th>
-                <th rowspan="3" style="text-align: left; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">MOTHER'S NAME</th>
-                <th rowspan="3" style="text-align: left; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">FATHER'S NAME</th>
-                <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">GENDER</th>
-                <th colspan="6" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MARKS OBTAINED(THEORY)</th>
-                <th colspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MARKS OBTAINED (INTERNAL ASSEMENT &amp; PRACTICAL)</th>
-                <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">AGGREGATE</th>
-                <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">RESULT</th>
-            </tr>
-            <tr>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MIL</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SIL</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MAT</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SCI</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SSC</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">ENG</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SCI</th>
-                <th colspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SSC</th>
-            </tr>
-            <tr>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">LIT.ACT</th>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Project Work</th>
-            </tr>`;
+            // Row 2, 3, 4: Three-row header (matching on-screen Junior Practical table)
+            aoa.push([
+                "SL NO", "ROLL NO.", "CLASS", "STUDENT NAME", "MOTHER'S NAME", "FATHER'S NAME", "GENDER",
+                "MARKS OBTAINED (THEORY)", "", "", "", "", "",
+                "MARKS OBTAINED (INTERNAL ASSESSMENT & PRACTICAL)", "", "",
+                "AGGREGATE", "RESULT"
+            ]);
+            aoa.push([
+                "", "", "", "", "", "", "",
+                "MIL", "SIL", "MAT", "SCI", "SSC", "ENG",
+                "SCI", "SSC", "",
+                "", ""
+            ]);
+            aoa.push([
+                "", "", "", "", "", "", "",
+                "", "", "", "", "", "",
+                "", "LIT.ACT", "Project Work",
+                "", ""
+            ]);
+
+            // Vertical merges for fixed columns (rows 2..4)
+            [0, 1, 2, 3, 4, 5, 6, 16, 17].forEach(c => merges.push({ s: { r: 2, c }, e: { r: 4, c } }));
+            // Horizontal group headers on row 2
+            merges.push({ s: { r: 2, c: 7 }, e: { r: 2, c: 12 } });
+            merges.push({ s: { r: 2, c: 13 }, e: { r: 2, c: 15 } });
+            // Vertical merges for Theory subjects & SCI practical (rows 3..4)
+            [7, 8, 9, 10, 11, 12, 13].forEach(c => merges.push({ s: { r: 3, c }, e: { r: 4, c } }));
+            // Horizontal merge for SSC Practical sub-header on row 3
+            merges.push({ s: { r: 3, c: 14 }, e: { r: 3, c: 15 } });
+
+            colWidths = [
+                { wch: 7 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 8 },
+                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 },
+                { wch: 8 }, { wch: 10 }, { wch: 13 },
+                { wch: 12 }, { wch: 16 }
+            ];
         } else {
-            tableHtml += `
-            <tr>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SL NO</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">ROLL NO.</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">CLASS</th>
-                <th rowspan="2" style="text-align: left; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">STUDENT NAME</th>
-                <th rowspan="2" style="text-align: left; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">MOTHER'S NAME</th>
-                <th rowspan="2" style="text-align: left; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">FATHER'S NAME</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">GENDER</th>
-                <th colspan="6" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MARKS OBTAINED(THEORY)</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">AGGREGATE</th>
-                <th rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">RESULT</th>
-            </tr>
-            <tr>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MIL</th>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SIL</th>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">MAT</th>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SCI</th>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">SSC</th>
-                <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">ENG</th>
-            </tr>`;
+            // Row 2, 3: Two-row header (Theory-only exam)
+            aoa.push([
+                "SL NO", "ROLL NO.", "CLASS", "STUDENT NAME", "MOTHER'S NAME", "FATHER'S NAME", "GENDER",
+                "MARKS OBTAINED (THEORY)", "", "", "", "", "",
+                "AGGREGATE", "RESULT"
+            ]);
+            aoa.push([
+                "", "", "", "", "", "", "",
+                "MIL", "SIL", "MAT", "SCI", "SSC", "ENG",
+                "", ""
+            ]);
+
+            [0, 1, 2, 3, 4, 5, 6, 13, 14].forEach(c => merges.push({ s: { r: 2, c }, e: { r: 3, c } }));
+            merges.push({ s: { r: 2, c: 7 }, e: { r: 2, c: 12 } });
+
+            colWidths = [
+                { wch: 7 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 8 },
+                { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 },
+                { wch: 12 }, { wch: 16 }
+            ];
         }
 
         // Student Data Rows
@@ -2209,144 +2254,168 @@ const handleExportToExcel = () => {
             const sscTheory = getScore(res.subjectScores, sscId, "theoryObt");
             const engTheory = getScore(res.subjectScores, engId, "theoryObt");
 
-            tableHtml += `
-            <tr>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${index + 1}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${res.rollNo}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${classNumeral}</td>
-                <td style="text-align: left; border: 1px solid #000000; padding: 4px 6px;">${res.studentName || ""}</td>
-                <td style="text-align: left; border: 1px solid #000000; padding: 4px 6px;">${res.motherName || ""}</td>
-                <td style="text-align: left; border: 1px solid #000000; padding: 4px 6px;">${res.fatherName || ""}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${genderText}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${milTheory}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${silTheory}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${matTheory}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sciTheory}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sscTheory}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${engTheory}</td>`;
+            const row = [
+                index + 1,
+                toExcelCell(res.rollNo),
+                classNumeral,
+                res.studentName || "",
+                res.motherName || "",
+                res.fatherName || "",
+                genderText,
+                toExcelCell(milTheory),
+                toExcelCell(silTheory),
+                toExcelCell(matTheory),
+                toExcelCell(sciTheory),
+                toExcelCell(sscTheory),
+                toExcelCell(engTheory)
+            ];
 
             if (hasPrac) {
                 const sciPrac = getScore(res.subjectScores, sciId, "practicalObt");
                 const sscLitAct = getScore(res.subjectScores, sscId, "practicalObt");
                 const sscProjectWork = getScore(res.subjectScores, sscId, "internalObt");
-
-                tableHtml += `
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sciPrac}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sscLitAct}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sscProjectWork}</td>`;
+                row.push(toExcelCell(sciPrac), toExcelCell(sscLitAct), toExcelCell(sscProjectWork));
             }
 
-            tableHtml += `
-                <td style="text-align: center; font-weight: bold; border: 1px solid #000000; padding: 4px;">${res.grandTotal}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${res.division || res.result || ""}</td>
-            </tr>`;
+            row.push(toExcelCell(res.grandTotal), res.division || res.result || "");
+            aoa.push(row);
         });
 
     } else {
-        // ── Class 11-12 (Senior) BSEB Official Layout (Exact 22-Column Format with Additional Subjects) ──
-        tableHtml += `
-        <tr>
-            <th colspan="22" style="text-align: center; font-size: 13pt; font-weight: bold; border: 1px solid #000000; padding: 6px; background-color: #FFFFFF; font-family: Arial, sans-serif;">
-                ${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप
-            </th>
-        </tr>
-        <tr>
-            <th colspan="11" style="text-align: left; font-size: 11pt; font-weight: bold; border: 1px solid #000000; padding: 5px 8px; background-color: #FFFFFF; font-family: Arial, sans-serif;">
-                +2 School / College code :- 31445
-            </th>
-            <th colspan="11" style="text-align: right; font-size: 11pt; font-weight: bold; border: 1px solid #000000; padding: 5px 8px; background-color: #FFFFFF; font-family: Arial, sans-serif;">
-                +2 School / College Name :- U.H.S. KAPARPURA
-            </th>
-        </tr>`;
+        // ── Class 11-12 (Senior) Dynamic Layout Matching On-Screen Table (Including Practical Marks) ──
+        const getSubDetails = (res, subId) => {
+            if (!subId) return null;
+            let found = res.subjectDetails && res.subjectDetails.find(s => String(s.subjectId) === String(subId));
+            if (!found && res.subjectDetails && String(subId).includes("_")) {
+                const suffix = "_" + String(subId).split("_").pop();
+                found = res.subjectDetails.find(s => String(s.subjectId).endsWith(suffix));
+            }
+            return found || null;
+        };
 
-        // Multi-level table headers
-        let headerRow1 = `<tr>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">sl no</th>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Roll no.</th>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Class</th>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px 6px;">Student's Name<br>Mother's Name<br>Father's Name</th>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">M<br>/<br>F</th>
-            <th colspan="4" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Compulsory Language Subjects</th>
-            <th colspan="9" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Elective Subjects</th>
-            <th colspan="2" rowspan="2" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Additional Subjects</th>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Aggregate &amp; Result</th>
-            <th rowspan="3" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Result</th>
-        </tr>`;
+        const slotHasPractical = (slotId) => {
+            return filteredStudents.some(res => {
+                const subId = res[slotId];
+                if (!subId) return false;
+                const config = activeSubjects && activeSubjects.find(s => String(s.subjectId) === String(subId));
+                if (config && (config.pMax || 0) > 0) return true;
+                const details = getSubDetails(res, subId);
+                return details && (details.pMax || 0) > 0;
+            });
+        };
 
-        let headerRow2 = `<tr>
-            <th colspan="4" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks Obtained</th>
-            <th colspan="9" style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks Obtained</th>
-        </tr>`;
+        const e1HasPrac = slotHasPractical("elective1");
+        const e2HasPrac = slotHasPractical("elective2");
+        const e3HasPrac = slotHasPractical("elective3");
+        const addHasPrac = slotHasPractical("additional");
 
-        let headerRow3 = `<tr>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Subject -1</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Subject -2</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks</th>
+        const e1Span = e1HasPrac ? 4 : 2;
+        const e2Span = e2HasPrac ? 4 : 2;
+        const e3Span = e3HasPrac ? 4 : 2;
+        const addSpan = addHasPrac ? 4 : 2;
+        const electiveTotalSpan = e1Span + e2Span + e3Span;
 
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Subject -1</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Theory</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks</th>
+        // Fixed cols: SL NO(0), Roll no.(1), Class(2), Student's Name(3), Mother's Name(4), Father's Name(5), M/F(6) = 7 cols
+        // Compulsory Languages: 4 cols (7..10)
+        // Electives: electiveTotalSpan cols
+        // Additional: addSpan cols
+        // Aggregate & Result: 2 cols
+        const langStart = 7;
+        const elecStart = langStart + 4;
+        const addStart = elecStart + electiveTotalSpan;
+        const aggCol = addStart + addSpan;
+        const resCol = aggCol + 1;
+        const totalCols = resCol + 1;
 
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Subject -2</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Theory</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks</th>
+        const padRow = (arr) => {
+            const out = arr.slice();
+            while (out.length < totalCols) out.push("");
+            return out;
+        };
 
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Subject -3</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Theory</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks</th>
+        // Row 0: Exam Title
+        aoa.push(padRow([`${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]));
+        merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } });
 
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Addl</th>
-            <th style="text-align: center; font-weight: bold; border: 1px solid #000000; background-color: #FFFFFF; padding: 4px;">Marks</th>
-        </tr>`;
+        // Row 1: School Code & Name
+        const splitCol = Math.floor(totalCols / 2);
+        const row1 = new Array(totalCols).fill("");
+        row1[0] = `+2 School / College Code : ${schoolCode}`;
+        row1[splitCol] = `+2 School / College Name : U.H.S. KAPARPURA`;
+        aoa.push(row1);
+        merges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: splitCol - 1 } });
+        merges.push({ s: { r: 1, c: splitCol }, e: { r: 1, c: totalCols - 1 } });
 
-        let headerRow4 = `<tr>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">no</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">1</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">2</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">3</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">4</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">5</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">6</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">7</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">8</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">9</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">10</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">11</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">12</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">13</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">14</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">15</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">16</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">17</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">18</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">19</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">20</th>
-            <th style="text-align: center; font-weight: normal; border: 1px solid #000000; background-color: #FFFFFF; padding: 2px;">21</th>
-        </tr>`;
+        // Row 2: Top Group Headers
+        const headerRow1 = new Array(totalCols).fill("");
+        headerRow1[0] = "SL NO";
+        headerRow1[1] = "Roll no.";
+        headerRow1[2] = "Class";
+        headerRow1[3] = "Student's Name";
+        headerRow1[4] = "Mother's Name";
+        headerRow1[5] = "Father's Name";
+        headerRow1[6] = "M/F";
+        headerRow1[langStart] = "Compulsory Language Subjects";
+        headerRow1[elecStart] = "Elective Subjects";
+        headerRow1[addStart] = "Additional Subjects";
+        headerRow1[aggCol] = "Aggregate";
+        headerRow1[resCol] = "Result";
+        aoa.push(headerRow1);
 
-        tableHtml += headerRow1 + headerRow2 + headerRow3 + headerRow4;
+        // Row 3: Sub-Headers matching renderSeniorTable
+        const headerRow2 = [
+            "", "", "", "", "", "", "",
+            "Subject - 1", "Marks", "Subject - 2", "Marks"
+        ];
+        const pushSlotHeaders = (label, hasPrac) => {
+            headerRow2.push(label);
+            if (hasPrac) {
+                headerRow2.push("Theory", "Practical");
+            }
+            headerRow2.push("Marks");
+        };
+        pushSlotHeaders("Subject - 1", e1HasPrac);
+        pushSlotHeaders("Subject - 2", e2HasPrac);
+        pushSlotHeaders("Subject - 3", e3HasPrac);
+        pushSlotHeaders("Subject", addHasPrac);
+        headerRow2.push("", "");
+        aoa.push(headerRow2);
 
+        // Merges for Row 2 & Row 3
+        [0, 1, 2, 3, 4, 5, 6, aggCol, resCol].forEach(c => merges.push({ s: { r: 2, c }, e: { r: 3, c } }));
+        merges.push({ s: { r: 2, c: langStart }, e: { r: 2, c: langStart + 3 } });
+        merges.push({ s: { r: 2, c: elecStart }, e: { r: 2, c: elecStart + electiveTotalSpan - 1 } });
+        merges.push({ s: { r: 2, c: addStart }, e: { r: 2, c: addStart + addSpan - 1 } });
+
+        // Column widths
+        colWidths = [
+            { wch: 7 }, { wch: 9 }, { wch: 7 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 6 },
+            { wch: 14 }, { wch: 8 }, { wch: 14 }, { wch: 8 }
+        ];
+        const pushSlotWidths = (hasPrac) => {
+            colWidths.push({ wch: 16 });
+            if (hasPrac) {
+                colWidths.push({ wch: 9 }, { wch: 10 });
+            }
+            colWidths.push({ wch: 9 });
+        };
+        pushSlotWidths(e1HasPrac);
+        pushSlotWidths(e2HasPrac);
+        pushSlotWidths(e3HasPrac);
+        pushSlotWidths(addHasPrac);
+        colWidths.push({ wch: 11 }, { wch: 16 });
+
+        // Student Data Rows
         filteredStudents.forEach((res, index) => {
-            const getSubDetails = (subId) => {
-                if (!subId) return null;
-                let found = res.subjectDetails && res.subjectDetails.find(s => String(s.subjectId) === String(subId));
-                if (!found && res.subjectDetails && String(subId).includes("_")) {
-                    const suffix = "_" + String(subId).split("_").pop();
-                    found = res.subjectDetails.find(s => String(s.subjectId).endsWith(suffix));
-                }
-                return found || null;
-            };
-
-            const l1 = getSubDetails(res.language1);
-            const l2 = getSubDetails(res.language2);
-            const e1 = getSubDetails(res.elective1);
-            const e2 = getSubDetails(res.elective2);
-            const e3 = getSubDetails(res.elective3);
-            const add = getSubDetails(res.additional);
+            const l1 = getSubDetails(res, res.language1);
+            const l2 = getSubDetails(res, res.language2);
+            const e1 = getSubDetails(res, res.elective1);
+            const e2 = getSubDetails(res, res.elective2);
+            const e3 = getSubDetails(res, res.elective3);
+            const add = getSubDetails(res, res.additional);
 
             const getSubData = (subObj) => {
-                if (!subObj) return { name: "", totalObt: "", tMax: "" };
+                if (!subObj) return { name: "", theoryObt: "", practicalObt: "", totalObt: "", pMax: 0 };
                 let scoreObj = res.subjectScores ? res.subjectScores[subObj.subjectId] : null;
                 if (!scoreObj || (scoreObj.totalObt === "" && scoreObj.theoryObt === "")) {
                     if (res.subjectScores && subObj.subjectId && String(subObj.subjectId).includes("_")) {
@@ -2355,13 +2424,12 @@ const handleExportToExcel = () => {
                         if (altKey) scoreObj = res.subjectScores[altKey];
                     }
                 }
-                const theoryScore = scoreObj ? (scoreObj.theoryObt !== undefined ? scoreObj.theoryObt : "") : "";
-                const totalScore = scoreObj ? (scoreObj.totalObt !== undefined ? scoreObj.totalObt : (scoreObj.displayVal || "")) : "";
                 return {
                     name: subObj.subjectName || subObj.name || "",
-                    theoryObt: theoryScore,
-                    totalObt: totalScore,
-                    tMax: subObj.tMax || (theoryScore === "A" ? "80" : "80")
+                    theoryObt: scoreObj && scoreObj.theoryObt !== undefined ? scoreObj.theoryObt : "",
+                    practicalObt: scoreObj && scoreObj.practicalObt !== undefined ? scoreObj.practicalObt : "",
+                    totalObt: scoreObj ? (scoreObj.totalObt !== undefined ? scoreObj.totalObt : (scoreObj.displayVal || "")) : "",
+                    pMax: subObj.pMax || 0
                 };
             };
 
@@ -2374,85 +2442,60 @@ const handleExportToExcel = () => {
 
             const genderRaw = String(res.gender || "").toLowerCase().trim();
             const genderText = (genderRaw === "female" || genderRaw === "f") ? "F" : ((genderRaw === "male" || genderRaw === "m") ? "M" : "");
-            const studentNameBlock = `${res.studentName || ""}<br>${res.motherName || ""}<br>${res.fatherName || ""}`;
             const resultText = res.result === "Fail" ? "Fail" : (res.division || res.result || "Pass");
 
-            tableHtml += `
-            <tr>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${index + 1}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${res.rollNo}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${activeClassVal}</td>
-                <td style="text-align: left; border: 1px solid #000000; padding: 4px 6px;">${studentNameBlock}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${genderText}</td>
+            const row = [
+                index + 1,
+                toExcelCell(res.rollNo),
+                toExcelCell(activeClassVal),
+                res.studentName || "",
+                res.motherName || "",
+                res.fatherName || "",
+                genderText,
+                sdL1.name,
+                toExcelCell(sdL1.totalObt),
+                sdL2.name,
+                toExcelCell(sdL2.totalObt)
+            ];
 
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdL1.name}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdL1.totalObt}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdL2.name}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdL2.totalObt}</td>
+            const pushSlotValues = (sd, slotHasPrac) => {
+                row.push(sd.name || "");
+                if (slotHasPrac) {
+                    if (sd.pMax > 0) {
+                        row.push(toExcelCell(sd.theoryObt), toExcelCell(sd.practicalObt));
+                    } else {
+                        row.push("-", "-");
+                    }
+                }
+                row.push(toExcelCell(sd.totalObt));
+            };
 
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE1.name}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE1.name ? (sdE1.tMax || "80") : ""}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE1.totalObt || sdE1.theoryObt}</td>
+            pushSlotValues(sdE1, e1HasPrac);
+            pushSlotValues(sdE2, e2HasPrac);
+            pushSlotValues(sdE3, e3HasPrac);
+            pushSlotValues(sdAdd, addHasPrac);
 
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE2.name}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE2.name ? (sdE2.tMax || "80") : ""}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE2.totalObt || sdE2.theoryObt}</td>
-
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE3.name}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE3.name ? (sdE3.tMax || "80") : ""}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdE3.totalObt || sdE3.theoryObt}</td>
-
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdAdd.name || ""}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${sdAdd.name ? (sdAdd.totalObt || sdAdd.theoryObt || "0") : ""}</td>
-
-                <td style="text-align: center; font-weight: bold; border: 1px solid #000000; padding: 4px;">${res.grandTotal}</td>
-                <td style="text-align: center; border: 1px solid #000000; padding: 4px;">${resultText}</td>
-            </tr>`;
+            row.push(toExcelCell(res.grandTotal), resultText);
+            aoa.push(row);
         });
     }
 
-    const filename = `Results_Class_${activeClassVal}_${examName.replace(/\s+/g, '_')}_Section_${section}_${year}.xls`;
+    const safeExamName = (examName || "Exam").replace(/\s+/g, "_");
+    const filename = `Results_Class_${activeClassVal}_${safeExamName}_Section_${section}_${year}.xlsx`;
 
-    const template = `
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-  <meta charset="utf-8">
-  <!--[if gte mso 9]>
-  <xml>
-    <x:ExcelWorkbook>
-      <x:ExcelWorksheets>
-        <x:ExcelWorksheet>
-          <x:Name>Class ${activeClassVal} Results</x:Name>
-          <x:WorksheetOptions>
-            <x:DisplayGridlines/>
-          </x:WorksheetOptions>
-        </x:ExcelWorksheet>
-      </x:ExcelWorksheets>
-    </x:ExcelWorkbook>
-  </xml>
-  <![endif]-->
-  <style>
-    table { border-collapse: collapse; font-family: Arial, sans-serif; }
-    th { border: 1px solid #000000; background-color: #FFFFFF; color: #000000; font-size: 10pt; }
-    td { border: 1px solid #000000; background-color: #FFFFFF; color: #000000; font-size: 10pt; }
-  </style>
-</head>
-<body>
-  <table border="1" style="border-collapse: collapse;">
-    ${tableHtml}
-  </table>
-</body>
-</html>
-    `;
+    try {
+        const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+        ws["!merges"] = merges;
+        ws["!cols"] = colWidths;
 
-    const blob = new Blob([template], { type: "application/vnd.ms-excel;charset=utf-8;" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast("Excel spreadsheet exported successfully!", "success");
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, `Class ${activeClassVal} Results`);
+        window.XLSX.writeFile(wb, filename);
+        showToast("Excel (.xlsx) workbook exported successfully!", "success");
+    } catch (err) {
+        console.error("XLSX Export Error:", err);
+        showToast("Failed to generate .xlsx file: " + (err.message || err), "error");
+    }
 };
 
 
