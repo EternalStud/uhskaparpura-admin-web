@@ -2134,45 +2134,51 @@ const handleExportToExcel = async () => {
         return s;
     };
 
+    const thinBlackBorder = {
+        top: { style: "thin", color: { argb: "FF000000" } },
+        left: { style: "thin", color: { argb: "FF000000" } },
+        bottom: { style: "thin", color: { argb: "FF000000" } },
+        right: { style: "thin", color: { argb: "FF000000" } }
+    };
+
+    const getStreamLabel = (s) => {
+        const order = getStreamOrder(s);
+        if (order === 1) return "SCIENCE";
+        if (order === 2) return "ARTS";
+        if (order === 3) return "COMMERCE";
+        return "GENERAL";
+    };
+
+    const formatDivisionShort = (res) => {
+        const raw = String(res.result === "Fail" ? "Fail" : (res.division || res.result || "")).trim();
+        if (/first|1st/i.test(raw)) return "1st Div";
+        if (/second|2nd/i.test(raw)) return "2nd Div";
+        if (/third|3rd/i.test(raw)) return "3rd Div";
+        return raw;
+    };
+
     const wb = new window.ExcelJS.Workbook();
     wb.creator = "U.H.S. Kaparpura Examination Portal";
     wb.created = new Date();
 
-    const ws = wb.addWorksheet(`Class ${activeClassVal} Results`, {
-        pageSetup: {
+    const makeSheetSetup = (ws, headerEndRow) => {
+        ws.views = [{ state: "frozen", ySplit: headerEndRow }];
+        ws.pageSetup = {
             paperSize: 9, // A4
             orientation: "landscape",
             fitToPage: true,
             fitToWidth: 1,
             fitToHeight: 0,
             horizontalCentered: true,
-            margins: { left: 0.35, right: 0.35, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 }
-        }
-    });
-
-    const thinBorder = {
-        top: { style: "thin", color: { argb: "FF334155" } },
-        left: { style: "thin", color: { argb: "FF334155" } },
-        bottom: { style: "thin", color: { argb: "FF334155" } },
-        right: { style: "thin", color: { argb: "FF334155" } }
+            printTitlesRow: `1:${headerEndRow}`,
+            margins: { left: 0.25, right: 0.25, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+        };
     };
-
-    const headerBorder = {
-        top: { style: "thin", color: { argb: "FF0F172A" } },
-        left: { style: "thin", color: { argb: "FF0F172A" } },
-        bottom: { style: "medium", color: { argb: "FF0F172A" } },
-        right: { style: "thin", color: { argb: "FF0F172A" } }
-    };
-
-    let totalCols = 0;
-    let headerEndRow = 4;
-    let aggColIdx = 0; // 1-based
-    let resColIdx = 0; // 1-based
-    let leftAlignCols = [4, 5, 6]; // Student Name, Mother's Name, Father's Name (1-based)
-    let colWidths = [];
 
     if (!isSenior) {
-        // ── Class 9-10 (Junior) BSEB Official Layout ──
+        // ── Class 9-10 (Junior) Official BSEB Clean Print-Register Layout ──
+        const ws = wb.addWorksheet(`Class ${activeClassVal} Results`);
+
         const juniorSlots = [
             { label: "MIL", slotId: "language1", defaultSubId: "" },
             { label: "SIL", slotId: "language2", defaultSubId: "" },
@@ -2192,24 +2198,35 @@ const handleExportToExcel = async () => {
         };
 
         const hasPrac = juniorSlots.some(slotHasPractical);
-        totalCols = hasPrac ? 18 : 15;
-        aggColIdx = hasPrac ? 17 : 14;
-        resColIdx = hasPrac ? 18 : 15;
-        headerEndRow = hasPrac ? 5 : 4;
+        const totalCols = hasPrac ? 18 : 15;
+        const headerEndRow = hasPrac ? 6 : 5;
 
-        // Row 1: School Banner
-        ws.addRow([`उत्क्रमित उच्चतर माध्यमिक (+2) विद्यालय कपरपुरा, काँटी, मुजफ्फरपुर  |  विद्यालय कोड : ${schoolCode}`]);
+        // Row 1: Title
+        ws.addRow([`कक्षा ${String(activeClassVal).padStart(2, "0")} की ${hindiExamName}, ${displayYear} का प्राप्तांक पंजी`]);
         ws.mergeCells(1, 1, 1, totalCols);
+        ws.getRow(1).height = 30;
+        ws.getCell(1, 1).font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF000000" } };
+        ws.getCell(1, 1).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
 
-        // Row 2: Exam Banner
-        ws.addRow([`कक्षा ${String(activeClassVal).padStart(2, '0')} की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]);
-        ws.mergeCells(2, 1, 2, totalCols);
+        // Row 2: School Code & Name
+        const r2 = new Array(totalCols).fill("");
+        r2[0] = `School Code :- ${schoolCode}`;
+        r2[6] = `School Name :- U.M.S KAPARPURA KANTI MUZAFFARPUR`;
+        ws.addRow(r2);
+        ws.mergeCells(2, 1, 2, 6);
+        ws.mergeCells(2, 7, 2, totalCols);
+        ws.getRow(2).height = 20;
+        ws.getCell(2, 1).font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+        ws.getCell(2, 1).alignment = { horizontal: "left", vertical: "middle" };
+        ws.getCell(2, 7).font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+        ws.getCell(2, 7).alignment = { horizontal: "left", vertical: "middle" };
 
+        let colWidths = [];
         if (hasPrac) {
             ws.addRow([
                 "SL NO", "ROLL NO.", "CLASS", "STUDENT NAME", "MOTHER'S NAME", "FATHER'S NAME", "GENDER",
                 "MARKS OBTAINED (THEORY)", "", "", "", "", "",
-                "INTERNAL ASSESSMENT & PRACTICAL", "", "",
+                "MARKS OBTAINED (INTERNAL ASSESSMENT & PRACTICAL)", "", "",
                 "AGGREGATE", "RESULT"
             ]);
             ws.addRow([
@@ -2224,6 +2241,7 @@ const handleExportToExcel = async () => {
                 "", "LIT.ACT", "Project Work",
                 "", ""
             ]);
+            ws.addRow(Array.from({ length: totalCols }, (_, i) => i + 1));
 
             [1, 2, 3, 4, 5, 6, 7, 17, 18].forEach(c => ws.mergeCells(3, c, 5, c));
             ws.mergeCells(3, 8, 3, 13);
@@ -2231,7 +2249,11 @@ const handleExportToExcel = async () => {
             [8, 9, 10, 11, 12, 13, 14].forEach(c => ws.mergeCells(4, c, 5, c));
             ws.mergeCells(4, 15, 4, 16);
 
-            colWidths = [7, 10, 8, 25, 22, 22, 9, 8, 8, 8, 8, 8, 8, 8, 10, 13, 12, 17];
+            ws.getRow(3).height = 28;
+            ws.getRow(4).height = 20;
+            ws.getRow(5).height = 26;
+            ws.getRow(6).height = 17;
+            colWidths = [7, 10, 7, 24, 22, 22, 9, 8, 8, 8, 8, 8, 8, 8, 10, 13, 12, 14];
         } else {
             ws.addRow([
                 "SL NO", "ROLL NO.", "CLASS", "STUDENT NAME", "MOTHER'S NAME", "FATHER'S NAME", "GENDER",
@@ -2243,11 +2265,26 @@ const handleExportToExcel = async () => {
                 "MIL", "SIL", "MAT", "SCI", "SSC", "ENG",
                 "", ""
             ]);
+            ws.addRow(Array.from({ length: totalCols }, (_, i) => i + 1));
 
             [1, 2, 3, 4, 5, 6, 7, 14, 15].forEach(c => ws.mergeCells(3, c, 4, c));
             ws.mergeCells(3, 8, 3, 13);
 
-            colWidths = [7, 10, 8, 25, 22, 22, 9, 8, 8, 8, 8, 8, 8, 12, 17];
+            ws.getRow(3).height = 28;
+            ws.getRow(4).height = 22;
+            ws.getRow(5).height = 17;
+            colWidths = [7, 10, 7, 24, 22, 22, 9, 8, 8, 8, 8, 8, 8, 12, 14];
+        }
+
+        // Style Header Rows (3..headerEndRow)
+        for (let r = 3; r <= headerEndRow; r++) {
+            const rowObj = ws.getRow(r);
+            for (let c = 1; c <= totalCols; c++) {
+                const cell = rowObj.getCell(c);
+                cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+                cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                cell.border = thinBlackBorder;
+            }
         }
 
         // Student Data Rows
@@ -2286,12 +2323,30 @@ const handleExportToExcel = async () => {
                 );
             }
 
-            rowVals.push(toExcelCell(res.grandTotal), res.division || res.result || "");
-            ws.addRow(rowVals);
+            rowVals.push(toExcelCell(res.grandTotal), formatDivisionShort(res));
+            const rowObj = ws.addRow(rowVals);
+            rowObj.height = 28;
+            for (let c = 1; c <= totalCols; c++) {
+                const cell = rowObj.getCell(c);
+                cell.font = { name: "Calibri", size: 11, color: { argb: "FF000000" } };
+                cell.alignment = { horizontal: (c >= 4 && c <= 6) ? "left" : "center", vertical: "middle", wrapText: true };
+                cell.border = thinBlackBorder;
+            }
         });
 
+        // Official Principal Signature Block
+        const sigStartRow = ws.rowCount + 3;
+        ws.mergeCells(sigStartRow, totalCols - 6, sigStartRow + 2, totalCols);
+        const sigCell = ws.getCell(sigStartRow, totalCols - 6);
+        sigCell.value = "विद्यालय प्रधान का हस्ताक्षर एवं मुहर";
+        sigCell.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FF000000" } };
+        sigCell.alignment = { horizontal: "center", vertical: "middle" };
+
+        colWidths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
+        makeSheetSetup(ws, headerEndRow);
+
     } else {
-        // ── Class 11-12 (Senior) Dynamic Layout Matching On-Screen Table (Including Practical Marks) ──
+        // ── Class 11-12 (Senior) Official 30-Column BSEB Tabulation Register (Exact Match to Reference File) ──
         const getSubDetails = (res, subId) => {
             if (!subId) return null;
             let found = res.subjectDetails && res.subjectDetails.find(s => String(s.subjectId) === String(subId));
@@ -2302,264 +2357,200 @@ const handleExportToExcel = async () => {
             return found || null;
         };
 
-        const slotHasPractical = (slotId) => {
-            return filteredStudents.some(res => {
-                const subId = res[slotId];
-                if (!subId) return false;
-                const config = activeSubjects && activeSubjects.find(s => String(s.subjectId) === String(subId));
-                if (config && (config.pMax || 0) > 0) return true;
-                const details = getSubDetails(res, subId);
-                return details && (details.pMax || 0) > 0;
-            });
-        };
-
-        const e1HasPrac = slotHasPractical("elective1");
-        const e2HasPrac = slotHasPractical("elective2");
-        const e3HasPrac = slotHasPractical("elective3");
-        const addHasPrac = slotHasPractical("additional");
-
-        const e1Span = e1HasPrac ? 4 : 2;
-        const e2Span = e2HasPrac ? 4 : 2;
-        const e3Span = e3HasPrac ? 4 : 2;
-        const addSpan = addHasPrac ? 4 : 2;
-        const electiveTotalSpan = e1Span + e2Span + e3Span;
-
-        // 1-based column positions
-        const langStart = 8;
-        const elecStart = langStart + 4;
-        const addStart = elecStart + electiveTotalSpan;
-        aggColIdx = addStart + addSpan;
-        resColIdx = aggColIdx + 1;
-        totalCols = resColIdx;
-        headerEndRow = 4;
-
-        // Row 1: Exam Title Banner
-        ws.addRow([`${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक प्रविष्टि प्रारूप`]);
-        ws.mergeCells(1, 1, 1, totalCols);
-
-        // Row 2: School Code & Name
-        const splitCol = Math.floor(totalCols / 2);
-        const row2Vals = new Array(totalCols).fill("");
-        row2Vals[0] = `+2 School / College Code : ${schoolCode}`;
-        row2Vals[splitCol] = `+2 School / College Name : U.H.S. KAPARPURA, KANTI (MUZAFFARPUR)`;
-        ws.addRow(row2Vals);
-        ws.mergeCells(2, 1, 2, splitCol);
-        ws.mergeCells(2, splitCol + 1, 2, totalCols);
-
-        // Row 3: Top Group Headers
-        const r3 = new Array(totalCols).fill("");
-        r3[0] = "SL NO";
-        r3[1] = "Roll No.";
-        r3[2] = "Class";
-        r3[3] = "Student's Name";
-        r3[4] = "Mother's Name";
-        r3[5] = "Father's Name";
-        r3[6] = "M/F";
-        r3[langStart - 1] = "Compulsory Language Subjects";
-        r3[elecStart - 1] = "Elective Subjects";
-        r3[addStart - 1] = "Additional Subjects";
-        r3[aggColIdx - 1] = "Aggregate";
-        r3[resColIdx - 1] = "Result";
-        ws.addRow(r3);
-
-        // Row 4: Sub-Headers matching renderSeniorTable
-        const r4 = ["", "", "", "", "", "", "", "Subject - 1", "Marks", "Subject - 2", "Marks"];
-        const pushSlotHeaders = (label, hasPrac) => {
-            r4.push(label);
-            if (hasPrac) r4.push("Theory", "Practical");
-            r4.push("Marks");
-        };
-        pushSlotHeaders("Subject - 1", e1HasPrac);
-        pushSlotHeaders("Subject - 2", e2HasPrac);
-        pushSlotHeaders("Subject - 3", e3HasPrac);
-        pushSlotHeaders("Subject", addHasPrac);
-        r4.push("", "");
-        ws.addRow(r4);
-
-        // Merges for Row 3 & Row 4
-        [1, 2, 3, 4, 5, 6, 7, aggColIdx, resColIdx].forEach(c => ws.mergeCells(3, c, 4, c));
-        ws.mergeCells(3, langStart, 3, langStart + 3);
-        ws.mergeCells(3, elecStart, 3, elecStart + electiveTotalSpan - 1);
-        ws.mergeCells(3, addStart, 3, addStart + addSpan - 1);
-
-        // Column widths
-        colWidths = [7, 9, 7, 25, 22, 22, 6, 13, 8, 13, 8];
-        const pushSlotWidths = (hasPrac) => {
-            colWidths.push(16);
-            if (hasPrac) colWidths.push(9, 10);
-            colWidths.push(9);
-        };
-        pushSlotWidths(e1HasPrac);
-        pushSlotWidths(e2HasPrac);
-        pushSlotWidths(e3HasPrac);
-        pushSlotWidths(addHasPrac);
-        colWidths.push(11, 17);
-
-        // Student Data Rows
-        filteredStudents.forEach((res, index) => {
-            const l1 = getSubDetails(res, res.language1);
-            const l2 = getSubDetails(res, res.language2);
-            const e1 = getSubDetails(res, res.elective1);
-            const e2 = getSubDetails(res, res.elective2);
-            const e3 = getSubDetails(res, res.elective3);
-            const add = getSubDetails(res, res.additional);
-
-            const getSubData = (subObj) => {
-                if (!subObj) return { name: "", theoryObt: "", practicalObt: "", totalObt: "", pMax: 0 };
-                let scoreObj = res.subjectScores ? res.subjectScores[subObj.subjectId] : null;
-                if (!scoreObj || (scoreObj.totalObt === "" && scoreObj.theoryObt === "")) {
-                    if (res.subjectScores && subObj.subjectId && String(subObj.subjectId).includes("_")) {
-                        const suffix = "_" + String(subObj.subjectId).split("_").pop();
-                        const altKey = Object.keys(res.subjectScores).find(k => k.endsWith(suffix) && res.subjectScores[k] && (res.subjectScores[k].totalObt !== "" || res.subjectScores[k].theoryObt !== ""));
-                        if (altKey) scoreObj = res.subjectScores[altKey];
-                    }
-                }
-                return {
-                    name: subObj.subjectName || subObj.name || "",
-                    theoryObt: scoreObj && scoreObj.theoryObt !== undefined ? scoreObj.theoryObt : "",
-                    practicalObt: scoreObj && scoreObj.practicalObt !== undefined ? scoreObj.practicalObt : "",
-                    totalObt: scoreObj ? (scoreObj.totalObt !== undefined ? scoreObj.totalObt : (scoreObj.displayVal || "")) : "",
-                    pMax: subObj.pMax || 0
-                };
-            };
-
-            const sdL1 = getSubData(l1);
-            const sdL2 = getSubData(l2);
-            const sdE1 = getSubData(e1);
-            const sdE2 = getSubData(e2);
-            const sdE3 = getSubData(e3);
-            const sdAdd = getSubData(add);
-
-            const genderRaw = String(res.gender || "").toLowerCase().trim();
-            const genderText = (genderRaw === "female" || genderRaw === "f") ? "F" : ((genderRaw === "male" || genderRaw === "m") ? "M" : "");
-            const resultText = res.result === "Fail" ? "Fail" : (res.division || res.result || "Pass");
-
-            const rowVals = [
-                index + 1,
-                toExcelCell(res.rollNo),
-                toExcelCell(activeClassVal),
-                res.studentName || "",
-                res.motherName || "",
-                res.fatherName || "",
-                genderText,
-                sdL1.name,
-                toExcelCell(sdL1.totalObt),
-                sdL2.name,
-                toExcelCell(sdL2.totalObt)
-            ];
-
-            const pushSlotValues = (sd, slotHasPrac) => {
-                rowVals.push(sd.name || "");
-                if (slotHasPrac) {
-                    if (sd.pMax > 0) {
-                        rowVals.push(toExcelCell(sd.theoryObt), toExcelCell(sd.practicalObt));
-                    } else {
-                        rowVals.push("-", "-");
-                    }
-                }
-                rowVals.push(toExcelCell(sd.totalObt));
-            };
-
-            pushSlotValues(sdE1, e1HasPrac);
-            pushSlotValues(sdE2, e2HasPrac);
-            pushSlotValues(sdE3, e3HasPrac);
-            pushSlotValues(sdAdd, addHasPrac);
-
-            rowVals.push(toExcelCell(res.grandTotal), resultText);
-            ws.addRow(rowVals);
+        // Group students by Stream (SCIENCE, ARTS, COMMERCE, etc.) into separate sheets just like official BSEB register
+        const streamGroups = new Map();
+        filteredStudents.forEach(stud => {
+            const label = getStreamLabel(stud);
+            if (!streamGroups.has(label)) streamGroups.set(label, []);
+            streamGroups.get(label).push(stud);
         });
-    }
 
-    // ── Apply Professional Styling Across All Rows & Cells ──
-    ws.views = [{ state: "frozen", ySplit: headerEndRow }];
-    ws.pageSetup.printTitlesRow = `1:${headerEndRow}`;
+        const totalCols = 30; // A (1) to AD (30)
+        const seniorColWidths = [
+            8.7, 16, 26, 4.8,
+            12.6, 7.8, 12.9, 7.8,
+            12.6, 8.9, 9.9, 7.5,
+            12.9, 8.9, 9.9, 7.5,
+            14.3, 8.9, 11.2, 7.5,
+            13.3,
+            12.8, 8.9, 11.2, 7.5,
+            13.7, 8.9, 11.2, 7.5,
+            9.5
+        ];
 
-    // Set column widths
-    colWidths.forEach((w, idx) => {
-        ws.getColumn(idx + 1).width = w;
-    });
+        streamGroups.forEach((streamStudents, streamLabel) => {
+            const sheetName = `${streamLabel}`.slice(0, 31);
+            const ws = wb.addWorksheet(sheetName);
 
-    // Style Row 1 (Primary Navy Banner)
-    const r1Obj = ws.getRow(1);
-    r1Obj.height = 30;
-    for (let c = 1; c <= totalCols; c++) {
-        const cell = r1Obj.getCell(c);
-        cell.font = { name: "Calibri", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E293B" } };
-        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-        cell.border = thinBorder;
-    }
+            // Row 1: Official Exam Title (A1:AD1)
+            ws.addRow([`कक्षा ${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक पंजी (${streamLabel})`]);
+            ws.mergeCells(1, 1, 1, totalCols);
+            ws.getRow(1).height = 30;
+            ws.getCell(1, 1).font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF000000" } };
+            ws.getCell(1, 1).alignment = { horizontal: "center", vertical: "middle", wrapText: true };
 
-    // Style Row 2 (Subtitle Banner)
-    const r2Obj = ws.getRow(2);
-    r2Obj.height = 24;
-    for (let c = 1; c <= totalCols; c++) {
-        const cell = r2Obj.getCell(c);
-        cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF0F172A" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
-        cell.alignment = {
-            horizontal: isSenior ? (c <= Math.floor(totalCols / 2) ? "left" : "right") : "center",
-            vertical: "middle",
-            indent: isSenior ? 1 : 0
-        };
-        cell.border = thinBorder;
-    }
+            // Row 2: School Code (A2:G2) & School Name (L2:AD2)
+            const r2 = new Array(totalCols).fill("");
+            r2[0] = `+2 School / College code :- ${schoolCode}`;
+            r2[11] = `+2 School / College Name :- U.M.S KAPARPURA KANTI MUZAFFARPUR`;
+            ws.addRow(r2);
+            ws.mergeCells(2, 1, 2, 7);
+            ws.mergeCells(2, 12, 2, totalCols);
+            ws.getRow(2).height = 19;
+            ws.getCell(2, 1).font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+            ws.getCell(2, 1).alignment = { horizontal: "left", vertical: "middle" };
+            ws.getCell(2, 12).font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+            ws.getCell(2, 12).alignment = { horizontal: "left", vertical: "middle" };
 
-    // Style Header Rows (Row 3..headerEndRow)
-    for (let r = 3; r <= headerEndRow; r++) {
-        const rowObj = ws.getRow(r);
-        rowObj.height = 24;
-        const fillArgb = (r === 3) ? "FFDBEAFE" : "FFF1F5F9";
-        for (let c = 1; c <= totalCols; c++) {
-            const cell = rowObj.getCell(c);
-            cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF0F172A" } };
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillArgb } };
-            cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-            cell.border = (r === headerEndRow) ? headerBorder : thinBorder;
-        }
-    }
+            // Row 3: Top Group Headers
+            const r3 = new Array(totalCols).fill("");
+            r3[0] = "Sl. No.";
+            r3[1] = "Roll No.";
+            r3[2] = "Student's Name\nMother's Name\nFather's Name";
+            r3[3] = "M\n/\nF";
+            r3[4] = "Compulsory Language Subjects";
+            r3[8] = `Elective Subjects (${streamLabel})`;
+            r3[20] = "Aggregate & Result";
+            r3[21] = "Additional Subject";
+            r3[25] = "Vocational Subject";
+            r3[29] = "Result";
+            ws.addRow(r3);
+            ws.getRow(3).height = 35;
 
-    // Style Student Data Rows
-    const totalRows = ws.rowCount;
-    for (let r = headerEndRow + 1; r <= totalRows; r++) {
-        const rowObj = ws.getRow(r);
-        rowObj.height = 21;
-        const isEven = (r - headerEndRow) % 2 === 0;
-        const rowFill = isEven ? "FFF8FAFC" : "FFFFFFFF";
+            // Row 4: Marks Obtained Sub-Group Headers
+            const r4 = new Array(totalCols).fill("");
+            r4[4] = "Marks Obtained";
+            r4[8] = "Marks Obtained";
+            r4[21] = "Marks Obtained";
+            r4[25] = "Marks Obtained";
+            ws.addRow(r4);
+            ws.getRow(4).height = 17;
 
-        for (let c = 1; c <= totalCols; c++) {
-            const cell = rowObj.getCell(c);
-            const isLeft = leftAlignCols.includes(c);
-            cell.font = { name: "Calibri", size: 10, color: { argb: "FF1E293B" } };
-            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowFill } };
-            cell.alignment = {
-                horizontal: isLeft ? "left" : "center",
-                vertical: "middle",
-                indent: isLeft ? 1 : 0,
-                wrapText: false
-            };
-            cell.border = thinBorder;
+            // Row 5: Subject / Theory / Practical / Total Sub-Headers
+            ws.addRow([
+                "", "", "", "",
+                "Subject -1", "Marks", "Subject -2", "Marks",
+                "Subject -1", "Theory", "Practical", "Total",
+                "Subject -2", "Theory", "Practical", "Total",
+                "Subject -3", "Theory", "Practical", "Total",
+                "",
+                "Add . Sub.", "Theory", "Practical", "Total",
+                "Vocational Sub.", "Theory", "Practical", "Total",
+                ""
+            ]);
+            ws.getRow(5).height = 29;
 
-            // Bold Student Name
-            if (c === 4) {
-                cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF0F172A" } };
+            // Row 6: Column Index Numbers (1..30)
+            ws.addRow(Array.from({ length: totalCols }, (_, i) => i + 1));
+            ws.getRow(6).height = 17;
+
+            // Exact Merges matching reference file
+            ws.mergeCells("A3:A5");
+            ws.mergeCells("B3:B5");
+            ws.mergeCells("C3:C5");
+            ws.mergeCells("D3:D5");
+            ws.mergeCells("E3:H3");
+            ws.mergeCells("E4:H4");
+            ws.mergeCells("I3:T3");
+            ws.mergeCells("I4:T4");
+            ws.mergeCells("U3:U5");
+            ws.mergeCells("V3:Y3");
+            ws.mergeCells("V4:Y4");
+            ws.mergeCells("Z3:AC3");
+            ws.mergeCells("Z4:AC4");
+            ws.mergeCells("AD3:AD5");
+
+            // Style Header Rows 3..6 (Clean Official Black-on-White with Crisp Borders)
+            for (let r = 3; r <= 6; r++) {
+                const rowObj = ws.getRow(r);
+                for (let c = 1; c <= totalCols; c++) {
+                    const cell = rowObj.getCell(c);
+                    cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FF000000" } };
+                    cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                    cell.border = thinBlackBorder;
+                }
             }
 
-            // Highlight Aggregate column
-            if (c === aggColIdx) {
-                cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: "FF0F172A" } };
-                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFEF3C7" } };
-            }
+            // Student Data Rows (Row 7+)
+            streamStudents.forEach((res, index) => {
+                const l1 = getSubDetails(res, res.language1);
+                const l2 = getSubDetails(res, res.language2);
+                const e1 = getSubDetails(res, res.elective1);
+                const e2 = getSubDetails(res, res.elective2);
+                const e3 = getSubDetails(res, res.elective3);
+                const add = getSubDetails(res, res.additional);
 
-            // Color-code Result column
-            if (c === resColIdx) {
-                const valStr = String(cell.value || "").toLowerCase();
-                let colorArgb = "FF15803D"; // Green (Pass / Division)
-                if (valStr.includes("fail")) colorArgb = "FFB91C1C"; // Red
-                else if (valStr.includes("compart")) colorArgb = "FFC2410C"; // Orange
-                cell.font = { name: "Calibri", size: 10, bold: true, color: { argb: colorArgb } };
-            }
-        }
+                const getSubData = (subObj) => {
+                    if (!subObj) return { name: "", theoryObt: "", practicalObt: "", totalObt: "", pMax: 0 };
+                    let scoreObj = res.subjectScores ? res.subjectScores[subObj.subjectId] : null;
+                    if (!scoreObj || (scoreObj.totalObt === "" && scoreObj.theoryObt === "")) {
+                        if (res.subjectScores && subObj.subjectId && String(subObj.subjectId).includes("_")) {
+                            const suffix = "_" + String(subObj.subjectId).split("_").pop();
+                            const altKey = Object.keys(res.subjectScores).find(k => k.endsWith(suffix) && res.subjectScores[k] && (res.subjectScores[k].totalObt !== "" || res.subjectScores[k].theoryObt !== ""));
+                            if (altKey) scoreObj = res.subjectScores[altKey];
+                        }
+                    }
+                    const pMax = subObj.pMax || 0;
+                    const theoryObt = scoreObj && scoreObj.theoryObt !== undefined ? scoreObj.theoryObt : "";
+                    const practicalObt = pMax > 0 && scoreObj && scoreObj.practicalObt !== undefined ? scoreObj.practicalObt : "";
+                    const totalObt = scoreObj ? (scoreObj.totalObt !== undefined ? scoreObj.totalObt : (scoreObj.displayVal || "")) : "";
+                    return {
+                        name: subObj.subjectName || subObj.name || "",
+                        theoryObt,
+                        practicalObt,
+                        totalObt,
+                        pMax
+                    };
+                };
+
+                const sdL1 = getSubData(l1);
+                const sdL2 = getSubData(l2);
+                const sdE1 = getSubData(e1);
+                const sdE2 = getSubData(e2);
+                const sdE3 = getSubData(e3);
+                const sdAdd = getSubData(add);
+
+                const genderRaw = String(res.gender || "").toLowerCase().trim();
+                const genderText = (genderRaw === "female" || genderRaw === "f") ? "F" : ((genderRaw === "male" || genderRaw === "m") ? "M" : "");
+                const stackedNames = [res.studentName || "", res.motherName || "", res.fatherName || ""].filter(Boolean).join("\n");
+
+                const rowVals = [
+                    index + 1,
+                    toExcelCell(res.rollNo),
+                    stackedNames,
+                    genderText,
+                    sdL1.name, toExcelCell(sdL1.totalObt),
+                    sdL2.name, toExcelCell(sdL2.totalObt),
+                    sdE1.name, toExcelCell(sdE1.theoryObt), toExcelCell(sdE1.practicalObt), toExcelCell(sdE1.totalObt),
+                    sdE2.name, toExcelCell(sdE2.theoryObt), toExcelCell(sdE2.practicalObt), toExcelCell(sdE2.totalObt),
+                    sdE3.name, toExcelCell(sdE3.theoryObt), toExcelCell(sdE3.practicalObt), toExcelCell(sdE3.totalObt),
+                    toExcelCell(res.grandTotal),
+                    sdAdd.name, toExcelCell(sdAdd.theoryObt), toExcelCell(sdAdd.practicalObt), toExcelCell(sdAdd.totalObt),
+                    "", "", "", "",
+                    formatDivisionShort(res)
+                ];
+
+                const rowObj = ws.addRow(rowVals);
+                rowObj.height = 58;
+                for (let c = 1; c <= totalCols; c++) {
+                    const cell = rowObj.getCell(c);
+                    cell.font = { name: "Calibri", size: 12, color: { argb: "FF000000" } };
+                    cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                    cell.border = thinBlackBorder;
+                }
+            });
+
+            // Official Principal Signature Block (Q..AD across 3 rows, 3 rows below last student)
+            const sigStartRow = ws.rowCount + 3;
+            ws.mergeCells(sigStartRow, 17, sigStartRow + 2, 30);
+            const sigCell = ws.getCell(sigStartRow, 17);
+            sigCell.value = "+2 विद्यालय / महाविद्यालय प्रधान का हस्ताक्षर एवं मुहर";
+            sigCell.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FF000000" } };
+            sigCell.alignment = { horizontal: "center", vertical: "middle" };
+
+            seniorColWidths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
+            makeSheetSetup(ws, 6);
+        });
     }
 
     const safeExamName = (examName || "Exam").replace(/\s+/g, "_");
@@ -2577,7 +2568,7 @@ const handleExportToExcel = async () => {
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-        showToast("Formatted Excel (.xlsx) workbook exported successfully!", "success");
+        showToast("Official BSEB Excel (.xlsx) register exported successfully!", "success");
     } catch (err) {
         console.error("ExcelJS Export Error:", err);
         showToast("Failed to generate .xlsx file: " + (err.message || err), "error");
