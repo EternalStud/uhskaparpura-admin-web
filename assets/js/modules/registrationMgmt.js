@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612031600";
+} from "./adminMediaStudio.js?t=202612031630";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -263,7 +263,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             }
             if (photoStatus) {
                 photoStatus.className = "modal-media-status";
-                photoStatus.textContent = isValidMediaUrl(item?.photoUrl) ? "Current saved photo" : "⚠️ No photo on file";
+                photoStatus.textContent = "";
             }
         }
     }
@@ -290,7 +290,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             }
             if (signStatus) {
                 signStatus.className = "modal-media-status";
-                signStatus.textContent = isValidMediaUrl(item?.signatureUrl) ? "Current saved signature" : "⚠️ No signature on file";
+                signStatus.textContent = "";
             }
         }
     }
@@ -436,7 +436,7 @@ function renderTable(list) {
     const isAdmin = isCurrentUserAdmin();
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
         if (mobileContainer) {
             mobileContainer.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</div>`;
         }
@@ -453,29 +453,11 @@ function renderTable(list) {
             : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">⏳ Pending</span>`;
 
         let formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
-        const hasPhoto = isValidMediaUrl(item.photoUrl);
-        const hasSign = isValidMediaUrl(item.signatureUrl);
-        const photoThumb = hasPhoto
-            ? renderDriveImgHtml(item.photoUrl, item.studentName, "", "?")
-            : `<span style="font-size:0.7rem;color:#ef4444;font-weight:700;">No Pic</span>`;
-
-        const mediaCellHtml = `
-            <div class="verif-media-cell">
-                <button type="button" class="verif-thumb-btn" data-reg-lb-url="${escapeHtml(item.photoUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Photo")}" title="Zoom Photo">
-                    ${photoThumb}
-                </button>
-                <div class="verif-doc-pills">
-                    <button type="button" class="${hasPhoto ? "doc-pill-ok" : "doc-pill-warn"}" data-reg-lb-url="${escapeHtml(item.photoUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Photo")}">${hasPhoto ? "✓ Photo" : "✕ Photo"}</button>
-                    <button type="button" class="${hasSign ? "doc-pill-ok" : "doc-pill-warn"}" data-reg-lb-url="${escapeHtml(item.signatureUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Signature")}">${hasSign ? "✓ Sign" : "✕ Sign"}</button>
-                </div>
-            </div>
-        `;
 
         // Desktop Row HTML
         desktopHtml += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
                 <td style="padding: 12px 15px; font-weight: 700; color: #d97706;">${escapeHtml(item.regId || '-')}</td>
-                <td style="padding: 10px 12px;">${mediaCellHtml}</td>
                 <td style="padding: 12px 15px; font-weight: 600;">${escapeHtml(item.rollNo || '-')}</td>
                 <td style="padding: 12px 15px; font-weight: 600;">
                     ${escapeHtml(item.studentName)}
@@ -498,14 +480,9 @@ function renderTable(list) {
         mobileHtml += `
             <div class="reg-mobile-card">
                 <div class="reg-mobile-card-header">
-                    <div style="display:flex;gap:10px;align-items:center;">
-                        <button type="button" class="verif-thumb-btn" data-reg-lb-url="${escapeHtml(item.photoUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Photo")}">
-                            ${photoThumb}
-                        </button>
-                        <div>
-                            <div class="reg-mobile-title">${escapeHtml(item.studentName)}</div>
-                            <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName)} | Roll: <strong>${escapeHtml(item.rollNo || '-')}</strong></div>
-                        </div>
+                    <div>
+                        <div class="reg-mobile-title">${escapeHtml(item.studentName)}</div>
+                        <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName)} | Roll: <strong>${escapeHtml(item.rollNo || '-')}</strong></div>
                     </div>
                     <div>${statusBadge}</div>
                 </div>
@@ -524,8 +501,8 @@ function renderTable(list) {
                         <div class="reg-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : '-'}</div>
                     </div>
                     <div>
-                        <div class="reg-mobile-label">Media Status</div>
-                        <div class="reg-mobile-val">${hasPhoto ? '✓ Pic' : '✕ Pic'} / ${hasSign ? '✓ Sign' : '✕ Sign'}</div>
+                        <div class="reg-mobile-label">Date</div>
+                        <div class="reg-mobile-val">${escapeHtml(formattedDate)}</div>
                     </div>
                 </div>
 
@@ -551,19 +528,6 @@ function renderTable(list) {
 
     tbody.innerHTML = desktopHtml;
     if (mobileContainer) mobileContainer.innerHTML = mobileHtml;
-
-    document.querySelectorAll("[data-reg-lb-url]").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const url = btn.getAttribute("data-reg-lb-url");
-            const title = btn.getAttribute("data-reg-lb-title");
-            if (isValidMediaUrl(url)) {
-                openImageLightbox(url, title);
-            } else {
-                showToast("Image not uploaded yet.", "info");
-            }
-        });
-    });
 
     // Attach listeners to both desktop table and mobile cards
     document.querySelectorAll(".btn-open-detail").forEach(btn => {

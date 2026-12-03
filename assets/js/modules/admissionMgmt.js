@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612031600";
+} from "./adminMediaStudio.js?t=202612031630";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
@@ -223,7 +223,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             }
             if (photoStatus) {
                 photoStatus.className = "modal-media-status";
-                photoStatus.textContent = isValidMediaUrl(item?.photoUrl) ? "Current saved photo" : "⚠️ No photo on file";
+                photoStatus.textContent = "";
             }
         }
     }
@@ -250,7 +250,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             }
             if (signStatus) {
                 signStatus.className = "modal-media-status";
-                signStatus.textContent = isValidMediaUrl(item?.signatureUrl) ? "Current saved signature" : "⚠️ No signature on file";
+                signStatus.textContent = "";
             }
         }
     }
@@ -393,7 +393,7 @@ function renderTable(list) {
     const isAdmin = isCurrentUserAdmin();
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">No admission records match your filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">No admission records match your filter.</td></tr>`;
         if (mobileContainer) {
             mobileContainer.innerHTML = `<div class="adm-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">No admission records match your filter.</div>`;
         }
@@ -410,28 +410,10 @@ function renderTable(list) {
             : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">⏳ Pending</span>`;
 
         const formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
-        const hasPhoto = isValidMediaUrl(item.photoUrl);
-        const hasSign = isValidMediaUrl(item.signatureUrl);
-        const photoThumb = hasPhoto
-            ? renderDriveImgHtml(item.photoUrl, item.studentNameEnglish, "", "?")
-            : `<span style="font-size:0.7rem;color:#ef4444;font-weight:700;">No Pic</span>`;
-
-        const mediaCellHtml = `
-            <div class="verif-media-cell">
-                <button type="button" class="verif-thumb-btn" data-lb-url="${escapeHtml(item.photoUrl || "")}" data-lb-title="${escapeHtml((item.studentNameEnglish || "Student") + " — Photo")}" title="Zoom Photo">
-                    ${photoThumb}
-                </button>
-                <div class="verif-doc-pills">
-                    <button type="button" class="${hasPhoto ? "doc-pill-ok" : "doc-pill-warn"}" data-lb-url="${escapeHtml(item.photoUrl || "")}" data-lb-title="${escapeHtml((item.studentNameEnglish || "Student") + " — Photo")}">${hasPhoto ? "✓ Photo" : "✕ Photo"}</button>
-                    <button type="button" class="${hasSign ? "doc-pill-ok" : "doc-pill-warn"}" data-lb-url="${escapeHtml(item.signatureUrl || "")}" data-lb-title="${escapeHtml((item.studentNameEnglish || "Student") + " — Signature")}">${hasSign ? "✓ Sign" : "✕ Sign"}</button>
-                </div>
-            </div>
-        `;
 
         desktopHtml += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
                 <td style="padding: 12px 15px; font-weight: 700; color: #0284c7;">${escapeHtml(item.applicationId || "-")}</td>
-                <td style="padding: 10px 12px;">${mediaCellHtml}</td>
                 <td style="padding: 12px 15px; font-weight: 600;">
                     ${escapeHtml(item.studentNameEnglish)}
                     <div style="font-size: 0.8rem; color: #64748b; font-weight: 400;">M: ${escapeHtml(item.motherName || "-")}</div>
@@ -453,14 +435,9 @@ function renderTable(list) {
         mobileHtml += `
             <div class="adm-mobile-card">
                 <div class="adm-mobile-card-header">
-                    <div style="display:flex;gap:10px;align-items:center;">
-                        <button type="button" class="verif-thumb-btn" data-lb-url="${escapeHtml(item.photoUrl || "")}" data-lb-title="${escapeHtml((item.studentNameEnglish || "Student") + " — Photo")}">
-                            ${photoThumb}
-                        </button>
-                        <div>
-                            <div class="adm-mobile-title">${escapeHtml(item.studentNameEnglish)}</div>
-                            <div class="adm-mobile-sub">Father: ${escapeHtml(item.fatherName || "-")} | Mother: ${escapeHtml(item.motherName || "-")}</div>
-                        </div>
+                    <div>
+                        <div class="adm-mobile-title">${escapeHtml(item.studentNameEnglish)}</div>
+                        <div class="adm-mobile-sub">Father: ${escapeHtml(item.fatherName || "-")} | Mother: ${escapeHtml(item.motherName || "-")}</div>
                     </div>
                     <div>${statusBadge}</div>
                 </div>
@@ -478,8 +455,8 @@ function renderTable(list) {
                         <div class="adm-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</div>
                     </div>
                     <div>
-                        <div class="adm-mobile-label">Media Status</div>
-                        <div class="adm-mobile-val">${hasPhoto ? "✓ Pic" : "✕ Pic"} / ${hasSign ? "✓ Sign" : "✕ Sign"}</div>
+                        <div class="adm-mobile-label">Date</div>
+                        <div class="adm-mobile-val">${escapeHtml(formattedDate)}</div>
                     </div>
                 </div>
                 <div class="adm-mobile-actions">
@@ -494,19 +471,6 @@ function renderTable(list) {
 
     tbody.innerHTML = desktopHtml;
     if (mobileContainer) mobileContainer.innerHTML = mobileHtml;
-
-    document.querySelectorAll("[data-lb-url]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const url = btn.getAttribute("data-lb-url");
-            const title = btn.getAttribute("data-lb-title");
-            if (isValidMediaUrl(url)) {
-                openImageLightbox(url, title);
-            } else {
-                showToast("Image not uploaded yet.", "info");
-            }
-        });
-    });
 
     document.querySelectorAll(".btn-open-adm-detail").forEach((btn) => {
         btn.addEventListener("click", () => openModal(btn.dataset.appid));
