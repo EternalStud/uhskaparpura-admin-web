@@ -308,9 +308,10 @@ export async function initStudentMasterView() {
                     return;
                 }
 
-                if (skeleton) skeleton.style.display = "block";
+                if (skeleton) skeleton.style.display = "flex";
                 if (tableContainer) tableContainer.style.display = "none";
                 if (mobileWorkspace) mobileWorkspace.style.display = "none";
+                btnGo.disabled = true;
 
                 try {
                     const response = await apiRequest(`student.master.load?academicYear=${academicYear}`);
@@ -325,6 +326,7 @@ export async function initStudentMasterView() {
                     console.error(err);
                     showToast("Could not retrieve student list.", "error");
                 } finally {
+                    btnGo.disabled = false;
                     if (skeleton) skeleton.style.display = "none";
                     if (tableContainer) tableContainer.style.display = "block";
                     if (mobileWorkspace) mobileWorkspace.style.display = "flex";

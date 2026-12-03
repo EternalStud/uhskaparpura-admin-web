@@ -1045,23 +1045,23 @@ a {
 
 /* Loading skeletons */
 .skeleton-container {
-    padding: 24px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
 }
 
 .skeleton-row {
-    height: 48px;
+    height: 44px;
     background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
     background-size: 200% 100%;
     animation: loading-skeleton 1.5s infinite;
-    border-radius: var(--radius-sm);
+    border-radius: 10px;
 }
 
 .skeleton-row.header {
-    height: 40px;
-    background-color: var(--color-surface-strong);
+    height: 36px;
+    opacity: 0.85;
 }
 
 @keyframes loading-skeleton {

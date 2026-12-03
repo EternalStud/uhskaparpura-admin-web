@@ -768,6 +768,7 @@ const handleLoadStudents = async () => {
     const toggleBtn = document.querySelector("#mobile-show-table-toggle");
     const loadingSkeleton = document.querySelector("#subject-tag-loading");
     const saveBtn = document.querySelector("#save-all-btn");
+    const loadBtn = document.querySelector("#load-students-btn");
 
     emptyState.style.display = "none";
     desktopWorkspace.style.display = "none";
@@ -777,10 +778,10 @@ const handleLoadStudents = async () => {
     if (tableToggle) tableToggle.style.display = "none";
     if (toggleBtn) toggleBtn.textContent = "Show Table View";
     desktopWorkspace.classList.remove("force-show-mobile");
-    loadingSkeleton.style.display = "block";
+    loadingSkeleton.style.display = "flex";
     saveBtn.setAttribute("disabled", "disabled");
+    if (loadBtn) loadBtn.disabled = true;
 
-    showLoader();
     try {
         currentFilters = { academicYear, classNum, section, stream };
 
@@ -861,7 +862,7 @@ const handleLoadStudents = async () => {
         emptyState.style.display = "flex";
     } finally {
         loadingSkeleton.style.display = "none";
-        hideLoader();
+        if (loadBtn) loadBtn.disabled = false;
     }
 };
 

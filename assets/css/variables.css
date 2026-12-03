@@ -254,7 +254,7 @@
 }
 
 :root[data-theme="dark"] .skeleton-row {
-    background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%) !important;
+    background: linear-gradient(90deg, #1E293B 25%, #2D3B4F 50%, #1E293B 75%) !important;
     background-size: 200% 100% !important;
 }
 

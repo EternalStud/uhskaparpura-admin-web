@@ -816,12 +816,14 @@ const loadStudentMarks = async () => {
     }
 
     // Show skeleton
+    const loadBtn = document.querySelector("#load-students-btn");
+    const loadingEl = document.querySelector("#subject-tag-loading");
     document.querySelector("#subject-tag-empty-state").style.display = "none";
     document.querySelector("#desktop-workspace").style.display = "none";
     document.querySelector("#mobile-workspace").style.display = "none";
     document.querySelector("#stats-progress-section").style.display = "none";
-    document.querySelector("#subject-tag-loading").style.display = "block";
-    showLoader();
+    if (loadingEl) loadingEl.style.display = "flex";
+    if (loadBtn) loadBtn.disabled = true;
     currentFilters = { ...filters };
 
     try {
@@ -882,10 +884,10 @@ const loadStudentMarks = async () => {
     } catch (error) {
         console.error(error);
         showToast(error.message || "Failed to load marks.", "error");
-        document.querySelector("#subject-tag-loading").style.display = "none";
         document.querySelector("#subject-tag-empty-state").style.display = "flex";
     } finally {
-        hideLoader();
+        if (loadingEl) loadingEl.style.display = "none";
+        if (loadBtn) loadBtn.disabled = false;
     }
 };
 
