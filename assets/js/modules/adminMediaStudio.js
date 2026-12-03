@@ -139,9 +139,9 @@ export function renderDriveImgHtml(url, alt, styleStr, fallbackText) {
     const escapedThumb = escapeHtml(thumb);
     const escapedAlt = escapeHtml(alt || "Image");
     if (thumb.startsWith("data:") || thumb.startsWith("blob:") || !fileId) {
-        return `<img src="${escapedThumb}" referrerpolicy="no-referrer" alt="${escapedAlt}" style="${styleStr}">`;
+        return `<img src="${escapedThumb}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escapedAlt}" style="${styleStr}">`;
     }
-    return `<img src="${escapedThumb}" referrerpolicy="no-referrer" alt="${escapedAlt}" style="${styleStr}" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=${fileId}&sz=w800';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='https://drive.google.com/uc?export=view&id=${fileId}';}else{this.onerror=null;this.parentElement.innerHTML='<span style=\\'color:#ef4444;font-size:0.75rem;\\'>Load error</span>';}">`;
+    return `<img src="${escapedThumb}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="${escapedAlt}" style="${styleStr}" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='https://drive.google.com/thumbnail?id=${fileId}&sz=w800';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='https://drive.google.com/uc?export=view&id=${fileId}';}else{this.onerror=null;this.parentElement.innerHTML='<span style=\\'color:#ef4444;font-size:0.75rem;\\'>Load error</span>';}">`;
 }
 
 /**
@@ -488,8 +488,15 @@ export async function lookupIfsc(code) {
 export function wireLiveIfscAutoFill(ifscEl, bankEl, badgeEl) {
     if (!ifscEl || !bankEl || !badgeEl) return () => {};
     let reqCounter = 0;
+    let userEditedBankForIfsc = false;
+    let trackedIfsc = "";
 
-    const run = async (allowOverwriteBank = false) => {
+    bankEl.addEventListener("input", () => {
+        userEditedBankForIfsc = true;
+        trackedIfsc = String(ifscEl.value || "").trim().toUpperCase();
+    });
+
+    const run = async (shouldUpdateBank = true) => {
         const code = String(ifscEl.value || "").trim().toUpperCase();
         if (!code) {
             badgeEl.className = "adm-field-badge";
@@ -497,6 +504,7 @@ export function wireLiveIfscAutoFill(ifscEl, bankEl, badgeEl) {
             return;
         }
         if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)) {
+            userEditedBankForIfsc = false;
             if (code.length >= 11) {
                 badgeEl.className = "adm-field-badge warn";
                 badgeEl.textContent = "⚠️ IFSC format: 4 letters + 0 + 6 chars (e.g. SBIN0001234)";
@@ -507,6 +515,10 @@ export function wireLiveIfscAutoFill(ifscEl, bankEl, badgeEl) {
             return;
         }
 
+        if (code !== trackedIfsc) {
+            userEditedBankForIfsc = false;
+        }
+
         const token = ++reqCounter;
         badgeEl.className = "adm-field-badge loading";
         badgeEl.textContent = "⏳ Checking IFSC...";
@@ -514,11 +526,15 @@ export function wireLiveIfscAutoFill(ifscEl, bankEl, badgeEl) {
         if (token !== reqCounter) return;
 
         if (info) {
-            if (allowOverwriteBank || !bankEl.value.trim()) {
-                bankEl.value = info.bank;
+            if (shouldUpdateBank && (!userEditedBankForIfsc || !bankEl.value.trim())) {
+                bankEl.value = String(info.bank).toUpperCase();
+                trackedIfsc = code;
             }
+            const branchClean = String(info.branch || "").trim();
+            const bankClean = String(info.bank || "").trim();
+            const showBranch = branchClean && branchClean.toLowerCase() !== bankClean.toLowerCase();
             badgeEl.className = "adm-field-badge ok";
-            badgeEl.textContent = `✓ ${info.bank}${info.branch ? " — " + info.branch : ""}`;
+            badgeEl.textContent = showBranch ? `✓ Verified IFSC • Branch: ${branchClean}` : "✓ Verified IFSC";
         } else {
             badgeEl.className = "adm-field-badge warn";
             badgeEl.textContent = "⚠️ IFSC not found — enter bank name manually";
@@ -527,13 +543,21 @@ export function wireLiveIfscAutoFill(ifscEl, bankEl, badgeEl) {
 
     ifscEl.addEventListener("input", () => {
         const code = String(ifscEl.value || "").trim().toUpperCase();
-        if (code.length === 11) void run(true);
-        else void run(false);
+        if (code.length === 11) {
+            userEditedBankForIfsc = false;
+            void run(true);
+        } else {
+            void run(false);
+        }
     });
     ifscEl.addEventListener("blur", () => {
-        if (String(ifscEl.value || "").trim().length === 11) void run(false);
+        if (String(ifscEl.value || "").trim().length === 11) void run(true);
     });
-    return () => void run(false);
+    return () => {
+        userEditedBankForIfsc = false;
+        trackedIfsc = "";
+        void run(true);
+    };
 }
 
 /* ── ExcelJS Styled Register Export (.xlsx) ── */

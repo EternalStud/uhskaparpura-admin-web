@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612031530";
+} from "./adminMediaStudio.js?t=202612031600";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];

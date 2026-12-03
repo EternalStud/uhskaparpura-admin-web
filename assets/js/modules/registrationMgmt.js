@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612031530";
+} from "./adminMediaStudio.js?t=202612031600";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -62,6 +62,7 @@ export async function initRegistrationMgmtView() {
     const btnRefresh = document.getElementById("btnRefreshRegList");
     const btnExportExcel = document.getElementById("btnExportRegExcel");
     const btnCleanup = document.getElementById("btnCleanupDuplicates");
+    const btnRepairMedia = document.getElementById("btnRepairRegMedia");
     const btnPrintAll = document.getElementById("btnPrintAllReg");
     const isAdmin = isCurrentUserAdmin();
 
@@ -77,6 +78,14 @@ export async function initRegistrationMgmtView() {
         } else {
             btnCleanup.style.display = "inline-flex";
             btnCleanup.addEventListener("click", handleCleanupDuplicates);
+        }
+    }
+    if (btnRepairMedia) {
+        if (!isAdmin) {
+            btnRepairMedia.style.display = "none";
+        } else {
+            btnRepairMedia.style.display = "inline-flex";
+            btnRepairMedia.addEventListener("click", handleRepairBrokenMedia);
         }
     }
     if (btnPrintAll) {
@@ -987,8 +996,48 @@ async function handleCleanupDuplicates() {
         console.error(err);
         showToast("सर्वर त्रुटि: " + (err.message || "डुप्लिकेट सफ़ाई विफल।"), "error");
     } finally {
-        if (cleanupBtnText) cleanupBtnText.textContent = "डुप्लिकेट हटाएं (Clean Duplicates)";
+        if (cleanupBtnText) cleanupBtnText.textContent = "Clean Duplicates";
         if (cleanupBtn) cleanupBtn.disabled = false;
+        hideLoader();
+    }
+}
+
+async function handleRepairBrokenMedia() {
+    if (!isCurrentUserAdmin()) {
+        showToast("Only Admin / HM can repair registration media links.", "error");
+        return;
+    }
+    const ok = confirm("Scan all registration records and Google Drive files to:\n\n1. Restore accidentally trashed photos/signatures\n2. Relink moved or newer Drive files automatically\n3. Fix 'Anyone with link can view' sharing permissions?\n\nContinue?");
+    if (!ok) return;
+
+    const btn = document.getElementById("btnRepairRegMedia");
+    const btnText = document.getElementById("repairMediaBtnText");
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.textContent = "Repairing...";
+
+    showLoader("Scanning Google Drive & repairing broken photo/signature links...");
+    try {
+        const res = await apiRequest("registration.repairMedia", { body: {} });
+        if (res && res.success) {
+            const missingList = Array.isArray(res.stillMissing) ? res.stillMissing : [];
+            const summary = `Checked ${res.checkedRows} records:\n• Restored from Trash: ${res.restoredCount}\n• Relinked: ${res.relinkedCount}\n• Permissions Fixed: ${res.permissionsFixed}\n• Still Permanently Missing: ${missingList.length}`;
+            showToast(res.message || "Media repair complete.", missingList.length ? "warning" : "success");
+            if (missingList.length > 0) {
+                const sample = missingList.slice(0, 12).map(m => `${m.regId} (${m.studentName} - ${m.missing})`).join("\n");
+                alert(`${summary}\n\nPlease re-upload via "Change Photo / Change Sign" for:\n${sample}${missingList.length > 12 ? `\n...and ${missingList.length - 12} more` : ""}`);
+            } else {
+                alert(summary);
+            }
+            await loadRegistrations();
+        } else {
+            showToast(res?.error || res?.message || "Media repair failed.", "error");
+        }
+    } catch (err) {
+        console.error(err);
+        showToast("Server error during media repair.", "error");
+    } finally {
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = "Repair Photos";
         hideLoader();
     }
 }
