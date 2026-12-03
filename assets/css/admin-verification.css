@@ -32,6 +32,21 @@
     box-shadow: 0 2px 8px rgba(79, 70, 229, 0.18);
 }
 
+/* Sticky Table Headers for Large Admission / Registration Lists */
+#admDesktopTableWrapper,
+#regDesktopTableWrapper {
+    max-height: 68vh;
+    overflow: auto;
+}
+
+#admDesktopTableWrapper thead th,
+#regDesktopTableWrapper thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #f8fafc;
+}
+
 /* ── Live Field Validation & IFSC Badges ── */
 .adm-field-badge {
     margin-top: 4px;
@@ -849,7 +864,9 @@
 }
 
 :root[data-theme="dark"] #admDesktopTableWrapper thead tr,
-:root[data-theme="dark"] #regDesktopTableWrapper thead tr {
+:root[data-theme="dark"] #regDesktopTableWrapper thead tr,
+:root[data-theme="dark"] #admDesktopTableWrapper thead th,
+:root[data-theme="dark"] #regDesktopTableWrapper thead th {
     background: #1e293b !important;
     border-bottom-color: #334155 !important;
     color: #cbd5e1 !important;

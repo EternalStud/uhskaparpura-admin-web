@@ -219,6 +219,40 @@
     color: #FCD34D !important;
 }
 
+:root[data-theme="dark"] .badge-green {
+    background: rgba(16, 185, 129, 0.2) !important;
+    color: #6EE7B7 !important;
+}
+
+:root[data-theme="dark"] .badge-red {
+    background: rgba(239, 68, 68, 0.2) !important;
+    color: #FCA5A5 !important;
+}
+
+:root[data-theme="dark"] .badge-grey {
+    background: #1E293B !important;
+    color: #94A3B8 !important;
+}
+
+:root[data-theme="dark"] .nav-quick-menu {
+    background: #111827 !important;
+    border-color: #334155 !important;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65) !important;
+}
+
+:root[data-theme="dark"] .nav-quick-item {
+    color: #E2E8F0 !important;
+}
+
+:root[data-theme="dark"] .nav-quick-item:hover {
+    background: #1E293B !important;
+}
+
+:root[data-theme="dark"] .nav-quick-item.active {
+    background: rgba(99, 102, 241, 0.2) !important;
+    color: #A5B4FC !important;
+}
+
 :root[data-theme="dark"] .skeleton-row {
     background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%) !important;
     background-size: 200% 100% !important;

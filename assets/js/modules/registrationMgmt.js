@@ -1,8 +1,8 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202608030555";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612031700";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
 import {
@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612031630";
+} from "./adminMediaStudio.js?t=202612031700";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -382,8 +382,27 @@ function renderClassStreamSummary() {
     });
 }
 
+function renderRegistrationsSkeleton() {
+    const tbody = document.getElementById("regListTableBody");
+    const mobile = document.getElementById("regMobileCardList");
+    if (tbody) {
+        tbody.innerHTML = Array.from({ length: 6 }, () => `
+            <tr>
+                <td colspan="8" style="padding: 8px 12px;">
+                    <div class="skeleton-row" style="height: 36px;"></div>
+                </td>
+            </tr>
+        `).join("");
+    }
+    if (mobile) {
+        mobile.innerHTML = Array.from({ length: 4 }, () => `
+            <div class="reg-mobile-card"><div class="skeleton-row" style="height: 84px;"></div></div>
+        `).join("");
+    }
+}
+
 async function loadRegistrations() {
-    showLoader("पंजीयन सूची लोड हो रही है...");
+    renderRegistrationsSkeleton();
     try {
         const response = await apiRequest("registration.getAll");
         if (response && response.success) {
@@ -397,8 +416,6 @@ async function loadRegistrations() {
     } catch(err) {
         console.error(err);
         showToast("सर्वर त्रुटि।", "error");
-    } finally {
-        hideLoader();
     }
 }
 

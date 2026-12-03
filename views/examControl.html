@@ -191,6 +191,46 @@
 </div>
 
 <style>
+@media (max-width: 768px) {
+    #create-exam-form {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        max-width: 100% !important;
+    }
+    #create-exam-form button[type="submit"] {
+        width: 100%;
+    }
+    #rules-config-view > section > div:first-child {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+    }
+    #rules-config-view #subject-search-input {
+        width: 100% !important;
+        margin-top: 8px;
+    }
+    #rules-config-view > section > div:nth-child(2) > div:nth-child(3) > div:first-child {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+    #rules-config-view [style*="overflow: hidden; background: var(--color-card)"] {
+        overflow-x: auto !important;
+    }
+    #rules-config-view .data-table th,
+    #rules-config-view .data-table td,
+    #exams-table-container .data-table th,
+    #exams-table-container .data-table td {
+        padding: 10px 10px !important;
+        font-size: 0.82rem !important;
+    }
+    #rules-config-view > section > div:last-child {
+        flex-direction: column-reverse !important;
+    }
+    #rules-config-view > section > div:last-child button {
+        width: 100% !important;
+    }
+}
+
 .class-tab {
     transition: all 0.2s;
 }

@@ -4,6 +4,47 @@ import { getSession, clearSession } from "../services/session.js";
 
 const THEME_STORAGE_KEY = "uhs_admin_theme";
 
+const QUICK_ROUTES = [
+    { hash: "#/dashboard", label: "Dashboard", icon: "dashboard", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/student-master", label: "Student Master", icon: "group", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/subject-tag", label: "Students-Subject Tag", icon: "bookmarks", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/marks-entry", label: "Marks Entry", icon: "edit_note", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/result-generation", label: "Result Generation", icon: "workspace_premium", roles: ["ADMIN", "HM"] },
+    { hash: "#/admission-mgmt", label: "Admission Verification", icon: "how_to_reg", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/registration-mgmt", label: "Registration Verification", icon: "app_registration", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/sync-schooldb", label: "Sync SchoolDB", icon: "sync", roles: ["ADMIN"] },
+    { hash: "#/exam-control", label: "Exam Lock Control", icon: "lock_open", roles: ["ADMIN", "HM"] },
+    { hash: "#/portal-control", label: "School Web Portal", icon: "language", roles: ["ADMIN", "HM"] }
+];
+
+let globalShortcutsBound = false;
+
+function ensureGlobalShortcuts() {
+    if (globalShortcutsBound) return;
+    globalShortcutsBound = true;
+
+    document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
+            const menu = document.getElementById("nav-modules-menu");
+            if (menu) {
+                e.preventDefault();
+                menu.classList.toggle("is-open");
+            }
+        } else if (e.key === "Escape") {
+            const menu = document.getElementById("nav-modules-menu");
+            if (menu) menu.classList.remove("is-open");
+        }
+    });
+
+    document.addEventListener("click", (e) => {
+        const wrap = e.target.closest(".nav-quick-wrap");
+        if (!wrap) {
+            const menu = document.getElementById("nav-modules-menu");
+            if (menu) menu.classList.remove("is-open");
+        }
+    });
+}
+
 function getActiveTheme() {
     const attr = document.documentElement.getAttribute("data-theme");
     if (attr === "dark" || attr === "light") return attr;
@@ -28,7 +69,7 @@ function applyTheme(theme) {
 }
 
 /**
- * Renders the dashboard navbar.
+ * Renders the dashboard navbar with persistent Quick Switcher, Theme Toggle & Logout.
  * @param {Element|null} target Navbar container.
  * @returns {void}
  */
@@ -38,10 +79,22 @@ export function renderNavbar(target) {
             throw new Error("Navbar target is missing.");
         }
 
+        ensureGlobalShortcuts();
+
         const session = getSession();
+        const role = String(session?.user?.role || "TEACHER").toUpperCase();
+        const currentHash = window.location.hash || "#/dashboard";
         const currentTheme = getActiveTheme();
         const themeIcon = currentTheme === "dark" ? "light_mode" : "dark_mode";
         const themeLabel = currentTheme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+
+        const allowedRoutes = QUICK_ROUTES.filter((r) => r.roles.includes(role));
+        const quickItemsHtml = allowedRoutes.map((item) => `
+            <button type="button" class="nav-quick-item ${currentHash === item.hash ? "active" : ""}" data-nav-hash="${item.hash}">
+                <span class="material-symbols-rounded" aria-hidden="true">${item.icon}</span>
+                <span>${item.label}</span>
+            </button>
+        `).join("");
 
         target.innerHTML = `
             <nav class="topbar" aria-label="Primary">
@@ -54,11 +107,22 @@ export function renderNavbar(target) {
                         <span>${session?.user?.email ?? "Examination Portal"}</span>
                     </span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <span class="status-pill">
+                <div class="nav-actions-group">
+                    <span class="status-pill nav-user-pill">
                         <span class="material-symbols-rounded" aria-hidden="true">account_circle</span>
                         ${session?.user?.name ?? "Admin"}
                     </span>
+                    <div class="nav-quick-wrap">
+                        <button id="nav-modules-btn" type="button" class="btn btn-ghost nav-quick-btn" title="Quick Switch Module (Ctrl+K)" aria-label="Switch Module" aria-expanded="false">
+                            <span class="material-symbols-rounded" style="font-size: 1.15rem;">apps</span>
+                            <span class="nav-quick-label">Modules</span>
+                            <span class="nav-kbd-hint">Ctrl+K</span>
+                        </button>
+                        <div id="nav-modules-menu" class="nav-quick-menu" role="menu">
+                            <div class="nav-quick-heading">Quick Switch Module</div>
+                            ${quickItemsHtml}
+                        </div>
+                    </div>
                     <button id="nav-theme-toggle" type="button" class="btn btn-ghost" style="min-height: 36px; height: 36px; width: 36px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s;" title="${themeLabel}" aria-label="${themeLabel}">
                         <span class="material-symbols-rounded" style="font-size: 1.2rem;">${themeIcon}</span>
                     </button>
@@ -69,8 +133,26 @@ export function renderNavbar(target) {
             </nav>
         `;
 
-        // Wire event handlers asynchronously to ensure DOM exists
         setTimeout(() => {
+            const modulesBtn = document.getElementById("nav-modules-btn");
+            const modulesMenu = document.getElementById("nav-modules-menu");
+            if (modulesBtn && modulesMenu) {
+                modulesBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    const open = modulesMenu.classList.toggle("is-open");
+                    modulesBtn.setAttribute("aria-expanded", String(open));
+                };
+                modulesMenu.querySelectorAll("[data-nav-hash]").forEach((btn) => {
+                    btn.onclick = () => {
+                        const targetHash = btn.getAttribute("data-nav-hash");
+                        modulesMenu.classList.remove("is-open");
+                        if (targetHash && window.location.hash !== targetHash) {
+                            window.location.hash = targetHash;
+                        }
+                    };
+                });
+            }
+
             const themeBtn = document.getElementById("nav-theme-toggle");
             if (themeBtn) {
                 themeBtn.onclick = () => {
@@ -84,6 +166,7 @@ export function renderNavbar(target) {
                     themeBtn.setAttribute("aria-label", nextLabel);
                 };
             }
+
             const logoutBtn = document.getElementById("nav-logout-btn");
             if (logoutBtn) {
                 logoutBtn.onclick = () => {
@@ -91,6 +174,7 @@ export function renderNavbar(target) {
                     window.location.hash = "#/login";
                 };
             }
+
             const brandContainer = document.getElementById("nav-brand-container");
             if (brandContainer) {
                 brandContainer.onclick = () => {

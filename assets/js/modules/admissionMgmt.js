@@ -1,8 +1,8 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202608030555";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612031700";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
 import {
@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612031630";
+} from "./adminMediaStudio.js?t=202612031700";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
@@ -256,8 +256,27 @@ function renderModalMediaPreviews(item, meta = {}) {
     }
 }
 
+function renderAdmissionsSkeleton() {
+    const tbody = document.getElementById("admListTableBody");
+    const mobile = document.getElementById("admMobileCardList");
+    if (tbody) {
+        tbody.innerHTML = Array.from({ length: 6 }, () => `
+            <tr>
+                <td colspan="8" style="padding: 8px 12px;">
+                    <div class="skeleton-row" style="height: 36px;"></div>
+                </td>
+            </tr>
+        `).join("");
+    }
+    if (mobile) {
+        mobile.innerHTML = Array.from({ length: 4 }, () => `
+            <div class="adm-mobile-card"><div class="skeleton-row" style="height: 84px;"></div></div>
+        `).join("");
+    }
+}
+
 async function loadAdmissions() {
-    showLoader("Loading admission records...");
+    renderAdmissionsSkeleton();
     try {
         const response = await apiRequest("admission.getAll");
         if (response && response.success) {
@@ -273,8 +292,6 @@ async function loadAdmissions() {
     } catch (err) {
         console.error(err);
         showToast("Server error while loading admissions.", "error");
-    } finally {
-        hideLoader();
     }
 }
 

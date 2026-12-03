@@ -2,7 +2,7 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
 
 const getDefaultAcademicYear = () => {
     const now = new Date();

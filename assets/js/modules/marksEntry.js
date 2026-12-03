@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202608030555";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612031700";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
 import { getSession } from "../../../services/session.js";
 
 // Local state variables
@@ -396,14 +396,28 @@ const updateStatsAndProgress = () => {
         `;
     }
 
-    // Save button state
+    // Save button state & Floating Save Bar
     const saveBtn = document.querySelector("#save-all-btn");
     const unsavedBadge = document.querySelector("#unsaved-indicator");
+    const floatingBar = document.querySelector("#marks-floating-save-bar");
+    const floatingText = document.querySelector("#floating-unsaved-text");
+    const floatingSaveBtn = document.querySelector("#floating-save-btn");
+    const hasErr = studentsState.some(s => s.hasError);
+
     if (saveBtn) {
-        saveBtn.disabled = isExamLockedForTeacher || changedCount === 0 || studentsState.some(s => s.hasError);
+        saveBtn.disabled = isExamLockedForTeacher || changedCount === 0 || hasErr;
     }
     if (unsavedBadge) {
         unsavedBadge.style.display = changedCount > 0 ? "inline-flex" : "none";
+    }
+    if (floatingBar) {
+        floatingBar.classList.toggle("is-visible", !isExamLockedForTeacher && changedCount > 0);
+    }
+    if (floatingText) {
+        floatingText.textContent = hasErr ? `⚠️ Fix error before saving (${changedCount} edited)` : `${changedCount} student${changedCount === 1 ? "" : "s"} edited`;
+    }
+    if (floatingSaveBtn) {
+        floatingSaveBtn.disabled = isExamLockedForTeacher || changedCount === 0 || hasErr;
     }
 };
 
@@ -677,11 +691,21 @@ const bindWorkspaceInputListeners = () => {
 
         input.addEventListener("input", () => handleInput(input, field));
 
-        // Enter key navigation
-        // Excel-like navigation (Arrow keys and Enter)
+        // Excel-like navigation (Arrow keys and Enter, including mobile card Enter advance)
         input.addEventListener("keydown", (e) => {
             const tr = input.closest("tr");
-            if (!tr) return; // Only desktop supports this grid navigation
+            if (!tr) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    const mobileInputs = Array.from(document.querySelectorAll("#mobile-workspace .mark-input:not([disabled])"));
+                    const idx = mobileInputs.indexOf(input);
+                    if (idx !== -1 && idx < mobileInputs.length - 1) {
+                        mobileInputs[idx + 1].focus();
+                        mobileInputs[idx + 1].select();
+                    }
+                }
+                return;
+            }
             
             const tbody = tr.parentNode;
             const rows = Array.from(tbody.querySelectorAll("tr"));
@@ -1037,6 +1061,11 @@ export async function initMarksEntryView() {
 
         if (saveBtn) {
             saveBtn.addEventListener("click", saveAllMarks);
+        }
+
+        const floatingSaveBtn = document.querySelector("#floating-save-btn");
+        if (floatingSaveBtn) {
+            floatingSaveBtn.addEventListener("click", saveAllMarks);
         }
 
     } catch (error) {

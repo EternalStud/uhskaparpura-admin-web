@@ -294,6 +294,47 @@
 </div>
 
 <style>
+@media (max-width: 768px) {
+    .subject-tag-container {
+        padding: 0 4px !important;
+    }
+    .workspace-card {
+        padding: 16px !important;
+    }
+    /* Stack Toggle & Link rows cleanly on small phones */
+    .workspace-card > div > div[style*="justify-content: space-between"] {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+    }
+    .workspace-card > div > div[style*="justify-content: space-between"] > a.btn {
+        width: 100% !important;
+    }
+    /* Override min-width 170px on Place & Issue Date inputs */
+    #input-issue-place,
+    #input-issue-date,
+    #asset-class,
+    #asset-stream,
+    #asset-section {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    .workspace-card div[style*="align-items: flex-end; flex-wrap: wrap"] {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        width: 100% !important;
+        gap: 10px !important;
+    }
+    .workspace-card div[style*="align-items: flex-end; flex-wrap: wrap"] > div {
+        width: 100% !important;
+    }
+    #btn-save-all-assets {
+        width: 100% !important;
+        padding: 12px 16px !important;
+        justify-content: center !important;
+    }
+}
+
 /* Switch Styles */
 .switch {
   position: relative;
