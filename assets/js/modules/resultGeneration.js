@@ -62,7 +62,7 @@ import { QrCode } from "./qrcodegen.js";
 import { showToast } from "../../../components/toast.js";
 import { showLoader, hideLoader } from "../../../components/loader.js?t=202608030555";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202608030555";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -142,13 +142,18 @@ const resolveReportAsset = (baseKey, academicYear, examName, activeClassVal, str
         return { found: true, value: String(val) };
     };
 
-    // Teacher signature: class + stream + section scoped
+    // Teacher signature: class + stream + section scoped (with smart fallbacks for numeric/alpha section mismatch)
     if (baseKey === "report_card_teacher_sig" && academicYear && cleanExamKey) {
-        const specific = peek(`${baseKey}_${academicYear}_${cleanExamKey}_${activeClassVal}_${stream}_${section}`);
-        if (specific.found) return specific.value;
+        const sectionCandidates = Array.from(new Set([section, "A", "1", "ALL"].filter(Boolean)));
+        for (const sec of sectionCandidates) {
+            const specific = peek(`${baseKey}_${academicYear}_${cleanExamKey}_${activeClassVal}_${stream}_${sec}`);
+            if (specific.found) return specific.value;
+        }
         if (stream !== "ALL") {
-            const allStream = peek(`${baseKey}_${academicYear}_${cleanExamKey}_${activeClassVal}_ALL_${section}`);
-            if (allStream.found) return allStream.value;
+            for (const sec of sectionCandidates) {
+                const allStream = peek(`${baseKey}_${academicYear}_${cleanExamKey}_${activeClassVal}_ALL_${sec}`);
+                if (allStream.found) return allStream.value;
+            }
         }
         const yearExam = peek(`${baseKey}_${academicYear}_${cleanExamKey}`);
         if (yearExam.found) return yearExam.value;
@@ -262,7 +267,7 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
     const classNumeral = activeClassVal === 10 ? 'X' : 'IX';
 
     const secSel = document.querySelector("#filter-section");
-    const section = secSel && secSel.value ? secSel.value : "A";
+    const section = (res.section && String(res.section).trim()) || (secSel && secSel.value ? secSel.value : "A");
 
     const getAsset = (baseKey, fallback) => {
         const val = resolveReportAsset(baseKey, academicYear, examName, activeClassVal, "ALL", section, cachedAssets);
@@ -282,15 +287,15 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
     const schoolStamp = getAsset("report_card_school_stamp", "");
 
     const teacherSigHtml = teacherSig 
-        ? `<img src="${teacherSig}" style="height: 44px; width: 150px; object-fit: contain; display: block; margin: 0 auto 2px auto;">` 
+        ? `<img src="${teacherSig}" referrerpolicy="no-referrer" style="height: 44px; width: 150px; object-fit: contain; display: block; margin: 0 auto 2px auto;">` 
         : `<div style="height: 38px;"></div>`;
 
     const hmSigHtml = hmSig 
-        ? `<img src="${hmSig}" style="position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); height: 50px; width: 160px; z-index: 2; object-fit: contain;">` 
+        ? `<img src="${hmSig}" referrerpolicy="no-referrer" style="position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); height: 50px; width: 160px; z-index: 2; object-fit: contain;">` 
         : `<div style="height: 38px;"></div>`;
 
     const stampHtml = schoolStamp
-        ? `<img src="${schoolStamp}" style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 85mm; height: 42mm; z-index: 1; opacity: 0.90; object-fit: contain;">`
+        ? `<img src="${schoolStamp}" referrerpolicy="no-referrer" style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 85mm; height: 42mm; z-index: 1; opacity: 0.90; object-fit: contain;">`
         : ``;
 
     const fullLogoUrl = (logoB64.startsWith("http") || logoB64.startsWith("data:"))
@@ -588,7 +593,7 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
     const classNumeral = activeClassVal === 11 ? 'XI' : 'XII';
 
     const secSel = document.querySelector("#filter-section");
-    const section = secSel && secSel.value ? secSel.value : "A";
+    const section = (res.section && String(res.section).trim()) || (secSel && secSel.value ? secSel.value : "A");
     // Prefer per-student stream from API, then filter, for teacher-sig key + FACULTY
     const facultyLabel = formatFacultyLabel(res.stream || streamName);
     const streamHint = res.stream || streamName || "ALL";
@@ -606,15 +611,15 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
     const schoolStamp = getAsset("report_card_school_stamp", "");
 
     const teacherSigHtml = teacherSig 
-        ? `<img src="${teacherSig}" style="height: 44px; width: 150px; object-fit: contain; display: block; margin: 0 auto 2px auto;">` 
+        ? `<img src="${teacherSig}" referrerpolicy="no-referrer" style="height: 44px; width: 150px; object-fit: contain; display: block; margin: 0 auto 2px auto;">` 
         : `<div style="height: 38px;"></div>`;
 
     const hmSigHtml = hmSig 
-        ? `<img src="${hmSig}" style="position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); height: 50px; width: 160px; z-index: 2; object-fit: contain;">` 
+        ? `<img src="${hmSig}" referrerpolicy="no-referrer" style="position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); height: 50px; width: 160px; z-index: 2; object-fit: contain;">` 
         : `<div style="height: 38px;"></div>`;
 
     const stampHtml = schoolStamp
-        ? `<img src="${schoolStamp}" style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 85mm; height: 42mm; z-index: 1; opacity: 0.90; object-fit: contain;">`
+        ? `<img src="${schoolStamp}" referrerpolicy="no-referrer" style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 85mm; height: 42mm; z-index: 1; opacity: 0.90; object-fit: contain;">`
         : ``;
 
     const fullLogoUrl = (logoB64.startsWith("http") || logoB64.startsWith("data:"))
@@ -907,6 +912,7 @@ const openPrintWindow = async (htmlContent, documentTitle) => {
         <html>
         <head>
             <base href="${window.location.origin}/">
+            <meta name="referrer" content="no-referrer">
             <title>${documentTitle}</title>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1032,7 +1038,7 @@ const handlePrintAllReportCards = async () => {
 
     const isSenior = (activeClassVal === 11 || activeClassVal === 12);
     const secSel = document.querySelector("#filter-section");
-    const section = secSel && secSel.value ? secSel.value : "A";
+    const section = (res.section && String(res.section).trim()) || (secSel && secSel.value ? secSel.value : "A");
 
     // Snapshot keys currently in localStorage for bulk print (avoids repeated DOM/storage churn)
     const cachedAssets = {};
@@ -2161,8 +2167,23 @@ const handleExportToExcel = async () => {
     wb.creator = "U.H.S. Kaparpura Examination Portal";
     wb.created = new Date();
 
-    const makeSheetSetup = (ws, headerEndRow) => {
-        ws.views = [{ state: "frozen", ySplit: headerEndRow }];
+    const colNumberToLetter = (n) => {
+        let s = "";
+        while (n > 0) {
+            const m = (n - 1) % 26;
+            s = String.fromCharCode(65 + m) + s;
+            n = Math.floor((n - m) / 26);
+        }
+        return s;
+    };
+
+    const makeSheetSetup = (ws, headerEndRow, totalCols, lastRow) => {
+        const lastColLetter = colNumberToLetter(totalCols);
+        ws.views = [{
+            state: "frozen",
+            ySplit: headerEndRow,
+            showGridLines: false
+        }];
         ws.pageSetup = {
             paperSize: 9, // A4
             orientation: "landscape",
@@ -2170,8 +2191,10 @@ const handleExportToExcel = async () => {
             fitToWidth: 1,
             fitToHeight: 0,
             horizontalCentered: true,
+            showGridLines: false,
             printTitlesRow: `1:${headerEndRow}`,
-            margins: { left: 0.25, right: 0.25, top: 0.35, bottom: 0.35, header: 0.15, footer: 0.15 }
+            printArea: `A1:${lastColLetter}${lastRow}`,
+            margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.15, footer: 0.15 }
         };
     };
 
@@ -2343,7 +2366,7 @@ const handleExportToExcel = async () => {
         sigCell.alignment = { horizontal: "center", vertical: "middle" };
 
         colWidths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
-        makeSheetSetup(ws, headerEndRow);
+        makeSheetSetup(ws, headerEndRow, totalCols, sigStartRow + 2);
 
     } else {
         // ── Class 11-12 (Senior) Official 30-Column BSEB Tabulation Register (Exact Match to Reference File) ──
@@ -2549,7 +2572,7 @@ const handleExportToExcel = async () => {
             sigCell.alignment = { horizontal: "center", vertical: "middle" };
 
             seniorColWidths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
-            makeSheetSetup(ws, 6);
+            makeSheetSetup(ws, 6, totalCols, sigStartRow + 2);
         });
     }
 

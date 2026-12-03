@@ -2,14 +2,19 @@
     --color-primary: #4F46E5;
     --color-primary-dark: #3730A3;
     --color-background: #F8FAFC;
+    --color-bg: #F8FAFC;
     --color-card: #FFFFFF;
+    --color-surface: #FFFFFF;
+    --color-surface-strong: #F1F5F9;
+    --color-surface-hover: #F1F5F9;
     --color-success: #10B981;
     --color-warning: #F59E0B;
     --color-danger: #EF4444;
     --color-text: #0F172A;
+    --color-text-dark: #1E293B;
     --color-muted: #64748B;
+    --color-text-muted: #64748B;
     --color-border: #E2E8F0;
-    --color-surface-strong: #F1F5F9;
     --radius-lg: 16px;
     --radius-md: 12px;
     --radius-sm: 8px;
@@ -17,4 +22,82 @@
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.02);
     --shadow-glow: 0 0 24px rgba(79, 70, 229, 0.15);
     --font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme="dark"] {
+    --color-primary: #6366F1;
+    --color-primary-dark: #4F46E5;
+    --color-background: #0B1120;
+    --color-bg: #0F172A;
+    --color-card: #111827;
+    --color-surface: #1E293B;
+    --color-surface-strong: #1E293B;
+    --color-surface-hover: #1E293B;
+    --color-text: #F8FAFC;
+    --color-text-dark: #F8FAFC;
+    --color-muted: #94A3B8;
+    --color-text-muted: #94A3B8;
+    --color-border: #334155;
+    --shadow-soft: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
+    --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(148, 163, 184, 0.08);
+    --shadow-glow: 0 0 24px rgba(99, 102, 241, 0.25);
+}
+
+:root[data-theme="dark"] .topbar {
+    background: rgba(15, 23, 42, 0.85) !important;
+    border-bottom-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .form-control {
+    background: #0F172A !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] #results-table-wrapper,
+:root[data-theme="dark"] .workspace-card,
+:root[data-theme="dark"] .filters-card,
+:root[data-theme="dark"] .modal-card,
+:root[data-theme="dark"] .module-card {
+    background: var(--color-card) !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] #results-table-tbody tr:nth-child(odd) {
+    background: #111827 !important;
+}
+
+:root[data-theme="dark"] #results-table-tbody tr:nth-child(even) {
+    background: #0F172A !important;
+}
+
+:root[data-theme="dark"] #results-table-thead tr {
+    background: #1E293B !important;
+}
+
+:root[data-theme="dark"] .view-toggle-btn.active {
+    background: #334155 !important;
+    color: #F8FAFC !important;
+}
+
+:root[data-theme="dark"] .loader-backdrop {
+    background: rgba(11, 17, 32, 0.78) !important;
+}
+
+:root[data-theme="dark"] .status-pill {
+    background: rgba(99, 102, 241, 0.16);
+    border-color: rgba(99, 102, 241, 0.35);
+    color: #A5B4FC;
+}
+
+/* Keep signature & stamp previews on clean white background for ink contrast */
+:root[data-theme="dark"] #preview-teacher-sig,
+:root[data-theme="dark"] #preview-school-stamp,
+:root[data-theme="dark"] #preview-hm-sig {
+    background: #FFFFFF !important;
+    color: #475569 !important;
 }

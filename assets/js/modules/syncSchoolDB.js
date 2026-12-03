@@ -2,7 +2,7 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202608030555";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
 import { hideLoader, showLoader } from "../../../components/loader.js?t=202608030555";
 
 let parsedStudents = [];

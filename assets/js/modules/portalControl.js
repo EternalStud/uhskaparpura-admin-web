@@ -3,7 +3,15 @@
 import { showToast } from "../../../components/toast.js";
 import { showLoader, hideLoader } from "../../../components/loader.js?t=202608030555";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202608030555";
+import { renderNavbar } from "../../../components/navbar.js?t=202612031255";
+
+const safeLocalSet = (key, val) => {
+    try {
+        localStorage.setItem(key, val);
+    } catch (_) {
+        // Ignore storage quota errors on large base64 strings
+    }
+};
 
 export const initPortalControlView = async () => {
     const navbarContainer = document.querySelector("#navbar-portal-control");
@@ -73,11 +81,11 @@ export const initPortalControlView = async () => {
 
             // Sync backend settings to localStorage for issue date & assets
             if (settings["report_card_issue_date"]) {
-                localStorage.setItem("report_card_issue_date", settings["report_card_issue_date"]);
+                safeLocalSet("report_card_issue_date", settings["report_card_issue_date"]);
             }
             Object.keys(settings).forEach(key => {
                 if (key.startsWith("report_card_")) {
-                    localStorage.setItem(key, settings[key]);
+                    safeLocalSet(key, settings[key]);
                 }
             });
         } else {
@@ -190,6 +198,53 @@ export const initPortalControlView = async () => {
     const assetStreamSelect = document.querySelector("#asset-stream");
     const assetSectionSelect = document.querySelector("#asset-section");
 
+    // Toggle stream visibility based on class selection
+    const syncStreamVisibility = () => {
+        if (!assetStreamSelect) return;
+        const streamWrap = assetStreamSelect.closest("div");
+        if (parseInt(assetClassSelect && assetClassSelect.value, 10) >= 11) {
+            assetStreamSelect.style.display = "block";
+            if (streamWrap) streamWrap.style.display = "flex";
+        } else {
+            assetStreamSelect.style.display = "none";
+            assetStreamSelect.value = "";
+            if (streamWrap) streamWrap.style.display = "none";
+        }
+    };
+
+    // Dynamically populate Section dropdown from SchoolDB / SubjectTags (falls back to A-E)
+    const updateAssetSections = async () => {
+        if (!assetSectionSelect) return;
+        const year = assetYearSelect ? String(assetYearSelect.value || "").trim() : "";
+        const cls = assetClassSelect ? String(assetClassSelect.value || "").trim() : "";
+        const prevVal = assetSectionSelect.value;
+
+        let sections = ["A", "B", "C", "D", "E"];
+        if (year && cls) {
+            try {
+                const secRes = await apiRequest(`subject.tag.getSections?academicYear=${encodeURIComponent(year)}&classNum=${encodeURIComponent(cls)}`);
+                if (secRes && secRes.success && Array.isArray(secRes.sections) && secRes.sections.length > 0) {
+                    sections = secRes.sections.map(s => String(s).trim()).filter(Boolean);
+                }
+            } catch (err) {
+                console.warn("Could not load dynamic sections for report card assets, using defaults:", err);
+            }
+        }
+
+        assetSectionSelect.innerHTML = sections
+            .map(sec => `<option value="${sec}">Sec ${sec}</option>`)
+            .join("");
+
+        if (prevVal && sections.includes(prevVal)) {
+            assetSectionSelect.value = prevVal;
+        } else if (sections.length > 0) {
+            assetSectionSelect.value = sections[0];
+        }
+    };
+
+    syncStreamVisibility();
+    await updateAssetSections();
+
     function getEffectiveKey(baseKey) {
         const year = assetYearSelect ? assetYearSelect.value : "";
         const exam = assetExamSelect ? assetExamSelect.value : "";
@@ -255,11 +310,11 @@ export const initPortalControlView = async () => {
                 const data = ctrl.getPendingChange();
                 if (data !== null) {
                     const currentKey = ctrl.getEffectiveKey();
-                    localStorage.setItem(currentKey, data);
+                    safeLocalSet(currentKey, data);
                     payload[currentKey] = data;
                     // HM sig & stamp are session/exam scoped (not class); keep bare key too
                     if (ctrl.storageKey === "report_card_hm_sig" || ctrl.storageKey === "report_card_school_stamp") {
-                        localStorage.setItem(ctrl.storageKey, data);
+                        safeLocalSet(ctrl.storageKey, data);
                         payload[ctrl.storageKey] = data;
                     }
                 }
@@ -269,7 +324,7 @@ export const initPortalControlView = async () => {
             if (inputIssuePlace) {
                 const placeVal = (inputIssuePlace.value || "MUZAFFARPUR").trim().toUpperCase();
                 const placeKey = getEffectiveKey("report_card_issue_place");
-                localStorage.setItem(placeKey, placeVal);
+                safeLocalSet(placeKey, placeVal);
                 payload[placeKey] = placeVal;
             }
 
@@ -277,23 +332,37 @@ export const initPortalControlView = async () => {
                 const dateVal = (inputIssueDate.value || "").trim();
                 const dateKey = getEffectiveKey("report_card_issue_date");
                 // Empty means "use today's date when printing" — clear any previous class-scoped date
-                localStorage.setItem(dateKey, dateVal);
+                safeLocalSet(dateKey, dateVal);
                 payload[dateKey] = dateVal;
             }
 
             if (Object.keys(payload).length > 0) {
                 try {
-                    await apiRequest("settings.save", {
+                    const saveRes = await apiRequest("settings.save", {
                         method: "POST",
                         body: JSON.stringify(payload)
                     });
+                    if (!saveRes || !saveRes.success) {
+                        throw new Error((saveRes && saveRes.error) || "Server rejected settings save.");
+                    }
                     try { sessionStorage.removeItem("uhs_report_card_settings_v2"); } catch (_) {}
+
+                    // Reload fresh settings so compact Drive URLs replace raw base64 in localStorage
+                    try {
+                        const freshRes = await apiRequest("settings.load?prefix=report_card_", { bypassCache: true });
+                        if (freshRes && freshRes.success && freshRes.settings) {
+                            Object.keys(freshRes.settings).forEach(k => {
+                                if (k.startsWith("report_card_")) safeLocalSet(k, freshRes.settings[k]);
+                            });
+                        }
+                    } catch (_) {}
+
                     const clsLabel = assetClassSelect && assetClassSelect.value ? ` · Class ${assetClassSelect.value}` : "";
                     const sessionExamLabel = (year && exam) ? ` for ${year} (${exam})${clsLabel}` : clsLabel;
                     showToast(`Report Card details saved & synced successfully${sessionExamLabel}!`, "success");
                 } catch (err) {
                     console.error("Failed to sync report card details to backend settings:", err);
-                    showToast("Report card details saved locally on device.", "info");
+                    showToast(`Failed to sync Report Card details: ${err.message || "Network/Server error"}`, "error");
                 } finally {
                     hideLoader();
                     assetControls.forEach(ctrl => ctrl && ctrl.refreshPreview());
@@ -307,32 +376,21 @@ export const initPortalControlView = async () => {
     }
 
     const onFilterChange = () => {
+        syncStreamVisibility();
         refreshAssetControls.forEach(fn => fn());
     };
 
-    if (assetYearSelect) assetYearSelect.addEventListener("change", onFilterChange);
+    const onYearOrClassChange = async () => {
+        syncStreamVisibility();
+        await updateAssetSections();
+        refreshAssetControls.forEach(fn => fn());
+    };
+
+    if (assetYearSelect) assetYearSelect.addEventListener("change", onYearOrClassChange);
     if (assetExamSelect) assetExamSelect.addEventListener("change", onFilterChange);
-    if (assetClassSelect) assetClassSelect.addEventListener("change", onFilterChange);
+    if (assetClassSelect) assetClassSelect.addEventListener("change", onYearOrClassChange);
     if (assetStreamSelect) assetStreamSelect.addEventListener("change", onFilterChange);
     if (assetSectionSelect) assetSectionSelect.addEventListener("change", onFilterChange);
-
-    // Toggle stream visibility based on class selection
-    const syncStreamVisibility = () => {
-        if (!assetStreamSelect) return;
-        const streamWrap = assetStreamSelect.closest("div");
-        if (parseInt(assetClassSelect && assetClassSelect.value, 10) >= 11) {
-            assetStreamSelect.style.display = "block";
-            if (streamWrap) streamWrap.style.display = "flex";
-        } else {
-            assetStreamSelect.style.display = "none";
-            assetStreamSelect.value = "";
-            if (streamWrap) streamWrap.style.display = "none";
-        }
-    };
-    if (assetClassSelect) {
-        assetClassSelect.addEventListener("change", syncStreamVisibility);
-        syncStreamVisibility();
-    }
 
     function setupAssetControl(type, storageKey, label) {
         const btnUpload = document.querySelector(`#btn-upload-${type}`);
@@ -362,7 +420,7 @@ export const initPortalControlView = async () => {
             }
 
             if (savedData) {
-                previewEl.innerHTML = `<img src="${savedData}" style="max-height: 60px; max-width: 100%; object-fit: contain;">`;
+                previewEl.innerHTML = `<img src="${savedData}" referrerpolicy="no-referrer" style="max-height: 60px; max-width: 100%; object-fit: contain;">`;
                 btnRemove.style.display = "inline-block";
             } else {
                 previewEl.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-muted);">No ${label}</span>`;
