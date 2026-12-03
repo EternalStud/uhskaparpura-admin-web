@@ -5,48 +5,29 @@ import { showToast } from "../../../components/toast.js";
 import { hideLoader, showLoader } from "../../../components/loader.js?t=202608030555";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
+import {
+    Verhoeff,
+    escapeHtml,
+    isValidMediaUrl,
+    normalizeDateForInput,
+    renderDriveImgHtml,
+    openImageLightbox,
+    openCropStudio,
+    wireLiveAadhaarBadge,
+    wireLiveIfscAutoFill,
+    exportStyledRegisterXlsx
+} from "./adminMediaStudio.js?t=202612031530";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
-
-// Verhoeff Checksum Algorithm
-const Verhoeff = {
-    d: [
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
-        [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
-        [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
-        [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
-        [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
-        [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
-        [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
-        [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
-        [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
-    ],
-    p: [
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-        [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
-        [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
-        [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
-        [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
-        [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
-        [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
-        [7, 0, 4, 6, 9, 1, 3, 2, 5, 8]
-    ],
-    validate(num) {
-        if (!num) return false;
-        const clean = String(num).replace(/\D/g, '');
-        if (clean.length !== 12) return false;
-        if (/^(\d)\1{11}$/.test(clean)) return false;
-
-        let c = 0;
-        const invertedArray = clean.split('').map(Number).reverse();
-        for (let i = 0; i < invertedArray.length; i++) {
-            c = this.d[c][this.p[i % 8][invertedArray[i]]];
-        }
-        return c === 0;
-    }
-};
+let currentModalIndex = -1;
+let currentItem = null;
+let pendingPhotoB64 = "";
+let pendingPhotoDataUrl = "";
+let pendingSignB64 = "";
+let pendingSignDataUrl = "";
+let refreshRegAadhaarBadge = () => {};
+let refreshRegIfscBadge = () => {};
 
 function isCurrentUserAdmin() {
     const session = getSession();
@@ -75,17 +56,21 @@ export async function initRegistrationMgmtView() {
 
     // Event listeners for filters - attach immediately so controls are responsive
     const filterClass = document.getElementById("filterRegClass");
+    const filterStream = document.getElementById("filterRegStream");
     const filterStatus = document.getElementById("filterRegStatus");
     const searchInput = document.getElementById("searchRegInput");
     const btnRefresh = document.getElementById("btnRefreshRegList");
+    const btnExportExcel = document.getElementById("btnExportRegExcel");
     const btnCleanup = document.getElementById("btnCleanupDuplicates");
     const btnPrintAll = document.getElementById("btnPrintAllReg");
     const isAdmin = isCurrentUserAdmin();
 
-    if (filterClass) filterClass.addEventListener("change", applyFilters);
+    if (filterClass) filterClass.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
+    if (filterStream) filterStream.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
     if (filterStatus) filterStatus.addEventListener("change", applyFilters);
     if (searchInput) searchInput.addEventListener("input", applyFilters);
     if (btnRefresh) btnRefresh.addEventListener("click", loadRegistrations);
+    if (btnExportExcel) btnExportExcel.addEventListener("click", handleExportRegistrationsExcel);
     if (btnCleanup) {
         if (!isAdmin) {
             btnCleanup.style.display = "none";
@@ -105,6 +90,31 @@ export async function initRegistrationMgmtView() {
     const btnCancelModal = document.getElementById("btnCancelModal");
     if (btnCloseModal) btnCloseModal.addEventListener("click", closeModal);
     if (btnCancelModal) btnCancelModal.addEventListener("click", closeModal);
+    document.getElementById("btnRegPrevRecord")?.addEventListener("click", () => navigateModalRecord(-1));
+    document.getElementById("btnRegNextRecord")?.addEventListener("click", () => navigateModalRecord(1));
+
+    // Live Stream change in modal updates Class & Stream display and re-renders subject dropdowns
+    document.getElementById("modalRegStream")?.addEventListener("change", (e) => {
+        if (!currentItem) return;
+        const newStream = e.target.value;
+        const cls = currentItem.className || "";
+        const csEl = document.getElementById("modalClassStream");
+        if (csEl) csEl.value = `Class ${cls}${newStream ? " (" + newStream + ")" : ""}`;
+        renderModalSubjectDropdowns(cls, newStream, document.getElementById("modalSubjects")?.value || "");
+    });
+
+    // Live Aadhaar & IFSC validation helpers
+    refreshRegAadhaarBadge = wireLiveAadhaarBadge(
+        document.getElementById("modalAadhaar"),
+        document.getElementById("badgeRegAadhaar")
+    );
+    refreshRegIfscBadge = wireLiveIfscAutoFill(
+        document.getElementById("modalBankIFSC"),
+        document.getElementById("modalBankName"),
+        document.getElementById("badgeRegIFSC")
+    );
+
+    wireMediaControls();
 
     const btnPrintModal = document.getElementById("btnModalPrintReceipt");
     if (btnPrintModal) {
@@ -136,10 +146,231 @@ export async function initRegistrationMgmtView() {
 
     const verifyForm = document.getElementById("verifyRegForm");
     if (verifyForm) {
-        verifyForm.addEventListener("submit", handleVerifySubmit);
+        verifyForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            void saveModalChanges({ advanceNext: false });
+        });
     }
+    document.getElementById("btnRegSaveAndNext")?.addEventListener("click", () => {
+        if (verifyForm && !verifyForm.reportValidity()) return;
+        void saveModalChanges({ advanceNext: true });
+    });
 
     await loadRegistrations();
+}
+
+function wireMediaControls() {
+    const photoFile = document.getElementById("regPhotoFileInput");
+    const photoCam = document.getElementById("regPhotoCamInput");
+    const signFile = document.getElementById("regSignFileInput");
+    const signCam = document.getElementById("regSignCamInput");
+
+    document.getElementById("btnRegChangePhoto")?.addEventListener("click", () => photoFile?.click());
+    document.getElementById("btnRegCameraPhoto")?.addEventListener("click", () => photoCam?.click());
+    document.getElementById("btnRegChangeSign")?.addEventListener("click", () => signFile?.click());
+    document.getElementById("btnRegCameraSign")?.addEventListener("click", () => signCam?.click());
+
+    document.getElementById("btnRegUndoPhoto")?.addEventListener("click", () => {
+        pendingPhotoB64 = "";
+        pendingPhotoDataUrl = "";
+        renderModalMediaPreviews(currentItem);
+    });
+    document.getElementById("btnRegUndoSign")?.addEventListener("click", () => {
+        pendingSignB64 = "";
+        pendingSignDataUrl = "";
+        renderModalMediaPreviews(currentItem);
+    });
+
+    document.getElementById("modalPhotoPreview")?.addEventListener("click", () => {
+        const src = pendingPhotoDataUrl || currentItem?.photoUrl;
+        if (isValidMediaUrl(src)) {
+            openImageLightbox(src, `${currentItem?.studentName || "Student"} — Photo`);
+        }
+    });
+    document.getElementById("modalSignaturePreview")?.addEventListener("click", () => {
+        const src = pendingSignDataUrl || currentItem?.signatureUrl;
+        if (isValidMediaUrl(src)) {
+            openImageLightbox(src, `${currentItem?.studentName || "Student"} — Signature`);
+        }
+    });
+
+    const handlePickedFile = (kind, inputEl) => {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        openCropStudio({
+            kind,
+            file,
+            onError: (msg) => showToast(msg, "error"),
+            onComplete: (out) => {
+                if (kind === "photo") {
+                    pendingPhotoB64 = out.pureBase64;
+                    pendingPhotoDataUrl = out.dataUrl;
+                    renderModalMediaPreviews(currentItem, { photoKB: out.sizeKB });
+                } else {
+                    pendingSignB64 = out.pureBase64;
+                    pendingSignDataUrl = out.dataUrl;
+                    renderModalMediaPreviews(currentItem, { signKB: out.sizeKB });
+                }
+            }
+        });
+        inputEl.value = "";
+    };
+
+    photoFile?.addEventListener("change", () => handlePickedFile("photo", photoFile));
+    photoCam?.addEventListener("change", () => handlePickedFile("photo", photoCam));
+    signFile?.addEventListener("change", () => handlePickedFile("signature", signFile));
+    signCam?.addEventListener("change", () => handlePickedFile("signature", signCam));
+}
+
+function renderModalMediaPreviews(item, meta = {}) {
+    const photoBox = document.getElementById("modalPhotoPreview");
+    const sigBox = document.getElementById("modalSignaturePreview");
+    const photoLink = document.getElementById("modalPhotoLink");
+    const signLink = document.getElementById("modalSignLink");
+    const undoPhotoBtn = document.getElementById("btnRegUndoPhoto");
+    const undoSignBtn = document.getElementById("btnRegUndoSign");
+    const photoStatus = document.getElementById("modalRegPhotoStatus");
+    const signStatus = document.getElementById("modalRegSignStatus");
+
+    if (photoBox) {
+        if (pendingPhotoDataUrl) {
+            photoBox.innerHTML = `<img src="${pendingPhotoDataUrl}" alt="New Photo" style="width:100%;height:100%;object-fit:cover;">`;
+            if (undoPhotoBtn) undoPhotoBtn.style.display = "inline-flex";
+            if (photoLink) photoLink.style.display = "none";
+            if (photoStatus) {
+                photoStatus.className = "modal-media-status changed";
+                photoStatus.textContent = meta.photoKB ? `✓ Ready to upload (${meta.photoKB.toFixed(1)} KB)` : "✓ New photo staged";
+            }
+        } else {
+            photoBox.innerHTML = renderDriveImgHtml(item?.photoUrl, "Photo", "width:100%;height:100%;object-fit:cover;", "No Photo");
+            if (undoPhotoBtn) undoPhotoBtn.style.display = "none";
+            if (photoLink) {
+                if (isValidMediaUrl(item?.photoUrl)) {
+                    photoLink.href = item.photoUrl;
+                    photoLink.style.display = "inline-block";
+                } else {
+                    photoLink.style.display = "none";
+                }
+            }
+            if (photoStatus) {
+                photoStatus.className = "modal-media-status";
+                photoStatus.textContent = isValidMediaUrl(item?.photoUrl) ? "Current saved photo" : "⚠️ No photo on file";
+            }
+        }
+    }
+
+    if (sigBox) {
+        if (pendingSignDataUrl) {
+            sigBox.innerHTML = `<img src="${pendingSignDataUrl}" alt="New Signature" style="max-width:100%;max-height:100%;object-fit:contain;">`;
+            if (undoSignBtn) undoSignBtn.style.display = "inline-flex";
+            if (signLink) signLink.style.display = "none";
+            if (signStatus) {
+                signStatus.className = "modal-media-status changed";
+                signStatus.textContent = meta.signKB ? `✓ Ready to upload (${meta.signKB.toFixed(1)} KB)` : "✓ New signature staged";
+            }
+        } else {
+            sigBox.innerHTML = renderDriveImgHtml(item?.signatureUrl, "Signature", "max-width:100%;max-height:100%;object-fit:contain;", "No Sig");
+            if (undoSignBtn) undoSignBtn.style.display = "none";
+            if (signLink) {
+                if (isValidMediaUrl(item?.signatureUrl)) {
+                    signLink.href = item.signatureUrl;
+                    signLink.style.display = "inline-block";
+                } else {
+                    signLink.style.display = "none";
+                }
+            }
+            if (signStatus) {
+                signStatus.className = "modal-media-status";
+                signStatus.textContent = isValidMediaUrl(item?.signatureUrl) ? "Current saved signature" : "⚠️ No signature on file";
+            }
+        }
+    }
+}
+
+function recomputeTopStats() {
+    const total = allRegistrations.length;
+    let verified = 0;
+    allRegistrations.forEach((r) => {
+        if ((r.status || "").toLowerCase() === "verified") verified++;
+    });
+    const pending = total - verified;
+    const tEl = document.getElementById("stat-total-count");
+    const vEl = document.getElementById("stat-verified-count");
+    const pEl = document.getElementById("stat-pending-count");
+    if (tEl) tEl.textContent = total;
+    if (vEl) vEl.textContent = verified;
+    if (pEl) pEl.textContent = pending;
+}
+
+function renderClassStreamSummary() {
+    const container = document.getElementById("regClassStreamSummary");
+    if (!container) return;
+    if (!allRegistrations.length) {
+        container.innerHTML = `<span style="color: #94a3b8; font-size: 0.9rem;">No registrations found.</span>`;
+        return;
+    }
+
+    const groups = new Map();
+    allRegistrations.forEach((r) => {
+        const cls = String(r.className || "").trim();
+        const stream = parseInt(cls, 10) >= 11 ? String(r.stream || "General").trim() : "";
+        const key = `${cls}|${stream}`;
+        if (!groups.has(key)) {
+            groups.set(key, {
+                cls,
+                stream,
+                label: stream ? `Class ${cls} (${stream})` : `Class ${cls}`,
+                total: 0,
+                verified: 0,
+                pending: 0
+            });
+        }
+        const g = groups.get(key);
+        g.total++;
+        if ((r.status || "").toLowerCase() === "verified") g.verified++;
+        else g.pending++;
+    });
+
+    const activeClass = document.getElementById("filterRegClass")?.value || "";
+    const activeStream = (document.getElementById("filterRegStream")?.value || "").toLowerCase();
+
+    const sorted = Array.from(groups.values()).sort((a, b) => {
+        const ca = parseInt(a.cls, 10) || 0;
+        const cb = parseInt(b.cls, 10) || 0;
+        if (ca !== cb) return ca - cb;
+        return a.stream.localeCompare(b.stream);
+    });
+
+    let html = `
+        <button type="button" class="summary-chip ${activeClass === "" && activeStream === "" ? "active" : ""}" data-cls="" data-strm="">
+            <strong>All</strong> <span>(${allRegistrations.length})</span>
+        </button>
+    `;
+    sorted.forEach((g) => {
+        const isActive = activeClass === g.cls && activeStream === g.stream.toLowerCase();
+        html += `
+            <button type="button" class="summary-chip ${isActive ? "active" : ""}" data-cls="${escapeHtml(g.cls)}" data-strm="${escapeHtml(g.stream)}">
+                <strong>${escapeHtml(g.label)}:</strong>
+                <span>Total: <strong>${g.total}</strong></span>
+                <span style="color: #059669; font-weight: 700;">✓ ${g.verified}</span>
+                <span style="color: #d97706; font-weight: 700;">⏳ ${g.pending}</span>
+            </button>
+        `;
+    });
+
+    container.innerHTML = html;
+    container.querySelectorAll("[data-cls]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const cls = btn.getAttribute("data-cls") || "";
+            const strm = btn.getAttribute("data-strm") || "";
+            const cSel = document.getElementById("filterRegClass");
+            const sSel = document.getElementById("filterRegStream");
+            if (cSel) cSel.value = cls;
+            if (sSel) sSel.value = strm;
+            renderClassStreamSummary();
+            applyFilters();
+        });
+    });
 }
 
 async function loadRegistrations() {
@@ -148,12 +379,8 @@ async function loadRegistrations() {
         const response = await apiRequest("registration.getAll");
         if (response && response.success) {
             allRegistrations = response.list || [];
-            
-            // Update Stats
-            document.getElementById("stat-total-count").textContent = response.total || 0;
-            document.getElementById("stat-verified-count").textContent = response.verified || 0;
-            document.getElementById("stat-pending-count").textContent = response.pending || 0;
-
+            recomputeTopStats();
+            renderClassStreamSummary();
             applyFilters();
         } else {
             showToast(response?.error || "पंजीयन सूची लोड करने में विफलता।", "error");
@@ -168,14 +395,16 @@ async function loadRegistrations() {
 
 function applyFilters() {
     const classVal = document.getElementById("filterRegClass")?.value || "";
+    const streamVal = (document.getElementById("filterRegStream")?.value || "").toLowerCase();
     const statusVal = document.getElementById("filterRegStatus")?.value || "";
     const query = (document.getElementById("searchRegInput")?.value || "").toLowerCase().trim();
 
     const filtered = allRegistrations.filter(item => {
-        if (classVal && item.className !== classVal) return false;
-        if (statusVal && item.status.toLowerCase() !== statusVal.toLowerCase()) return false;
+        if (classVal && String(item.className) !== String(classVal)) return false;
+        if (streamVal && String(item.stream || "").toLowerCase() !== streamVal) return false;
+        if (statusVal && String(item.status || "").toLowerCase() !== statusVal.toLowerCase()) return false;
         if (query) {
-            const searchStr = `${item.regId} ${item.studentName} ${item.fatherName} ${item.rollNo} ${item.studentCode} ${item.aadhaar}`.toLowerCase();
+            const searchStr = `${item.regId} ${item.studentName} ${item.fatherName} ${item.rollNo} ${item.studentCode} ${item.aadhaar} ${item.mobile || ""}`.toLowerCase();
             if (!searchStr.includes(query)) return false;
         }
         return true;
@@ -184,7 +413,7 @@ function applyFilters() {
     currentFilteredRegistrations = filtered;
     const printBtnText = document.getElementById("printAllBtnText");
     if (printBtnText) {
-        printBtnText.textContent = `सभी प्रिंट करें (Print All - ${filtered.length})`;
+        printBtnText.textContent = `Print All (${filtered.length})`;
     }
 
     renderTable(filtered);
@@ -198,9 +427,9 @@ function renderTable(list) {
     const isAdmin = isCurrentUserAdmin();
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
         if (mobileContainer) {
-            mobileContainer.innerHTML = `<div style="text-align: center; padding: 30px; color: #94a3b8; background: white; border-radius: 12px; border: 1px dashed #cbd5e1;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</div>`;
+            mobileContainer.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</div>`;
         }
         return;
     }
@@ -215,25 +444,43 @@ function renderTable(list) {
             : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">⏳ Pending</span>`;
 
         let formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
+        const hasPhoto = isValidMediaUrl(item.photoUrl);
+        const hasSign = isValidMediaUrl(item.signatureUrl);
+        const photoThumb = hasPhoto
+            ? renderDriveImgHtml(item.photoUrl, item.studentName, "", "?")
+            : `<span style="font-size:0.7rem;color:#ef4444;font-weight:700;">No Pic</span>`;
+
+        const mediaCellHtml = `
+            <div class="verif-media-cell">
+                <button type="button" class="verif-thumb-btn" data-reg-lb-url="${escapeHtml(item.photoUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Photo")}" title="Zoom Photo">
+                    ${photoThumb}
+                </button>
+                <div class="verif-doc-pills">
+                    <button type="button" class="${hasPhoto ? "doc-pill-ok" : "doc-pill-warn"}" data-reg-lb-url="${escapeHtml(item.photoUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Photo")}">${hasPhoto ? "✓ Photo" : "✕ Photo"}</button>
+                    <button type="button" class="${hasSign ? "doc-pill-ok" : "doc-pill-warn"}" data-reg-lb-url="${escapeHtml(item.signatureUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Signature")}">${hasSign ? "✓ Sign" : "✕ Sign"}</button>
+                </div>
+            </div>
+        `;
 
         // Desktop Row HTML
         desktopHtml += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
-                <td style="padding: 12px 15px; font-weight: 700; color: #d97706;">${item.regId || '-'}</td>
-                <td style="padding: 12px 15px; font-weight: 600;">${item.rollNo || '-'}</td>
-                <td style="padding: 12px 15px; font-weight: 600; color: #1e293b;">
-                    ${item.studentName}
-                    <div style="font-size: 0.8rem; color: #64748b; font-weight: 400;">F: ${item.fatherName}</div>
+                <td style="padding: 12px 15px; font-weight: 700; color: #d97706;">${escapeHtml(item.regId || '-')}</td>
+                <td style="padding: 10px 12px;">${mediaCellHtml}</td>
+                <td style="padding: 12px 15px; font-weight: 600;">${escapeHtml(item.rollNo || '-')}</td>
+                <td style="padding: 12px 15px; font-weight: 600;">
+                    ${escapeHtml(item.studentName)}
+                    <div style="font-size: 0.8rem; color: #64748b; font-weight: 400;">F: ${escapeHtml(item.fatherName)}</div>
                 </td>
-                <td style="padding: 12px 15px;">Class ${item.className} ${item.stream ? '(' + item.stream + ')' : ''}</td>
-                <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${item.mobile}" style="color: #2563eb; text-decoration: none;">${item.mobile}</a>` : '-'}</td>
-                <td style="padding: 12px 15px; font-size: 0.85rem; color: #64748b;">${formattedDate}</td>
+                <td style="padding: 12px 15px;">Class ${escapeHtml(item.className)} ${item.stream ? '(' + escapeHtml(item.stream) + ')' : ''}</td>
+                <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">${escapeHtml(item.mobile)}</a>` : '-'}</td>
+                <td style="padding: 12px 15px; font-size: 0.85rem; color: #64748b;">${escapeHtml(formattedDate)}</td>
                 <td style="padding: 12px 15px;">${statusBadge}</td>
                 <td style="padding: 12px 15px; text-align: center; white-space: nowrap;">
-                    <button type="button" class="btn btn-sm btn-open-detail" data-regid="${item.regId}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 5px;">👁️ जांचें / संपादित करें</button>
-                    <button type="button" class="btn btn-sm btn-print-reg-direct" data-regid="${item.regId}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 5px;" title="प्रपत्र प्रिंट करें">🖨️</button>
-                    ${isAdmin ? `<button type="button" class="btn btn-sm btn-delete-reg" data-regid="${item.regId}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 5px;" title="रजिस्ट्रेशन एवं ड्राइव फोटो हटाएं (Admin Only)">🗑️</button>` : ''}
-                    ${!isVerified ? `<button type="button" class="btn btn-sm btn-quick-verify" data-regid="${item.regId}" style="background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">✅ Verify</button>` : ''}
+                    <button type="button" class="btn btn-sm btn-open-detail" data-regid="${escapeHtml(item.regId)}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;">👁️ Verify / Edit</button>
+                    <button type="button" class="btn btn-sm btn-print-reg-direct" data-regid="${escapeHtml(item.regId)}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Print Form">🖨️</button>
+                    ${isAdmin ? `<button type="button" class="btn btn-sm btn-delete-reg" data-regid="${escapeHtml(item.regId)}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Delete Registration & Drive Files (Admin Only)">🗑️</button>` : ''}
+                    ${!isVerified ? `<button type="button" class="btn btn-sm btn-quick-verify" data-regid="${escapeHtml(item.regId)}" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer;">✅ Verify</button>` : ''}
                 </td>
             </tr>
         `;
@@ -242,9 +489,14 @@ function renderTable(list) {
         mobileHtml += `
             <div class="reg-mobile-card">
                 <div class="reg-mobile-card-header">
-                    <div>
-                        <div class="reg-mobile-title">${item.studentName}</div>
-                        <div class="reg-mobile-sub">पिता: ${item.fatherName} | रोल: <strong>${item.rollNo || '-'}</strong></div>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <button type="button" class="verif-thumb-btn" data-reg-lb-url="${escapeHtml(item.photoUrl || "")}" data-reg-lb-title="${escapeHtml((item.studentName || "Student") + " — Photo")}">
+                            ${photoThumb}
+                        </button>
+                        <div>
+                            <div class="reg-mobile-title">${escapeHtml(item.studentName)}</div>
+                            <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName)} | Roll: <strong>${escapeHtml(item.rollNo || '-')}</strong></div>
+                        </div>
                     </div>
                     <div>${statusBadge}</div>
                 </div>
@@ -252,35 +504,35 @@ function renderTable(list) {
                 <div class="reg-mobile-grid">
                     <div>
                         <div class="reg-mobile-label">Reg ID</div>
-                        <div class="reg-mobile-val" style="color: #d97706;">${item.regId || '-'}</div>
+                        <div class="reg-mobile-val" style="color: #d97706;">${escapeHtml(item.regId || '-')}</div>
                     </div>
                     <div>
                         <div class="reg-mobile-label">Class & Stream</div>
-                        <div class="reg-mobile-val">Class ${item.className} ${item.stream ? '(' + item.stream + ')' : ''}</div>
+                        <div class="reg-mobile-val">Class ${escapeHtml(item.className)} ${item.stream ? '(' + escapeHtml(item.stream) + ')' : ''}</div>
                     </div>
                     <div>
-                        <div class="reg-mobile-label">मोबाइल (Mobile)</div>
-                        <div class="reg-mobile-val">${item.mobile ? `<a href="tel:${item.mobile}" style="color: #2563eb; text-decoration: none;">📞 ${item.mobile}</a>` : '-'}</div>
+                        <div class="reg-mobile-label">Mobile</div>
+                        <div class="reg-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : '-'}</div>
                     </div>
                     <div>
-                        <div class="reg-mobile-label">दिनांक (Date)</div>
-                        <div class="reg-mobile-val">${formattedDate}</div>
+                        <div class="reg-mobile-label">Media Status</div>
+                        <div class="reg-mobile-val">${hasPhoto ? '✓ Pic' : '✕ Pic'} / ${hasSign ? '✓ Sign' : '✕ Sign'}</div>
                     </div>
                 </div>
 
                 <div class="reg-mobile-actions">
-                    <button type="button" class="btn-open-detail" data-regid="${item.regId}" style="background: #e0f2fe; color: #0369a1;">
-                        👁️ विवरण जांचें
+                    <button type="button" class="btn-open-detail" data-regid="${escapeHtml(item.regId)}" style="background: #e0f2fe; color: #0369a1;">
+                        👁️ Verify / Edit
                     </button>
-                    <button type="button" class="btn-print-reg-direct" data-regid="${item.regId}" style="background: #e2e8f0; color: #1e293b; max-width: 50px;" title="प्रपत्र प्रिंट करें">
+                    <button type="button" class="btn-print-reg-direct" data-regid="${escapeHtml(item.regId)}" style="background: #e2e8f0; color: #1e293b; max-width: 48px;" title="Print">
                         🖨️
                     </button>
                     ${isAdmin ? `
-                    <button type="button" class="btn-delete-reg" data-regid="${item.regId}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; max-width: 50px;" title="रजिस्ट्रेशन एवं ड्राइव फोटो हटाएं (Admin Only)">
+                    <button type="button" class="btn-delete-reg" data-regid="${escapeHtml(item.regId)}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; max-width: 48px;" title="Delete">
                         🗑️
                     </button>` : ''}
                     ${!isVerified ? `
-                    <button type="button" class="btn-quick-verify" data-regid="${item.regId}" style="background: #10b981; color: white;">
+                    <button type="button" class="btn-quick-verify" data-regid="${escapeHtml(item.regId)}" style="background: #10b981; color: white;">
                         ✅ Verify
                     </button>` : ''}
                 </div>
@@ -290,6 +542,19 @@ function renderTable(list) {
 
     tbody.innerHTML = desktopHtml;
     if (mobileContainer) mobileContainer.innerHTML = mobileHtml;
+
+    document.querySelectorAll("[data-reg-lb-url]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const url = btn.getAttribute("data-reg-lb-url");
+            const title = btn.getAttribute("data-reg-lb-title");
+            if (isValidMediaUrl(url)) {
+                openImageLightbox(url, title);
+            } else {
+                showToast("Image not uploaded yet.", "info");
+            }
+        });
+    });
 
     // Attach listeners to both desktop table and mobile cards
     document.querySelectorAll(".btn-open-detail").forEach(btn => {
@@ -314,9 +579,38 @@ function renderTable(list) {
     });
 }
 
+function updateModalNavControls() {
+    const counter = document.getElementById("modalRegNavCounter");
+    const prevBtn = document.getElementById("btnRegPrevRecord");
+    const nextBtn = document.getElementById("btnRegNextRecord");
+    const total = currentFilteredRegistrations.length;
+    if (counter) {
+        counter.textContent = total > 0 && currentModalIndex >= 0 ? `${currentModalIndex + 1} / ${total}` : "0 / 0";
+    }
+    if (prevBtn) prevBtn.disabled = currentModalIndex <= 0;
+    if (nextBtn) nextBtn.disabled = currentModalIndex < 0 || currentModalIndex >= total - 1;
+}
+
+function navigateModalRecord(delta) {
+    if (!currentFilteredRegistrations.length) return;
+    const nextIdx = currentModalIndex + delta;
+    if (nextIdx >= 0 && nextIdx < currentFilteredRegistrations.length) {
+        openModal(currentFilteredRegistrations[nextIdx].regId);
+    }
+}
+
 function openModal(regId) {
-    const item = allRegistrations.find(r => r.regId === regId);
+    const idxInFiltered = currentFilteredRegistrations.findIndex(r => r.regId === regId);
+    currentModalIndex = idxInFiltered;
+    const item = (idxInFiltered >= 0 ? currentFilteredRegistrations[idxInFiltered] : null) ||
+        allRegistrations.find(r => r.regId === regId);
     if (!item) return;
+
+    currentItem = item;
+    pendingPhotoB64 = "";
+    pendingPhotoDataUrl = "";
+    pendingSignB64 = "";
+    pendingSignDataUrl = "";
 
     const isVerified = (item.status || "").toLowerCase() === "verified";
 
@@ -338,6 +632,18 @@ function openModal(regId) {
     document.getElementById("modalRollNo").value = item.rollNo || "";
     document.getElementById("modalClassStream").value = `Class ${item.className} ${item.stream ? '(' + item.stream + ')' : ''}`;
     document.getElementById("modalStudentCode").value = item.studentCode || "";
+
+    const isSenior = parseInt(item.className, 10) >= 11;
+    const streamWrap = document.getElementById("modalRegStreamWrap");
+    const streamSel = document.getElementById("modalRegStream");
+    if (streamWrap && streamSel) {
+        streamWrap.style.display = isSenior ? "block" : "none";
+        streamSel.value = item.stream || (isSenior ? "Science" : "");
+    }
+    const statusSel = document.getElementById("modalRegStatus");
+    if (statusSel) {
+        statusSel.value = isVerified ? "Verified" : "Pending";
+    }
 
     // Section 1: Basic Details
     document.getElementById("modalStudentName").value = item.studentName || "";
@@ -422,39 +728,12 @@ function openModal(regId) {
     // Section 5: Interactive Subject Dropdowns
     renderModalSubjectDropdowns(item.className, item.stream, item.subjects);
 
-    // Section 6: Photo & Signature Previews with Drive thumbnail resolver
-    const photoBox = document.getElementById("modalPhotoPreview");
-    const sigBox = document.getElementById("modalSignaturePreview");
-    const photoLink = document.getElementById("modalPhotoLink");
-    const signLink = document.getElementById("modalSignLink");
+    // Section 6: Photo & Signature Previews + Teacher Replacement Studio
+    renderModalMediaPreviews(item);
 
-    if (item.photoUrl && item.photoUrl !== "UPLOAD_FAILED") {
-        const thumbPhoto = driveThumbnailUrl(item.photoUrl);
-        const match = item.photoUrl.match(/id=([a-zA-Z0-9_-]+)/) || item.photoUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-        const fileId = match ? match[1] : "";
-        photoBox.innerHTML = `<img src="${thumbPhoto}" referrerpolicy="no-referrer" alt="Photo" style="width: 100%; height: 100%; object-fit: cover;" onerror="if(!this.dataset.tried){this.dataset.tried='1'; this.src='https://drive.google.com/thumbnail?id=${fileId}&sz=w800';} else if(this.dataset.tried==='1'){this.dataset.tried='2'; this.src='https://drive.google.com/uc?export=view&id=${fileId}';} else {this.onerror=null; this.parentElement.innerHTML='<span style=\\'color:#ef4444;font-size:0.75rem;\\'>Image error</span>';}">`;
-        if (photoLink) {
-            photoLink.href = item.photoUrl;
-            photoLink.style.display = "inline-block";
-        }
-    } else {
-        photoBox.innerHTML = '<span style="color: #94a3b8; font-size: 0.8rem;">No Photo</span>';
-        if (photoLink) photoLink.style.display = "none";
-    }
-
-    if (item.signatureUrl && item.signatureUrl !== "UPLOAD_FAILED") {
-        const thumbSig = driveThumbnailUrl(item.signatureUrl);
-        const match = item.signatureUrl.match(/id=([a-zA-Z0-9_-]+)/) || item.signatureUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
-        const fileId = match ? match[1] : "";
-        sigBox.innerHTML = `<img src="${thumbSig}" referrerpolicy="no-referrer" alt="Signature" style="max-width: 100%; max-height: 100%; object-fit: contain;" onerror="if(!this.dataset.tried){this.dataset.tried='1'; this.src='https://drive.google.com/thumbnail?id=${fileId}&sz=w800';} else if(this.dataset.tried==='1'){this.dataset.tried='2'; this.src='https://drive.google.com/uc?export=view&id=${fileId}';} else {this.onerror=null; this.parentElement.innerHTML='<span style=\\'color:#ef4444;font-size:0.75rem;\\'>Signature error</span>';}">`;
-        if (signLink) {
-            signLink.href = item.signatureUrl;
-            signLink.style.display = "inline-block";
-        }
-    } else {
-        sigBox.innerHTML = '<span style="color: #94a3b8; font-size: 0.8rem;">No Sig</span>';
-        if (signLink) signLink.style.display = "none";
-    }
+    refreshRegAadhaarBadge();
+    refreshRegIfscBadge();
+    updateModalNavControls();
 
     const modal = document.getElementById("regDetailModal");
     if (modal) {
@@ -618,6 +897,11 @@ function closeModal() {
     if (modal) {
         modal.style.display = "none";
     }
+    currentItem = null;
+    pendingPhotoB64 = "";
+    pendingPhotoDataUrl = "";
+    pendingSignB64 = "";
+    pendingSignDataUrl = "";
 }
 
 async function quickVerify(regId) {
@@ -709,25 +993,34 @@ async function handleCleanupDuplicates() {
     }
 }
 
-async function handleVerifySubmit(e) {
-    e.preventDefault();
+async function saveModalChanges({ advanceNext = false } = {}) {
     const regId = document.getElementById("modalRegId").value;
     if (!regId) return;
 
     const aadhaarVal = document.getElementById("modalAadhaar").value.trim();
     if (aadhaarVal && !Verhoeff.validate(aadhaarVal)) {
-        showToast("कृपया 12 अंकों का वैध आधार नंबर दर्ज करें (Aadhaar Checksum Failed)!", "error");
+        showToast("Invalid Aadhaar number (checksum failed)!", "error");
         return;
     }
 
-    showLoader("संशोधन सहेजा जा रहा है एवं सत्यापित किया जा रहा है...");
+    const nextIdxAfterSave = currentModalIndex + 1;
+    const nextItem = advanceNext && nextIdxAfterSave < currentFilteredRegistrations.length
+        ? currentFilteredRegistrations[nextIdxAfterSave]
+        : null;
+
+    showLoader(pendingPhotoB64 || pendingSignB64 ? "Uploading updated media & saving..." : "Saving registration verification...");
+
+    const isSenior = parseInt(currentItem?.className || "", 10) >= 11;
+    const streamSelVal = document.getElementById("modalRegStream")?.value || "";
+    const selectedStatus = document.getElementById("modalRegStatus")?.value || "Verified";
 
     const payload = {
         regId: regId,
-        status: "Verified",
-        studentName: document.getElementById("modalStudentName").value.trim(),
-        fatherName: document.getElementById("modalFatherName").value.trim(),
-        motherName: document.getElementById("modalMotherName").value.trim(),
+        status: selectedStatus,
+        stream: isSenior ? streamSelVal : (currentItem?.stream || ""),
+        studentName: document.getElementById("modalStudentName").value.trim().toUpperCase(),
+        fatherName: document.getElementById("modalFatherName").value.trim().toUpperCase(),
+        motherName: document.getElementById("modalMotherName").value.trim().toUpperCase(),
         dob: document.getElementById("modalDob").value,
         gender: document.getElementById("modalGender") ? document.getElementById("modalGender").value : "",
         aadhaar: aadhaarVal,
@@ -735,7 +1028,7 @@ async function handleVerifySubmit(e) {
         email: document.getElementById("modalEmail").value.trim(),
         bankName: document.getElementById("modalBankName").value.trim(),
         bankAccount: document.getElementById("modalBankAccount").value.trim(),
-        bankIFSC: document.getElementById("modalBankIFSC").value.trim(),
+        bankIFSC: document.getElementById("modalBankIFSC").value.trim().toUpperCase(),
         apaarId: document.getElementById("modalApaarId").value.trim(),
         caste: document.getElementById("modalCaste").value,
         religion: document.getElementById("modalReligion") ? document.getElementById("modalReligion").value : "",
@@ -751,35 +1044,115 @@ async function handleVerifySubmit(e) {
         subjects: document.getElementById("modalSubjects").value.trim()
     };
 
+    if (pendingPhotoB64) payload.photoBase64 = pendingPhotoB64;
+    if (pendingSignB64) payload.signatureBase64 = pendingSignB64;
+
     try {
         const response = await apiRequest("registration.verify", {
             body: payload
         });
         if (response && response.success) {
-            showToast("संशोधन सहेजा गया एवं फॉर्म सफलतापूर्वक सत्यापित हुआ!", "success");
-            closeModal();
-            await loadRegistrations();
+            const idx = allRegistrations.findIndex(r => r.regId === regId);
+            if (idx !== -1) {
+                Object.assign(allRegistrations[idx], payload, {
+                    photoUrl: response.photoUrl || allRegistrations[idx].photoUrl,
+                    signatureUrl: response.signatureUrl || allRegistrations[idx].signatureUrl
+                });
+            }
+            recomputeTopStats();
+            renderClassStreamSummary();
+            applyFilters();
+
+            showToast("Saved & updated successfully!", "success");
+            if (nextItem) {
+                openModal(nextItem.regId);
+            } else {
+                closeModal();
+                if (advanceNext) {
+                    showToast("Reached the end of the filtered list.", "info");
+                }
+            }
         } else {
-            showToast(response?.error || "विफलता।", "error");
+            showToast(response?.error || "Save failed.", "error");
         }
-    } catch(err) {
-        showToast("सर्वर त्रुटि।", "error");
+    } catch (err) {
+        console.error(err);
+        showToast("Server error while saving.", "error");
+    } finally {
+        hideLoader();
+    }
+}
+
+async function handleExportRegistrationsExcel() {
+    const list = currentFilteredRegistrations.length > 0 ? currentFilteredRegistrations : allRegistrations;
+    if (!list.length) {
+        showToast("No registration records available to export.", "warning");
+        return;
+    }
+
+    showLoader("Generating styled Excel (.xlsx) register...");
+    try {
+        const classVal = document.getElementById("filterRegClass")?.value || "All";
+        const streamVal = document.getElementById("filterRegStream")?.value || "All";
+        const statusVal = document.getElementById("filterRegStatus")?.value || "All";
+        const dateStr = new Date().toLocaleDateString("en-IN");
+
+        const columns = [
+            { header: "Reg ID", key: "regId", text: true, width: 18, align: "center" },
+            { header: "Session", key: "academicSession", text: true, width: 11, align: "center" },
+            { header: "Class", key: "className", text: true, width: 8, align: "center" },
+            { header: "Stream", key: "stream", width: 11, align: "center" },
+            { header: "Roll No", key: "rollNo", text: true, width: 10, align: "center" },
+            { header: "Student Code", key: "studentCode", text: true, width: 15, align: "center" },
+            { header: "Student Name", key: "studentName", width: 22 },
+            { header: "Father Name", key: "fatherName", width: 22 },
+            { header: "Mother Name", key: "motherName", width: 20 },
+            { header: "DOB", key: "dob", text: true, width: 12, align: "center" },
+            { header: "Gender", key: "gender", width: 10, align: "center" },
+            { header: "Aadhaar No", key: "aadhaar", text: true, width: 15, align: "center" },
+            { header: "Mobile No", key: "mobile", text: true, width: 13, align: "center" },
+            { header: "Email", key: "email", width: 24 },
+            { header: "Caste", key: "caste", width: 9, align: "center" },
+            { header: "Religion", key: "religion", width: 10, align: "center" },
+            { header: "Medium", key: "medium", width: 10, align: "center" },
+            { header: "APAAR ID", key: "apaarId", text: true, width: 15, align: "center" },
+            { header: "Bank Name", key: "bankName", width: 22 },
+            { header: "Bank Account", key: "bankAccount", text: true, width: 20 },
+            { header: "Bank IFSC", key: "bankIFSC", text: true, width: 14, align: "center" },
+            { header: "Address", key: "address", width: 26, wrap: true },
+            { header: "Town/City", key: "townCity", width: 15 },
+            { header: "District", key: "district", width: 14 },
+            { header: "Pin Code", key: "pinCode", text: true, width: 10, align: "center" },
+            { header: "Subjects Offered", key: "subjectsText", width: 32, wrap: true },
+            { header: "Status", key: "status", width: 11, align: "center" },
+            { header: "Submitted On", key: "submittedOn", text: true, width: 13, align: "center" }
+        ];
+
+        const rows = list.map((item) => ({
+            ...item,
+            dob: normalizeDateForInput(item.dob) || item.dob || "",
+            subjectsText: Array.isArray(item.subjects) ? item.subjects.join(", ") : String(item.subjects || ""),
+            submittedOn: item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : ""
+        }));
+
+        await exportStyledRegisterXlsx({
+            title: "U.H.S. KAPARPURA, KANTI, MUZAFFARPUR — BSEB REGISTRATION REGISTER",
+            subtitle: `Class: ${classVal} | Stream: ${streamVal} | Status: ${statusVal} | Total Records: ${rows.length} | Exported on ${dateStr}`,
+            sheetName: "Registrations",
+            fileName: `Registration_Register_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+            columns,
+            rows
+        });
+        showToast(`Exported ${rows.length} registration records to Excel (.xlsx).`, "success");
+    } catch (err) {
+        console.error(err);
+        showToast("Failed to export Excel: " + (err.message || err), "error");
     } finally {
         hideLoader();
     }
 }
 
 // ── Batch Print Engine ────────────────────────────────────────────────────────
-
-function escapeHtml(str) {
-    if (str === null || str === undefined) return "";
-    return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
 
 function resolveDirectCdnUrl(url) {
     if (!url) return '';

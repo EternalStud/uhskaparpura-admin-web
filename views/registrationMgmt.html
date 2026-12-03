@@ -40,6 +40,14 @@
                 </div>
             </div>
 
+            <!-- Class & Stream Summary Bar -->
+            <div class="class-overview-card" style="background: white; border-radius: 16px; padding: 18px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px;">
+                <h3 style="font-size: 0.95rem; font-weight: 700; color: #334155; margin: 0 0 10px 0;">कक्षा एवं संकाय वार सारांश (Class &amp; Stream Summary — Click to Filter)</h3>
+                <div id="regClassStreamSummary" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <span style="color: #94a3b8; font-size: 0.9rem;">Loading summary...</span>
+                </div>
+            </div>
+
             <div class="content-card" style="background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
                 <div class="filters-toolbar" style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center; margin-bottom: 20px;">
                     <div class="filter-group">
@@ -48,6 +56,15 @@
                             <option value="">सभी कक्षाएं (All Classes)</option>
                             <option value="9">Class 9</option>
                             <option value="11">Class 11</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label style="font-size: 0.85rem; font-weight: 600; color: #475569; display: block; margin-bottom: 5px;">संकाय (Stream)</label>
+                        <select id="filterRegStream" class="form-select" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <option value="">सभी संकाय (All Streams)</option>
+                            <option value="Science">Science</option>
+                            <option value="Arts">Arts</option>
+                            <option value="Commerce">Commerce</option>
                         </select>
                     </div>
                     <div class="filter-group">
@@ -60,15 +77,16 @@
                     </div>
                     <div class="filter-group" style="flex: 1; min-width: 200px;">
                         <label style="font-size: 0.85rem; font-weight: 600; color: #475569; display: block; margin-bottom: 5px;">खोजें (Search)</label>
-                        <input type="text" id="searchRegInput" placeholder="नाम, रोल नंबर या रजिस्ट्रेशन आईडी से खोजें..." style="width: 100%; padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <input type="text" id="searchRegInput" placeholder="नाम, रोल नंबर, आधार या रजिस्ट्रेशन आईडी से खोजें..." style="width: 100%; padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
                     </div>
                     <div class="filter-group" style="align-self: flex-end; display: flex; gap: 10px; flex-wrap: wrap;">
-                        <button type="button" id="btnRefreshRegList" class="btn btn-secondary" style="padding: 9px 18px; border-radius: 8px; font-weight: 600;">🔄 रिफ्रेश (Refresh)</button>
-                        <button type="button" id="btnCleanupDuplicates" class="btn btn-outline-danger" style="padding: 9px 18px; border-radius: 8px; font-weight: 600; border: 1px solid #ef4444; color: #ef4444; background: #fef2f2; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="Google Drive में छात्रों के पुराने डुप्लिकेट फोटो एवं हस्ताक्षर स्वतः हटाएं">
-                            <span style="font-size: 1.1rem;">🧹</span> <span id="cleanupBtnText">डुप्लिकेट हटाएं (Clean Duplicates)</span>
+                        <button type="button" id="btnRefreshRegList" class="btn btn-secondary" style="padding: 9px 16px; border-radius: 8px; font-weight: 600;">🔄 Refresh</button>
+                        <button type="button" id="btnExportRegExcel" class="btn btn-primary" style="padding: 9px 16px; border-radius: 8px; font-weight: 700; background: #059669; border-color: #059669; color: white; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">📊 Export Excel (.xlsx)</button>
+                        <button type="button" id="btnCleanupDuplicates" class="btn btn-outline-danger" style="padding: 9px 16px; border-radius: 8px; font-weight: 600; border: 1px solid #ef4444; color: #ef4444; background: #fef2f2; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="Google Drive में छात्रों के पुराने डुप्लिकेट फोटो एवं हस्ताक्षर स्वतः हटाएं">
+                            <span style="font-size: 1.05rem;">🧹</span> <span id="cleanupBtnText">Clean Duplicates</span>
                         </button>
-                        <button type="button" id="btnPrintAllReg" onclick="if(window.handlePrintAllRegistrationsDirect) window.handlePrintAllRegistrationsDirect();" class="btn btn-primary" style="padding: 9px 18px; border-radius: 8px; font-weight: 700; background: #d97706; border-color: #d97706; color: white; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="वर्तमान सूची के सभी प्रपत्र एक साथ प्रिंट करें">
-                            <span style="font-size: 1.1rem;">🖨️</span> <span id="printAllBtnText">सभी प्रिंट करें (Print All)</span>
+                        <button type="button" id="btnPrintAllReg" onclick="if(window.handlePrintAllRegistrationsDirect) window.handlePrintAllRegistrationsDirect();" class="btn btn-primary" style="padding: 9px 16px; border-radius: 8px; font-weight: 700; background: #d97706; border-color: #d97706; color: white; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="वर्तमान सूची के सभी प्रपत्र एक साथ प्रिंट करें">
+                            <span style="font-size: 1.05rem;">🖨️</span> <span id="printAllBtnText">Print All (0)</span>
                         </button>
                     </div>
                 </div>
@@ -79,6 +97,7 @@
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.9rem;">
                                 <th style="padding: 12px 15px;">Reg ID</th>
+                                <th style="padding: 12px 15px;">Photo / Sign</th>
                                 <th style="padding: 12px 15px;">Roll No</th>
                                 <th style="padding: 12px 15px;">Student Name</th>
                                 <th style="padding: 12px 15px;">Class / Stream</th>
@@ -90,7 +109,7 @@
                         </thead>
                         <tbody id="regListTableBody">
                             <tr>
-                                <td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</td>
+                                <td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</td>
                             </tr>
                         </tbody>
                     </table>
@@ -227,7 +246,7 @@
     <div class="modal-content" style="max-width: 950px; width: 100%; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e2e8f0; margin: auto;">
         
         <!-- Header Banner -->
-        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 18px 25px; border-radius: 18px 18px 0 0; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10;">
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 16px 22px; border-radius: 18px 18px 0 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10;">
             <div>
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap;">
                     <span style="font-size: 1.15rem; font-weight: 800; color: #f59e0b;" id="modalStudentTitle">पंजीयन प्रपत्र सत्यापन</span>
@@ -238,17 +257,40 @@
                     Session: <strong id="modalSessionBadge" style="color: #fff;">-</strong>
                 </div>
             </div>
-            <button type="button" id="btnCloseRegModal" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+            <div class="modal-header-actions">
+                <div class="modal-nav-group">
+                    <button type="button" id="btnRegPrevRecord" class="modal-nav-btn" title="Previous student">◀ Prev</button>
+                    <span id="modalRegNavCounter" class="modal-nav-counter">1 / 1</span>
+                    <button type="button" id="btnRegNextRecord" class="modal-nav-btn" title="Next student">Next ▶</button>
+                </div>
+                <button type="button" id="btnCloseRegModal" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">&times;</button>
+            </div>
         </div>
 
         <form id="verifyRegForm" style="padding: 25px;">
             <input type="hidden" id="modalRegId">
 
             <!-- Section 0: Academic Identifiers -->
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px;">
+            <div class="modal-section-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
                 <div>
                     <label style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Class & Stream</label>
                     <input type="text" id="modalClassStream" readonly style="width: 100%; padding: 8px 12px; background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; color: #1e293b;">
+                </div>
+                <div id="modalRegStreamWrap">
+                    <label style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Stream (संकाय)</label>
+                    <select id="modalRegStream" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                        <option value="">General</option>
+                        <option value="Science">Science</option>
+                        <option value="Arts">Arts</option>
+                        <option value="Commerce">Commerce</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Status</label>
+                    <select id="modalRegStatus" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700;">
+                        <option value="Verified">✅ Verified</option>
+                        <option value="Pending">⏳ Pending</option>
+                    </select>
                 </div>
                 <div>
                     <label style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Roll No</label>
@@ -301,6 +343,7 @@
                         <div>
                             <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">आधार संख्या (Aadhaar Number) <span style="color:red">*</span></label>
                             <input type="text" id="modalAadhaar" maxlength="12" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600;">
+                            <div id="badgeRegAadhaar" class="adm-field-badge"></div>
                         </div>
                         <div>
                             <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">मोबाइल (Mobile Number) <span style="color:red">*</span></label>
@@ -314,20 +357,36 @@
                 </div>
 
                 <!-- Photo & Signature Box -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
-                    <div style="text-align: center;">
+                <div class="modal-section-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;">
+                    <div style="text-align: center; width: 100%;">
                         <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; margin-bottom: 4px;">PHOTO (3cm × 3.5cm)</div>
-                        <div id="modalPhotoPreview" style="width: 120px; height: 140px; border: 1.5px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center;">
+                        <div id="modalPhotoPreview" class="preview-clickable" title="Click to zoom" style="width: 120px; height: 140px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center;">
                             <span style="color: #94a3b8; font-size: 0.8rem;">No Photo</span>
                         </div>
                         <a id="modalPhotoLink" href="#" target="_blank" style="display: none; font-size: 0.75rem; color: #2563eb; margin-top: 3px; font-weight: 600;">🔍 बड़ा देखें</a>
+                        <div class="modal-media-actions">
+                            <button type="button" id="btnRegChangePhoto" class="btn-media-edit">📷 Change</button>
+                            <button type="button" id="btnRegCameraPhoto" class="btn-media-cam">📸 Cam</button>
+                            <button type="button" id="btnRegUndoPhoto" class="btn-media-undo" style="display:none;">↩️ Undo</button>
+                        </div>
+                        <div id="modalRegPhotoStatus" class="modal-media-status"></div>
+                        <input type="file" id="regPhotoFileInput" accept="image/*" style="display:none;">
+                        <input type="file" id="regPhotoCamInput" accept="image/*" capture="user" style="display:none;">
                     </div>
-                    <div style="text-align: center; width: 100%;">
+                    <div style="text-align: center; width: 100%; border-top: 1px dashed #cbd5e1; padding-top: 10px;">
                         <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; margin-bottom: 4px;">SIGNATURE (3.5cm × 1cm)</div>
-                        <div id="modalSignaturePreview" style="width: 175px; height: 50px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center;">
+                        <div id="modalSignaturePreview" class="preview-clickable" title="Click to zoom" style="width: 175px; height: 50px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 4px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center;">
                             <span style="color: #94a3b8; font-size: 0.8rem;">No Sig</span>
                         </div>
                         <a id="modalSignLink" href="#" target="_blank" style="display: none; font-size: 0.75rem; color: #2563eb; margin-top: 3px; font-weight: 600;">🔍 बड़ा देखें</a>
+                        <div class="modal-media-actions">
+                            <button type="button" id="btnRegChangeSign" class="btn-media-edit">✍️ Change</button>
+                            <button type="button" id="btnRegCameraSign" class="btn-media-cam">📸 Cam</button>
+                            <button type="button" id="btnRegUndoSign" class="btn-media-undo" style="display:none;">↩️ Undo</button>
+                        </div>
+                        <div id="modalRegSignStatus" class="modal-media-status"></div>
+                        <input type="file" id="regSignFileInput" accept="image/*" style="display:none;">
+                        <input type="file" id="regSignCamInput" accept="image/*" capture="environment" style="display:none;">
                     </div>
                 </div>
 
@@ -349,7 +408,8 @@
                     </div>
                     <div>
                         <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">IFSC Code</label>
-                        <input type="text" id="modalBankIFSC" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; text-transform: uppercase;">
+                        <input type="text" id="modalBankIFSC" maxlength="11" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; text-transform: uppercase;">
+                        <div id="badgeRegIFSC" class="adm-field-badge"></div>
                     </div>
                 </div>
             </div>
@@ -464,17 +524,20 @@
             <!-- Sticky Footer Action Buttons -->
             <div class="modal-footer-actions" style="display: flex; gap: 12px; justify-content: space-between; align-items: center; border-top: 2px solid #e2e8f0; padding-top: 20px; flex-wrap: wrap;">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" id="btnModalPrintReceipt" class="btn btn-secondary" style="background: #0284c7; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                        🖨️ पंजीयन प्रपत्र प्रिंट करें (Print Form)
+                    <button type="button" id="btnModalPrintReceipt" class="btn btn-secondary" style="background: #0284c7; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        🖨️ Print Form
                     </button>
                     <button type="button" id="btnModalDeleteReg" class="btn btn-outline-danger" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 10px 16px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;" title="रजिस्ट्रेशन रिकॉर्ड एवं Google Drive से फोटो/हस्ताक्षर हटाएं">
-                        🗑️ हटाएं (Delete)
+                        🗑️ Delete
                     </button>
                 </div>
-                <div style="display: flex; gap: 12px;">
-                    <button type="button" id="btnCancelModal" class="btn btn-secondary" style="padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">रद्द करें (Close)</button>
-                    <button type="submit" class="btn btn-primary" style="background: #10b981; border-color: #10b981; padding: 10px 25px; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                        ✅ संशोधन सहेजें एवं सत्यापित करें (Save & Verify)
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" id="btnCancelModal" class="btn btn-secondary" style="padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer;">Close</button>
+                    <button type="submit" id="btnRegSaveOnly" class="btn btn-primary" style="background: #10b981; border-color: #10b981; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        ✅ Save
+                    </button>
+                    <button type="button" id="btnRegSaveAndNext" class="btn btn-primary" style="background: #4f46e5; border-color: #4f46e5; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        ✅ Save &amp; Next ▶
                     </button>
                 </div>
             </div>
