@@ -4,12 +4,17 @@
     --color-background: #F8FAFC;
     --color-bg: #F8FAFC;
     --color-card: #FFFFFF;
+    --color-bg-card: #FFFFFF;
     --color-surface: #FFFFFF;
     --color-surface-strong: #F1F5F9;
     --color-surface-hover: #F1F5F9;
+    --color-row-odd: #FFFFFF;
+    --color-row-even: #F8FAFC;
+    --color-row-hover: #EEF2FF;
     --color-success: #10B981;
     --color-warning: #F59E0B;
     --color-danger: #EF4444;
+    --color-error: #EF4444;
     --color-text: #0F172A;
     --color-text-dark: #1E293B;
     --color-muted: #64748B;
@@ -25,14 +30,19 @@
 }
 
 :root[data-theme="dark"] {
+    color-scheme: dark;
     --color-primary: #6366F1;
     --color-primary-dark: #4F46E5;
     --color-background: #0B1120;
     --color-bg: #0F172A;
     --color-card: #111827;
+    --color-bg-card: #111827;
     --color-surface: #1E293B;
     --color-surface-strong: #1E293B;
     --color-surface-hover: #1E293B;
+    --color-row-odd: #111827;
+    --color-row-even: #0F172A;
+    --color-row-hover: #1E293B;
     --color-text: #F8FAFC;
     --color-text-dark: #F8FAFC;
     --color-muted: #94A3B8;
@@ -43,8 +53,9 @@
     --shadow-glow: 0 0 24px rgba(99, 102, 241, 0.25);
 }
 
+/* ── Global Dark Mode Readability Across All Admin Modules ── */
 :root[data-theme="dark"] .topbar {
-    background: rgba(15, 23, 42, 0.85) !important;
+    background: rgba(15, 23, 42, 0.88) !important;
     border-bottom-color: var(--color-border) !important;
 }
 
@@ -57,26 +68,133 @@
     border-color: var(--color-border) !important;
 }
 
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+    color: #64748B;
+}
+
 :root[data-theme="dark"] #results-table-wrapper,
 :root[data-theme="dark"] .workspace-card,
 :root[data-theme="dark"] .filters-card,
 :root[data-theme="dark"] .modal-card,
-:root[data-theme="dark"] .module-card {
+:root[data-theme="dark"] .module-card,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .prepared-sheet-item,
+:root[data-theme="dark"] .student-mobile-card,
+:root[data-theme="dark"] .quick-fill-popup {
     background: var(--color-card) !important;
     color: var(--color-text) !important;
     border-color: var(--color-border) !important;
 }
 
-:root[data-theme="dark"] #results-table-tbody tr:nth-child(odd) {
-    background: #111827 !important;
-}
-
-:root[data-theme="dark"] #results-table-tbody tr:nth-child(even) {
-    background: #0F172A !important;
-}
-
+/* Workspace Table (Marks Entry, Subject Tag, Student Master) */
+:root[data-theme="dark"] .workspace-table th,
+:root[data-theme="dark"] .data-table thead tr,
 :root[data-theme="dark"] #results-table-thead tr {
     background: #1E293B !important;
+    color: #CBD5E1 !important;
+    border-bottom-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] .workspace-table td,
+:root[data-theme="dark"] .workspace-table td.col-sticky,
+:root[data-theme="dark"] .data-table td {
+    background: var(--color-row-odd) !important;
+    color: var(--color-text) !important;
+    border-bottom-color: #1E293B !important;
+}
+
+:root[data-theme="dark"] .workspace-table tr:nth-child(even) td,
+:root[data-theme="dark"] .workspace-table tr:nth-child(even) td.col-sticky,
+:root[data-theme="dark"] .data-table tbody tr:nth-child(even),
+:root[data-theme="dark"] #results-table-tbody tr:nth-child(even) {
+    background: var(--color-row-even) !important;
+}
+
+:root[data-theme="dark"] #results-table-tbody tr:nth-child(odd),
+:root[data-theme="dark"] .data-table tbody tr:nth-child(odd) {
+    background: var(--color-row-odd) !important;
+}
+
+:root[data-theme="dark"] .workspace-table tr:hover td,
+:root[data-theme="dark"] .workspace-table tr:hover td.col-sticky,
+:root[data-theme="dark"] .data-table tbody tr:hover td,
+:root[data-theme="dark"] #results-table-tbody tr:hover {
+    background: var(--color-row-hover) !important;
+}
+
+:root[data-theme="dark"] .mark-input {
+    color: var(--color-text) !important;
+}
+
+:root[data-theme="dark"] .mark-input:hover {
+    background: rgba(99, 102, 241, 0.14) !important;
+    border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] .mark-input:focus {
+    background: #0F172A !important;
+    color: #FFFFFF !important;
+}
+
+/* Subject Tag Searchable Dropdowns */
+:root[data-theme="dark"] .custom-select-trigger {
+    background: #0F172A !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] .custom-select-dropdown {
+    background: #111827 !important;
+    color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6) !important;
+}
+
+:root[data-theme="dark"] .custom-select-option {
+    color: var(--color-text) !important;
+}
+
+:root[data-theme="dark"] .custom-select-option:hover,
+:root[data-theme="dark"] .quick-fill-item:hover {
+    background: #1E293B !important;
+    color: #A5B4FC !important;
+}
+
+:root[data-theme="dark"] .custom-select-option.focused {
+    background: rgba(99, 102, 241, 0.25) !important;
+    color: #C7D2FE !important;
+}
+
+:root[data-theme="dark"] .quick-fill-item {
+    color: var(--color-text) !important;
+}
+
+:root[data-theme="dark"] .btn-row-action {
+    background: #1E293B !important;
+    color: var(--color-muted) !important;
+    border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] .btn-row-action:hover {
+    color: #A5B4FC !important;
+    border-color: var(--color-primary) !important;
+}
+
+:root[data-theme="dark"] .toast {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+}
+
+:root[data-theme="dark"] .toast.success {
+    background: #059669;
+    border-color: #10B981;
+}
+
+:root[data-theme="dark"] .toast.error {
+    background: #DC2626;
+    border-color: #EF4444;
 }
 
 :root[data-theme="dark"] .view-toggle-btn.active {
@@ -92,6 +210,26 @@
     background: rgba(99, 102, 241, 0.16);
     border-color: rgba(99, 102, 241, 0.35);
     color: #A5B4FC;
+}
+
+:root[data-theme="dark"] .unsaved-badge,
+:root[data-theme="dark"] .login-warning {
+    background: rgba(245, 158, 11, 0.16) !important;
+    border-color: rgba(245, 158, 11, 0.4) !important;
+    color: #FCD34D !important;
+}
+
+:root[data-theme="dark"] .skeleton-row {
+    background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%) !important;
+    background-size: 200% 100% !important;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: #334155;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
 }
 
 /* Keep signature & stamp previews on clean white background for ink contrast */

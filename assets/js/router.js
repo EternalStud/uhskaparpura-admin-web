@@ -5,7 +5,7 @@ import { hideLoader, showLoader } from "../../components/loader.js?t=20260803055
 import { showToast } from "../../components/toast.js";
 
 /** Cache-bust for lazy-loaded feature modules (keep in sync with index.html). */
-const MODULE_T = "202612031630";
+const MODULE_T = "202612031650";
 
 /**
  * Route table — modules are dynamically imported so login/dashboard
@@ -172,7 +172,7 @@ export async function renderRoute(path) {
         let html = viewHtmlCache.get(route.view);
         const htmlPromise = html
             ? Promise.resolve(html)
-            : fetch(route.view).then(async (response) => {
+            : fetch(`${route.view}?t=${MODULE_T}`).then(async (response) => {
                 if (!response.ok) throw new Error(`Unable to load ${route.view}`);
                 const text = await response.text();
                 viewHtmlCache.set(route.view, text);
