@@ -192,13 +192,23 @@
 
 <style>
 @media (max-width: 768px) {
+    .subject-tag-container {
+        padding: 0 !important;
+    }
     #create-exam-form {
         flex-direction: column !important;
         align-items: stretch !important;
         max-width: 100% !important;
     }
+    #create-exam-form .filter-field {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
     #create-exam-form button[type="submit"] {
         width: 100%;
+    }
+    #rules-config-view [style*="minmax(280px, 1fr)"] {
+        grid-template-columns: 1fr !important;
     }
     #rules-config-view > section > div:first-child {
         flex-direction: column !important;

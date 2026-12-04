@@ -2,7 +2,7 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
+import { renderNavbar } from "../../../components/navbar.js?t=202612041630";
 
 const getDefaultAcademicYear = () => {
     const now = new Date();
@@ -97,11 +97,11 @@ const calculateAndRenderStats = (students) => {
     gridContainer.innerHTML = sortedKeys.map(key => {
         const g = groups[key];
         return `
-            <div style="background: rgba(79, 70, 229, 0.02); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px 16px; text-align: left;">
-                <h4 style="margin: 0 0 10px 0; font-size: 0.9rem; font-weight: 700; color: var(--color-primary); border-bottom: 1px solid rgba(0,0,0,0.04); padding-bottom: 4px;">
+            <div style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 14px; text-align: left;">
+                <h4 style="margin: 0 0 8px 0; font-size: 0.88rem; font-weight: 700; color: var(--color-primary); border-bottom: 1px solid var(--color-border); padding-bottom: 5px;">
                     ${g.title}
                 </h4>
-                <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: var(--color-text);">
+                <div style="display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; color: var(--color-text);">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="display: flex; align-items: center; gap: 4px; color: var(--color-muted);"><span class="material-symbols-rounded" style="font-size: 0.95rem; color: #3B82F6;">man</span> Boys</span>
                         <strong style="font-weight: 700;">${g.boys}</strong>
@@ -110,7 +110,7 @@ const calculateAndRenderStats = (students) => {
                         <span style="display: flex; align-items: center; gap: 4px; color: var(--color-muted);"><span class="material-symbols-rounded" style="font-size: 0.95rem; color: #EC4899;">woman</span> Girls</span>
                         <strong style="font-weight: 700;">${g.girls}</strong>
                     </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed rgba(0,0,0,0.06); padding-top: 4px; margin-top: 2px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--color-border); padding-top: 5px; margin-top: 2px;">
                         <strong style="font-weight: 800;">Total</strong>
                         <strong style="font-weight: 800; color: var(--color-primary);">${g.total}</strong>
                     </div>

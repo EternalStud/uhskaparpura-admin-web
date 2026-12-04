@@ -26,13 +26,17 @@ function ensureGlobalShortcuts() {
     document.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
             const menu = document.getElementById("nav-modules-menu");
+            const btn = document.getElementById("nav-modules-btn");
             if (menu) {
                 e.preventDefault();
-                menu.classList.toggle("is-open");
+                const open = menu.classList.toggle("is-open");
+                if (btn) btn.setAttribute("aria-expanded", String(open));
             }
         } else if (e.key === "Escape") {
             const menu = document.getElementById("nav-modules-menu");
+            const btn = document.getElementById("nav-modules-btn");
             if (menu) menu.classList.remove("is-open");
+            if (btn) btn.setAttribute("aria-expanded", "false");
         }
     });
 
@@ -40,7 +44,9 @@ function ensureGlobalShortcuts() {
         const wrap = e.target.closest(".nav-quick-wrap");
         if (!wrap) {
             const menu = document.getElementById("nav-modules-menu");
+            const btn = document.getElementById("nav-modules-btn");
             if (menu) menu.classList.remove("is-open");
+            if (btn) btn.setAttribute("aria-expanded", "false");
         }
     });
 }
@@ -55,6 +61,13 @@ function getActiveTheme() {
     }
 }
 
+function syncMetaThemeColor(theme) {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+        meta.setAttribute("content", theme === "dark" ? "#0B1120" : "#4F46E5");
+    }
+}
+
 function applyTheme(theme) {
     const clean = theme === "dark" ? "dark" : "light";
     if (clean === "dark") {
@@ -62,6 +75,7 @@ function applyTheme(theme) {
     } else {
         document.documentElement.removeAttribute("data-theme");
     }
+    syncMetaThemeColor(clean);
     try {
         localStorage.setItem(THEME_STORAGE_KEY, clean);
     } catch (_) {}
@@ -85,6 +99,7 @@ export function renderNavbar(target) {
         const role = String(session?.user?.role || "TEACHER").toUpperCase();
         const currentHash = window.location.hash || "#/dashboard";
         const currentTheme = getActiveTheme();
+        syncMetaThemeColor(currentTheme);
         const themeIcon = currentTheme === "dark" ? "light_mode" : "dark_mode";
         const themeLabel = currentTheme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
 

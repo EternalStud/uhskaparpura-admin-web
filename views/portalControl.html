@@ -142,11 +142,11 @@
                                     <option value="E">Sec E</option>
                                 </select>
                             </div>
-                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <div class="portal-place-field" style="display: flex; flex-direction: column; gap: 4px;">
                                 <label style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted);">स्थान (Place)</label>
                                 <input type="text" id="input-issue-place" class="form-control" placeholder="MUZAFFARPUR" style="min-width: 170px; padding: 6px 12px; font-weight: 600;">
                             </div>
-                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <div class="portal-date-field" style="display: flex; flex-direction: column; gap: 4px;">
                                 <label style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted);">जारी तिथि (Issue Date)</label>
                                 <input type="date" id="input-issue-date" class="form-control" style="min-width: 170px; padding: 6px 12px; font-weight: 600;" title="Leave blank to print today's date">
                             </div>
@@ -160,12 +160,12 @@
                             <div>
                                 <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">वर्ग शिक्षक हस्ताक्षर (Teacher Sig)</h4>
                                 <p style="font-size: 0.75rem; color: var(--color-muted); margin-bottom: 8px;">Uses Class / Stream / Section selected above</p>
-                                <div id="preview-teacher-sig" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
-                                    <span style="font-size: 0.8rem; color: var(--color-muted);">No Signature</span>
+                                <div id="preview-teacher-sig" class="portal-preview-box" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
+                                    <span style="font-size: 0.8rem; color: #475569;">No Signature</span>
                                 </div>
                             </div>
                             <input type="file" id="file-teacher-sig" accept="image/*" style="display: none;">
-                            <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                            <div class="portal-asset-actions" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
                                 <button type="button" class="btn btn-secondary" id="btn-upload-teacher-sig" style="padding: 6px 12px; font-size: 0.8rem;">Upload</button>
                                 <button type="button" class="btn btn-danger" id="btn-remove-teacher-sig" style="padding: 6px 12px; font-size: 0.8rem; display: none;">Remove</button>
                             </div>
@@ -176,12 +176,12 @@
                             <div>
                                 <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">विद्यालय मोहर (Rubber Stamp)</h4>
                                 <p style="font-size: 0.75rem; color: var(--color-muted); margin-bottom: 8px;">(Rectangular: 320×160 px)</p>
-                                <div id="preview-school-stamp" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
-                                    <span style="font-size: 0.8rem; color: var(--color-muted);">No Stamp</span>
+                                <div id="preview-school-stamp" class="portal-preview-box" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
+                                    <span style="font-size: 0.8rem; color: #475569;">No Stamp</span>
                                 </div>
                             </div>
                             <input type="file" id="file-school-stamp" accept="image/*" style="display: none;">
-                            <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                            <div class="portal-asset-actions" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
                                 <button type="button" class="btn btn-secondary" id="btn-upload-school-stamp" style="padding: 6px 12px; font-size: 0.8rem;">Upload</button>
                                 <button type="button" class="btn btn-danger" id="btn-remove-school-stamp" style="padding: 6px 12px; font-size: 0.8rem; display: none;">Remove</button>
                             </div>
@@ -192,12 +192,12 @@
                             <div>
                                 <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">प्रधानाध्यापक हस्ताक्षर (HM Sig)</h4>
                                 <p style="font-size: 0.75rem; color: var(--color-muted); margin-bottom: 8px;">(Predefined: 320×110 px)</p>
-                                <div id="preview-hm-sig" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
-                                    <span style="font-size: 0.8rem; color: var(--color-muted);">No Signature</span>
+                                <div id="preview-hm-sig" class="portal-preview-box" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
+                                    <span style="font-size: 0.8rem; color: #475569;">No Signature</span>
                                 </div>
                             </div>
                             <input type="file" id="file-hm-sig" accept="image/*" style="display: none;">
-                            <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+                            <div class="portal-asset-actions" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
                                 <button type="button" class="btn btn-secondary" id="btn-upload-hm-sig" style="padding: 6px 12px; font-size: 0.8rem;">Upload</button>
                                 <button type="button" class="btn btn-danger" id="btn-remove-hm-sig" style="padding: 6px 12px; font-size: 0.8rem; display: none;">Remove</button>
                             </div>
@@ -296,16 +296,20 @@
 <style>
 @media (max-width: 768px) {
     .subject-tag-container {
-        padding: 0 4px !important;
+        padding: 0 !important;
     }
     .workspace-card {
         padding: 16px !important;
     }
-    /* Stack Toggle & Link rows cleanly on small phones */
+    /* Keep toggle rows aligned side-by-side cleanly */
     .workspace-card > div > div[style*="justify-content: space-between"] {
+        gap: 12px !important;
+        align-items: center !important;
+    }
+    /* Stack Link rows (containing action button link) cleanly on small phones */
+    .workspace-card > div > div[style*="justify-content: space-between"]:has(> a.btn) {
         flex-direction: column !important;
         align-items: flex-start !important;
-        gap: 12px !important;
     }
     .workspace-card > div > div[style*="justify-content: space-between"] > a.btn {
         width: 100% !important;
@@ -327,6 +331,18 @@
     }
     .workspace-card div[style*="align-items: flex-end; flex-wrap: wrap"] > div {
         width: 100% !important;
+    }
+    .portal-place-field,
+    .portal-date-field {
+        grid-column: 1 / -1 !important;
+    }
+    .portal-asset-actions {
+        width: 100% !important;
+    }
+    .portal-asset-actions button {
+        flex: 1 !important;
+        min-height: 38px !important;
+        justify-content: center !important;
     }
     #btn-save-all-assets {
         width: 100% !important;

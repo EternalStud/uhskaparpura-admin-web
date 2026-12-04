@@ -1,6 +1,6 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612031700";
+import { renderNavbar } from "../../components/navbar.js?t=202612041630";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612031700";
+import { navigateTo } from "./router.js?t=202612041630";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
 import { apiRequest } from "../../services/api.js";
@@ -8,55 +8,55 @@ import { apiRequest } from "../../services/api.js";
 const modules = [
     {
         title: "Student Master",
-        description: "Manage student records.",
+        description: "Search & view student records.",
         icon: "group",
         action: "student-master"
     },
     {
         title: "Students-Subject Tag",
-        description: "Assign and manage student BSEB subject mappings.",
+        description: "Assign BSEB student subjects.",
         icon: "bookmarks",
         action: "subject-tag"
     },
     {
         title: "Marks Entry",
-        description: "Open marks entry.",
+        description: "Enter subject-wise exam marks.",
         icon: "edit_note",
         action: "marks-entry"
     },
     {
         title: "Result Generation",
-        description: "Open result tools.",
+        description: "Compile results & print cards.",
         icon: "workspace_premium",
         action: "result-generation"
     },
     {
         title: "Admission Verification",
-        description: "Review & verify online admissions (Class-wise).",
+        description: "Review & verify online admissions.",
         icon: "how_to_reg",
         action: "admission-mgmt"
     },
     {
         title: "Registration Verification",
-        description: "Review & verify student registrations.",
+        description: "Review & verify registrations.",
         icon: "app_registration",
         action: "registration-mgmt"
     },
     {
         title: "Sync SchoolDB",
-        description: "Sync student database via e-Shikshakosh Excel.",
+        description: "Import e-Shikshakosh Excel data.",
         icon: "sync",
         action: "sync-schooldb"
     },
     {
         title: "Exam Lock Control",
-        description: "Control teacher marks entry access.",
+        description: "Manage exams & lock marks entry.",
         icon: "lock_open",
         action: "exam-control"
     },
     {
         title: "School Web Portal",
-        description: "Manage public website settings and quick links.",
+        description: "Website toggles, stamps & links.",
         icon: "language",
         action: "portal-control"
     }

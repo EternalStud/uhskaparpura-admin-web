@@ -1,11 +1,11 @@
 "use strict";
 
 import { getSession, clearSession } from "../../services/session.js";
-import { hideLoader, showLoader } from "../../components/loader.js?t=202612031700";
+import { hideLoader, showLoader } from "../../components/loader.js?t=202612041630";
 import { showToast } from "../../components/toast.js";
 
 /** Cache-bust for lazy-loaded feature modules (keep in sync with index.html). */
-const MODULE_T = "202612031715";
+const MODULE_T = "202612041630";
 
 /**
  * Route table — modules are dynamically imported so login/dashboard
@@ -185,7 +185,14 @@ export async function renderRoute(path) {
         ]);
 
         app.innerHTML = viewHtml;
+        const resetScroll = () => {
+            window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        };
+        resetScroll();
         await initFn();
+        requestAnimationFrame(resetScroll);
     } catch (error) {
         console.error(error);
         showToast("The page could not be loaded.", "error");

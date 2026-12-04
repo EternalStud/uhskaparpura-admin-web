@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612031700";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612041630";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
+import { renderNavbar } from "../../../components/navbar.js?t=202612041630";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -423,7 +423,7 @@ export const initPortalControlView = async () => {
                 previewEl.innerHTML = `<img src="${savedData}" referrerpolicy="no-referrer" style="max-height: 60px; max-width: 100%; object-fit: contain;">`;
                 btnRemove.style.display = "inline-block";
             } else {
-                previewEl.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-muted);">No ${label}</span>`;
+                previewEl.innerHTML = `<span style="font-size: 0.8rem; color: #475569;">No ${label}</span>`;
                 btnRemove.style.display = "none";
             }
         };

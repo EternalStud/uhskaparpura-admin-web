@@ -5,6 +5,8 @@
 html {
     min-height: 100%;
     background: var(--color-background);
+    overflow-x: clip;
+    max-width: 100%;
 }
 
 body {
@@ -15,12 +17,16 @@ body {
     font-family: var(--font-family);
     display: flex;
     flex-direction: column;
+    overflow-x: clip;
+    max-width: 100%;
 }
 
 #app {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
 }
 
 button,
@@ -399,15 +405,25 @@ a {
     max-width: 98% !important;
     padding: 12px 16px !important;
     margin: 0 auto !important;
+    min-width: 0;
 }
 
 .subject-tag-container {
     max-width: 100%;
+    min-width: 0;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+.filters-card,
+.workspace-card,
+.content-card,
+.class-overview-card {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .subject-tag-header {
@@ -965,12 +981,12 @@ a {
 .student-mobile-card {
     background: var(--color-card);
     border: 1px solid var(--color-border);
-    border-radius: 4px; /* Very small border radius */
-    box-shadow: none; /* No shadows */
-    padding: 12px; /* Compact padding */
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px; /* Compact gap */
+    gap: 12px;
 }
 
 .mobile-card-header {
@@ -1071,20 +1087,119 @@ a {
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
+    .subject-tag-main {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 10px 12px 24px !important;
+    }
     .subject-tag-container {
-        padding: 16px;
+        padding: 0 !important;
+        gap: 12px !important;
+    }
+    .breadcrumb-nav {
+        margin-bottom: 2px;
+    }
+    .breadcrumb {
+        font-size: 0.78rem;
+    }
+    .subject-tag-header {
+        padding: 6px 0 12px !important;
+        gap: 10px !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+    }
+    .subject-tag-title-area {
+        gap: 10px !important;
+        min-width: 0;
+        flex: 1;
+    }
+    .subject-tag-title-area > a.btn-icon {
+        width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        flex-shrink: 0;
+    }
+    .subject-tag-title-area h1 {
+        font-size: 1.18rem !important;
+        line-height: 1.25 !important;
+        letter-spacing: -0.02em;
+    }
+    .subject-tag-title-area .subtitle {
+        font-size: 0.78rem !important;
+        line-height: 1.35 !important;
+        margin-top: 2px !important;
+    }
+    .subject-tag-header-actions {
+        gap: 8px !important;
+        flex-shrink: 0;
+    }
+    .subject-tag-header-actions .btn {
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0 14px !important;
+        font-size: 0.84rem !important;
+    }
+    .subject-tag-header-actions .unsaved-badge {
+        padding: 4px 8px;
+        font-size: 0.72rem;
+    }
+    .filters-card {
+        padding: 14px !important;
+        border-radius: 14px !important;
     }
     .filters-toolbar {
-        flex-direction: column;
-        align-items: stretch;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        align-items: end !important;
     }
-    .btn-load {
-        margin-top: 10px;
+    .filter-field,
+    .filters-toolbar .filter-group {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .filter-field-full,
+    .filters-toolbar .filter-group-full {
+        grid-column: 1 / -1 !important;
+    }
+    .filters-toolbar select,
+    .filters-toolbar input {
+        height: 40px !important;
+        padding: 0 10px !important;
+        font-size: 0.86rem !important;
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    .filters-toolbar #search-name,
+    .filters-toolbar #search-roll {
+        padding-left: 36px !important;
+    }
+    .filters-toolbar .btn-load {
+        grid-column: 1 / -1 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        margin-top: 2px !important;
+    }
+    .filters-toolbar .btn-load.btn-load-inline {
+        grid-column: auto !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        margin-top: 0 !important;
+    }
+    .subject-tag-empty-state {
+        padding: 36px 16px !important;
+    }
+    #stats-grid-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
     }
     #student-search-container {
         display: none !important;
     }
-    .mobile-table-toggle-container {
+    .mobile-table-toggle-container:not([style*="display: none"]) {
         display: block !important;
     }
     .desktop-workspace-container {
@@ -1095,8 +1210,10 @@ a {
         margin-bottom: 24px;
         border-bottom: 2px solid var(--color-border);
     }
-    .mobile-workspace-container {
+    .mobile-workspace-container:not([style*="display: none"]) {
         display: flex !important;
+        padding: 12px;
+        gap: 12px;
     }
 }
 
@@ -1192,6 +1309,15 @@ a {
 
 /* Result Generation Mobile Enhancements */
 @media (max-width: 768px) {
+    #results-output-card {
+        padding: 14px !important;
+    }
+
+    #results-cards-container {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
     .results-toolbar {
         flex-direction: column;
         align-items: stretch !important;
@@ -1200,6 +1326,25 @@ a {
     .results-toolbar > div {
         width: 100%;
         justify-content: space-between;
+    }
+
+    .results-toolbar-actions {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+
+    .results-toolbar-actions #result-stats-summary {
+        grid-column: 1 / -1 !important;
+        justify-content: center !important;
+    }
+
+    .results-toolbar-actions button {
+        width: 100% !important;
+        justify-content: center !important;
+        padding: 8px 10px !important;
+        font-size: 0.82rem !important;
     }
 
     #result-search-input {

@@ -596,6 +596,8 @@
         padding: 12px !important;
         border-radius: 12px !important;
         margin-bottom: 14px !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
     }
 
     #classWiseStatsContainer,
@@ -605,28 +607,14 @@
         -webkit-overflow-scrolling: touch;
         padding-bottom: 4px;
         gap: 8px !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
     }
 
     .summary-chip {
         padding: 6px 10px;
         font-size: 0.78rem;
         white-space: nowrap;
-    }
-
-    .filters-toolbar {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        gap: 10px !important;
-        align-items: end !important;
-    }
-
-    .filters-toolbar .filter-group {
-        width: 100% !important;
-        min-width: 0 !important;
-    }
-
-    .filters-toolbar .filter-group-full {
-        grid-column: 1 / -1 !important;
     }
 
     .filters-toolbar .toolbar-actions-group {
@@ -637,19 +625,17 @@
         width: 100% !important;
     }
 
+    .filters-toolbar .toolbar-actions-group #btnPrintAllReg,
+    .filters-toolbar .toolbar-actions-group #btnPrintAllAdm {
+        grid-column: 1 / -1 !important;
+    }
+
     .filters-toolbar .toolbar-actions-group button {
         width: 100% !important;
         height: 40px !important;
         padding: 6px 10px !important;
         font-size: 0.8rem !important;
         justify-content: center;
-    }
-
-    .filters-toolbar select,
-    .filters-toolbar input {
-        width: 100% !important;
-        height: 40px !important;
-        font-size: 0.86rem !important;
     }
 
     /* True Fullscreen Verification Modal */

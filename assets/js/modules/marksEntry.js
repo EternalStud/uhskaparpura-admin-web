@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612031700";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612041630";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612031700";
+import { renderNavbar } from "../../../components/navbar.js?t=202612041630";
 import { getSession } from "../../../services/session.js";
 
 // Local state variables
@@ -596,7 +596,7 @@ const renderWorkspace = () => {
                         ${student.errors.internal ? `<span class="field-error-text">${student.errors.internal}</span>` : ""}
                     </div>` : ""}
 
-                    <div class="field-item total-item" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(0,0,0,0.04); padding-top: 8px;">
+                    <div class="field-item total-item" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-border); padding-top: 10px;">
                         <span class="field-label">Total Marks:</span>
                         <span class="mark-total-display" style="font-weight: 800; font-size: 1.1rem; color: var(--color-primary);">${student.current.total}</span>
                     </div>
