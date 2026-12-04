@@ -1,8 +1,8 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612041630";
+import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041630";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041650";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
 import {
@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612041630";
+} from "./adminMediaStudio.js?t=202612041650";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -754,7 +754,7 @@ function renderModalSubjectDropdowns(className, stream, currentSubjectsStr) {
         const curOpt = existingSubs.find(s => optOptions.includes(s) && s !== "None") || "None";
 
         html = `
-            <div style="grid-column: 1 / -1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; color: #0369a1;">
+            <div class="modal-compulsory-banner" style="grid-column: 1 / -1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; color: #0369a1;">
                 <strong>अनिवार्य विषय (Compulsory Subjects):</strong> Mathematics, Science, Social Science, English (Fixed)
             </div>
             <div>

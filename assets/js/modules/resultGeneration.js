@@ -60,9 +60,9 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612041630";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612041650";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041630";
+import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -1372,11 +1372,11 @@ const renderCardsView = (container, activeSubjects, filteredStudents) => {
         });
 
         cardsHtml += `
-        <div class="mobile-student-card" style="background-color: #ffffff; border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s;">
+        <div class="mobile-student-card" style="background-color: var(--color-card); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="background: var(--color-primary-light, #e0e7ff); color: var(--color-primary); font-weight: 800; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem;">Roll #${stud.rollNo}</span>
+                        <span style="background: rgba(99, 102, 241, 0.14); color: var(--color-primary); font-weight: 800; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem;">Roll #${stud.rollNo}</span>
                         <span style="font-weight: 800; font-size: 1.05rem; color: var(--color-text);">${stud.studentName}</span>
                     </div>
                     <div style="font-size: 0.8rem; color: var(--color-muted); margin-top: 4px;">
@@ -1403,7 +1403,7 @@ const renderCardsView = (container, activeSubjects, filteredStudents) => {
                 </div>
             </div>
 
-            <details open style="border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background-color: #ffffff;">
+            <details open style="border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 12px; background-color: var(--color-surface);">
                 <summary style="font-weight: 700; font-size: 0.82rem; color: var(--color-primary); cursor: pointer; user-select: none;">
                     Subject Scores Breakdown
                 </summary>

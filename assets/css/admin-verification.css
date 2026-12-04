@@ -742,6 +742,26 @@
         gap: 10px !important;
     }
 
+    .modal-dual-section-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+
+    .modal-fields-2col,
+    .modal-adm-address-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    .modal-fields-2col > div,
+    .modal-adm-address-grid > div {
+        min-width: 0 !important;
+    }
+
+    .modal-field-full-mobile {
+        grid-column: 1 / -1 !important;
+    }
+
     /* Single Sleek Sticky Footer Row on Mobile */
     .modal-footer-actions {
         flex-direction: row !important;
@@ -961,4 +981,17 @@
     background: rgba(37, 99, 235, 0.2) !important;
     color: #93c5fd !important;
     border-color: #3b82f6 !important;
+}
+
+:root[data-theme="dark"] .modal-compulsory-banner {
+    background: rgba(14, 165, 233, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.35) !important;
+    color: #bae6fd !important;
+}
+
+:root[data-theme="dark"] #btnModalDeleteReg,
+:root[data-theme="dark"] #btnAdmModalDelete {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(248, 113, 113, 0.45) !important;
+    color: #fca5a5 !important;
 }

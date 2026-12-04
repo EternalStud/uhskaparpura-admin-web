@@ -1356,6 +1356,16 @@ a {
         flex: 1;
     }
 
+    #result-view-toggle {
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+    }
+
+    #result-view-toggle .view-toggle-btn {
+        justify-content: center !important;
+    }
+
     .mobile-student-card:active {
         transform: scale(0.99);
     }

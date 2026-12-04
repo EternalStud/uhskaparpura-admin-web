@@ -81,9 +81,15 @@
 :root[data-theme="dark"] .modal,
 :root[data-theme="dark"] .prepared-sheet-item,
 :root[data-theme="dark"] .student-mobile-card,
+:root[data-theme="dark"] .mobile-student-card,
 :root[data-theme="dark"] .quick-fill-popup {
     background: var(--color-card) !important;
     color: var(--color-text) !important;
+    border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] .mobile-student-card details {
+    background: var(--color-surface) !important;
     border-color: var(--color-border) !important;
 }
 

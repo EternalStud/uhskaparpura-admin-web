@@ -1,8 +1,8 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612041630";
+import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041630";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041650";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
 import {
@@ -16,7 +16,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612041630";
+} from "./adminMediaStudio.js?t=202612041650";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];

@@ -281,7 +281,7 @@
                     <div style="font-size: 0.9rem; font-weight: 700; color: #1e3a8a; border-left: 4px solid #d97706; padding-left: 8px; margin-bottom: 12px;">
                         1. विद्यार्थी का मूल विवरण (Basic Details)
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="modal-fields-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div style="grid-column: 1 / -1;">
                             <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">विद्यार्थी का नाम (Student Name) <span style="color:red">*</span></label>
                             <input type="text" id="modalAdmStudentName" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; text-transform: uppercase;">
@@ -317,7 +317,7 @@
                                 <option value="ST">ST (अनुसूचित जनजाति)</option>
                             </select>
                         </div>
-                        <div>
+                        <div class="modal-field-full-mobile">
                             <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">धर्म (Religion) / ब्लड ग्रुप</label>
                             <div style="display: flex; gap: 8px;">
                                 <select id="modalAdmReligion" style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
@@ -414,8 +414,8 @@
                 <div style="font-size: 0.9rem; font-weight: 700; color: #1e3a8a; border-left: 4px solid #d97706; padding-left: 8px; margin-bottom: 12px;">
                     3. पता एवं विद्यालय से दूरी (Address & Distance)
                 </div>
-                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px;">
-                    <div>
+                <div class="modal-adm-address-grid" style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px;">
+                    <div class="modal-field-full-mobile">
                         <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">पूरा पता (Full Address) <span style="color:red">*</span></label>
                         <input type="text" id="modalAdmAddress" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
                     </div>
@@ -427,7 +427,7 @@
                         <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">दूरी (Distance in KM)</label>
                         <input type="text" id="modalAdmDistance" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
                     </div>
-                    <div>
+                    <div class="modal-field-full-mobile">
                         <label style="font-size: 0.8rem; font-weight: 600; color: #334155;">पूर्व विद्यालय UDISE</label>
                         <input type="text" id="modalAdmPreviousUdise" maxlength="11" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;">
                     </div>
