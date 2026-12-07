@@ -1,9 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612041650";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612071240";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { getSession } from "../../../services/session.js";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612071240";
 
 // Local state variables
 let dropdownSubjects = [];  // All available subjects for selected class & stream
@@ -11,25 +13,12 @@ let studentsList = [];      // Raw loaded student list
 let studentsState = [];     // Unified state tracking loaded students
 let currentFilters = {};    // Currently active filters
 let activeDropdown = null;  // Track currently open dropdown
+let activeSessionState = null;
+let isSessionReadOnly = false;
 
 // Cache to eliminate latency on filter changes
 const metadataCache = {
     sections: {} // Key: `${year}_${classNum}` -> Value: array of sections
-};
-
-const getDefaultAcademicYear = () => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    const startYear = (currentMonth < 3) ? currentYear - 1 : currentYear;
-    return `${startYear}-${String(startYear + 1).slice(-2)}`;
-};
-
-const getAcademicYears = () => {
-    const current = getDefaultAcademicYear();
-    const startYear = parseInt(current.split("-")[0], 10);
-    const next = `${startYear + 1}-${String(startYear + 2).slice(-2)}`;
-    return [current, next];
 };
 
 /**
@@ -243,6 +232,10 @@ const updateStatsAndProgress = () => {
 
     // Update save header actions
     const unsavedIndicator = document.querySelector("#unsaved-indicator");
+    if (isSessionReadOnly) {
+        showToast("Previous academic session is read-only for teachers.", "error");
+        return;
+    }
     const saveBtn = document.querySelector("#save-all-btn");
 
     if (saveBtn) {
@@ -356,12 +349,16 @@ const renderSelectTrigger = (containerEl, student, fieldName, classNum) => {
         `;
     }
 
-    // Attach click listener to spawn shared custom select dropdown (no search text)
-    triggerBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const options = getFieldOptions(student, fieldName, classNum);
-        openSelectDropdown(triggerBtn, student.studentId, fieldName, value, options);
-    });
+    if (isSessionReadOnly) {
+        triggerBtn.disabled = true;
+    } else {
+        // Attach click listener to spawn shared custom select dropdown (no search text)
+        triggerBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const options = getFieldOptions(student, fieldName, classNum);
+            openSelectDropdown(triggerBtn, student.studentId, fieldName, value, options);
+        });
+    }
 
     containerEl.appendChild(triggerBtn);
 };
@@ -622,9 +619,13 @@ const renderWorkspaceData = () => {
         const tr = document.createElement("tr");
         tr.dataset.studentId = student.studentId;
 
+        const inheritedNote = student.inheritedFromSession
+            ? `<div style="font-size: 0.7rem; color: #0284c7; font-weight: 700; margin-top: 2px;">Auto-inherited (${student.inheritedFromSession})</div>`
+            : "";
+
         let rowHtml = `
             <td class="col-sticky col-roll"><strong>${student.rollNo}</strong></td>
-            <td class="col-sticky col-name">${student.studentName}</td>
+            <td class="col-sticky col-name">${student.studentName}${inheritedNote}</td>
             <td><div style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${student.fatherName || "—"}</div></td>
             <td class="td-l1"><div class="custom-select-container"></div></td>
             <td class="td-l2"><div class="custom-select-container"></div></td>
@@ -668,6 +669,7 @@ const renderWorkspaceData = () => {
                     <span class="mobile-card-roll">Roll No: ${student.rollNo}</span>
                     <span class="mobile-card-name">${student.studentName}</span>
                     <span class="mobile-card-father">Father: ${student.fatherName || "—"}</span>
+                    ${inheritedNote}
                 </div>
                 <span class="row-status">Pending</span>
             </div>
@@ -767,6 +769,10 @@ const handleLoadStudents = async () => {
     const tableToggle = document.querySelector("#mobile-table-toggle");
     const toggleBtn = document.querySelector("#mobile-show-table-toggle");
     const loadingSkeleton = document.querySelector("#subject-tag-loading");
+    if (isSessionReadOnly) {
+        showToast("Previous academic session is read-only for teachers.", "error");
+        return;
+    }
     const saveBtn = document.querySelector("#save-all-btn");
     const loadBtn = document.querySelector("#load-students-btn");
 
@@ -816,6 +822,14 @@ const handleLoadStudents = async () => {
         studentsList = stuResponse.students || [];
 
         // 3. Initialize Unified State Array
+        // Initialize State Array
+        const sessionObj = getSession();
+        const userRole = (sessionObj?.user?.role || "").toUpperCase();
+        if (!activeSessionState) activeSessionState = await loadSessionState();
+        isSessionReadOnly = isPreviousSessionReadOnly(academicYear, activeSessionState, userRole);
+        const roBanner = document.querySelector("#session-readonly-banner");
+        if (roBanner) roBanner.style.display = isSessionReadOnly ? "flex" : "none";
+
         studentsState = studentsList.map(s => {
             const initialVal = {
                 l1: s.language1 || "",
@@ -830,6 +844,7 @@ const handleLoadStudents = async () => {
                 rollNo: s.rollNo,
                 studentName: s.studentName,
                 fatherName: s.fatherName,
+                inheritedFromSession: s.inheritedFromSession || "",
                 original: { ...initialVal },
                 current: { ...initialVal },
                 errors: { l1: "", l2: "", e1: "", e2: "", e3: "", add: "" },
@@ -871,6 +886,10 @@ const handleLoadStudents = async () => {
  * Only saves modified rows.
  */
 const handleSaveAll = async () => {
+    if (isSessionReadOnly) {
+        showToast("Previous academic session is read-only for teachers.", "error");
+        return;
+    }
     const saveBtn = document.querySelector("#save-all-btn");
     const classNum = currentFilters.classNum;
 
@@ -947,12 +966,10 @@ export async function initSubjectTagView() {
     try {
         renderNavbar(document.querySelector("#navbar-subject-tag"));
         
-        // Initialize default academic year value
+        // Initialize 2 active academic sessions (Current selected by default)
         const yearInput = document.querySelector("#filter-academic-year");
         if (yearInput) {
-            const years = getAcademicYears();
-            yearInput.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
-            yearInput.value = getDefaultAcademicYear();
+            activeSessionState = await populateSessionSelect(yearInput);
         }
 
         // Dropdown listeners: 9/10 load sections on class; 11/12 wait for stream

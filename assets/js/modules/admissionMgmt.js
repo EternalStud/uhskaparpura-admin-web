@@ -1,10 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041650";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612071240";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612071240";
 import {
     Verhoeff,
     escapeHtml,
@@ -16,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612041650";
+} from "./adminMediaStudio.js?t=202612071240";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
@@ -49,6 +50,7 @@ function getPublicSiteBaseUrl() {
 export async function initAdmissionMgmtView() {
     renderNavbar(document.querySelector("#navbar-admission-mgmt"));
 
+    const filterSession = document.getElementById("filterAdmSession");
     const filterClass = document.getElementById("filterAdmClass");
     const filterStream = document.getElementById("filterAdmStream");
     const filterStatus = document.getElementById("filterAdmStatus");
@@ -57,6 +59,10 @@ export async function initAdmissionMgmtView() {
     const btnExportExcel = document.getElementById("btnExportAdmExcel");
     const btnPrintAll = document.getElementById("btnPrintAllAdm");
 
+    if (filterSession) {
+        await populateSessionSelect(filterSession);
+        filterSession.addEventListener("change", () => loadAdmissions());
+    }
     if (filterClass) filterClass.addEventListener("change", () => { renderClassWiseStats(classWiseStats); applyFilters(); });
     if (filterStream) filterStream.addEventListener("change", applyFilters);
     if (filterStatus) filterStatus.addEventListener("change", applyFilters);
@@ -277,8 +283,10 @@ function renderAdmissionsSkeleton() {
 
 async function loadAdmissions() {
     renderAdmissionsSkeleton();
+    const selectedSession = document.getElementById("filterAdmSession")?.value || "";
+    const sessParam = selectedSession ? `?session=${encodeURIComponent(selectedSession)}` : "";
     try {
-        const response = await apiRequest("admission.getAll");
+        const response = await apiRequest(`admission.getAll${sessParam}`);
         if (response && response.success) {
             allAdmissions = response.list || [];
             classWiseStats = response.byClass || {};
@@ -769,6 +777,7 @@ async function handleExportAdmissionsExcel() {
 
     showLoader("Generating styled Excel (.xlsx) register...");
     try {
+        const sessVal = document.getElementById("filterAdmSession")?.value || "All";
         const classVal = document.getElementById("filterAdmClass")?.value || "All";
         const streamVal = document.getElementById("filterAdmStream")?.value || "All";
         const statusVal = document.getElementById("filterAdmStatus")?.value || "All";
@@ -776,6 +785,7 @@ async function handleExportAdmissionsExcel() {
 
         const columns = [
             { header: "App ID", key: "applicationId", text: true, width: 17, align: "center" },
+            { header: "Session", key: "academicSession", text: true, width: 10, align: "center" },
             { header: "Class", key: "admissionClass", text: true, width: 8, align: "center" },
             { header: "Stream", key: "stream", width: 11, align: "center" },
             { header: "Student Name", key: "studentNameEnglish", width: 22 },
@@ -811,10 +821,10 @@ async function handleExportAdmissionsExcel() {
         }));
 
         await exportStyledRegisterXlsx({
-            title: "U.H.S. KAPARPURA, KANTI, MUZAFFARPUR — ADMISSION REGISTER",
-            subtitle: `Class: ${classVal} | Stream: ${streamVal} | Status: ${statusVal} | Total Records: ${rows.length} | Exported on ${dateStr}`,
+            title: `U.H.S. KAPARPURA, KANTI, MUZAFFARPUR — ADMISSION REGISTER (${sessVal})`,
+            subtitle: `Session: ${sessVal} | Class: ${classVal} | Stream: ${streamVal} | Status: ${statusVal} | Total Records: ${rows.length} | Exported on ${dateStr}`,
             sheetName: "Admissions",
-            fileName: `Admission_Register_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+            fileName: `Admission_Register_${sessVal}_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
             columns,
             rows
         });

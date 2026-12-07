@@ -60,9 +60,10 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612041650";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612071240";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612071240";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -2606,12 +2607,10 @@ export async function initResultGenerationView() {
     try {
         renderNavbar(document.querySelector("#navbar-result-generation"));
 
-        // Setup defaults
+        // Setup defaults (2 active sessions, Current selected by default)
         const yearInput = document.querySelector("#filter-academic-year");
         if (yearInput) {
-            const years = getAcademicYears();
-            yearInput.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
-            yearInput.value = getDefaultAcademicYear();
+            await populateSessionSelect(yearInput);
         }
 
         // Setup filter listeners
@@ -2626,6 +2625,9 @@ export async function initResultGenerationView() {
         });
 
         if (yearInput) {
+            yearInput.addEventListener("change", async () => {
+                await updateAvailableSections();
+            });
             yearInput.addEventListener("input", async () => {
                 await updateAvailableSections();
             });

@@ -9,6 +9,7 @@ const apiCache = new Map();
 // Caching Rules for GET / Read operations (teacher-critical paths first)
 const CACHE_RULES = [
     { prefix: "exam.list", ttl: 5 * 60 * 1000 },
+    { prefix: "sessions.list", ttl: 5 * 60 * 1000 },
     { prefix: "auth.profile", ttl: 10 * 60 * 1000 },
     { prefix: "settings.load", ttl: 2 * 60 * 1000 },
     { prefix: "subject.tag.getSections", ttl: 10 * 60 * 1000 },
@@ -16,12 +17,14 @@ const CACHE_RULES = [
     { prefix: "subject.tag.loadStudents", ttl: 60 * 1000 },
     { prefix: "exam.config.load", ttl: 5 * 60 * 1000 },
     { prefix: "exam.marks.load", ttl: 45 * 1000 },
-    { prefix: "student.master.load", ttl: 2 * 60 * 1000 }
+    { prefix: "student.master.load", ttl: 2 * 60 * 1000 },
+    { prefix: "registration.coverage", ttl: 60 * 1000 }
 ];
 
 /** Persist these across SPA navigations within the tab (survives module reloads). */
 const SESSION_PERSIST_PREFIXES = [
     "exam.list",
+    "sessions.list",
     "auth.profile",
     "subject.tag.getSections",
     "subject.tag.getDropdowns"
@@ -35,10 +38,14 @@ const INVALIDATION_RULES = {
     "exam.delete": ["exam.list"],
     "exam.status.toggle": ["exam.list"],
     "exam.config.save": ["exam.config.load"],
-    "settings.save": ["settings.load"],
+    "settings.save": ["settings.load", "sessions.list"],
     "subject.tag.save": ["subject.tag.getSections", "subject.tag.loadStudents", "subject.tag.getDropdowns"],
     "exam.marks.save": ["exam.marks.load", "exam.results.generate"],
-    "student.master.sync": ["student.master.load"]
+    "student.master.sync": ["student.master.load", "subject.tag.getSections", "subject.tag.loadStudents", "subject.tag.getDropdowns", "sessions.list", "registration.coverage"],
+    "session.setActive": ["sessions.list", "settings.load", "session.stats"],
+    "session.archive": ["sessions.list", "session.stats", "student.master.load", "subject.tag.loadStudents", "exam.marks.load", "registration.coverage"],
+    "registration.verify": ["registration.coverage"],
+    "registration.delete": ["registration.coverage"]
 };
 
 function shouldPersistAction(actionPath) {

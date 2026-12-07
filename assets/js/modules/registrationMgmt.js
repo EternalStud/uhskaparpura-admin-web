@@ -1,10 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041650";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612071240";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
+import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612071240";
 import {
     Verhoeff,
     escapeHtml,
@@ -16,10 +17,13 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612041650";
+} from "./adminMediaStudio.js?t=202612071240";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
+let coverageData = null;
+let currentFilteredNotFilled = [];
+let regViewMode = "submitted"; // "submitted" | "not_filled"
 let currentModalIndex = -1;
 let currentItem = null;
 let pendingPhotoB64 = "";
@@ -55,23 +59,34 @@ export async function initRegistrationMgmtView() {
     renderNavbar(document.querySelector("#navbar-registration-mgmt"));
 
     // Event listeners for filters - attach immediately so controls are responsive
+    const filterSession = document.getElementById("filterRegSession");
     const filterClass = document.getElementById("filterRegClass");
     const filterStream = document.getElementById("filterRegStream");
     const filterStatus = document.getElementById("filterRegStatus");
     const searchInput = document.getElementById("searchRegInput");
     const btnRefresh = document.getElementById("btnRefreshRegList");
     const btnExportExcel = document.getElementById("btnExportRegExcel");
+    const btnExportNotFilled = document.getElementById("btnExportNotFilledExcel");
+    const btnModeSubmitted = document.getElementById("btnRegModeSubmitted");
+    const btnModeNotFilled = document.getElementById("btnRegModeNotFilled");
     const btnCleanup = document.getElementById("btnCleanupDuplicates");
     const btnRepairMedia = document.getElementById("btnRepairRegMedia");
     const btnPrintAll = document.getElementById("btnPrintAllReg");
     const isAdmin = isCurrentUserAdmin();
 
+    if (filterSession) {
+        await populateSessionSelect(filterSession, { registrationFormat: true });
+        filterSession.addEventListener("change", () => loadRegistrations());
+    }
     if (filterClass) filterClass.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
     if (filterStream) filterStream.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
     if (filterStatus) filterStatus.addEventListener("change", applyFilters);
     if (searchInput) searchInput.addEventListener("input", applyFilters);
     if (btnRefresh) btnRefresh.addEventListener("click", loadRegistrations);
     if (btnExportExcel) btnExportExcel.addEventListener("click", handleExportRegistrationsExcel);
+    if (btnExportNotFilled) btnExportNotFilled.addEventListener("click", handleExportNotFilledExcel);
+    if (btnModeSubmitted) btnModeSubmitted.addEventListener("click", () => setRegViewMode("submitted"));
+    if (btnModeNotFilled) btnModeNotFilled.addEventListener("click", () => setRegViewMode("not_filled"));
     if (btnCleanup) {
         if (!isAdmin) {
             btnCleanup.style.display = "none";
@@ -314,31 +329,57 @@ function recomputeTopStats() {
 function renderClassStreamSummary() {
     const container = document.getElementById("regClassStreamSummary");
     if (!container) return;
-    if (!allRegistrations.length) {
-        container.innerHTML = `<span style="color: #94a3b8; font-size: 0.9rem;">No registrations found.</span>`;
-        return;
-    }
 
     const groups = new Map();
+
+    // Seed from SchoolDB enrollment coverage (Class 9 + Class 11 stream-wise) first
+    if (coverageData && Array.isArray(coverageData.groups)) {
+        coverageData.groups.forEach((cg) => {
+            const cls = String(cg.classNum || "").trim();
+            const stream = cls === "11" ? String(cg.stream || "General").trim() : "";
+            const key = `${cls}|${stream.toLowerCase()}`;
+            groups.set(key, {
+                cls,
+                stream,
+                label: stream ? `Class ${cls} (${stream})` : `Class ${cls}`,
+                enrolled: cg.enrolled || 0,
+                total: cg.filled || 0,
+                verified: cg.verified || 0,
+                pending: cg.pendingVerification || 0,
+                notFilled: cg.notFilled || 0
+            });
+        });
+    }
+
+    // Merge / supplement from submitted registrations list
     allRegistrations.forEach((r) => {
         const cls = String(r.className || "").trim();
         const stream = parseInt(cls, 10) >= 11 ? String(r.stream || "General").trim() : "";
-        const key = `${cls}|${stream}`;
+        const key = `${cls}|${stream.toLowerCase()}`;
         if (!groups.has(key)) {
             groups.set(key, {
                 cls,
                 stream,
                 label: stream ? `Class ${cls} (${stream})` : `Class ${cls}`,
+                enrolled: 0,
                 total: 0,
                 verified: 0,
-                pending: 0
+                pending: 0,
+                notFilled: 0
             });
         }
-        const g = groups.get(key);
-        g.total++;
-        if ((r.status || "").toLowerCase() === "verified") g.verified++;
-        else g.pending++;
+        if (!coverageData) {
+            const g = groups.get(key);
+            g.total++;
+            if ((r.status || "").toLowerCase() === "verified") g.verified++;
+            else g.pending++;
+        }
     });
+
+    if (groups.size === 0) {
+        container.innerHTML = `<span style="color: #94a3b8; font-size: 0.9rem;">No registrations or enrollment records found for this session.</span>`;
+        return;
+    }
 
     const activeClass = document.getElementById("filterRegClass")?.value || "";
     const activeStream = (document.getElementById("filterRegStream")?.value || "").toLowerCase();
@@ -350,9 +391,13 @@ function renderClassStreamSummary() {
         return a.stream.localeCompare(b.stream);
     });
 
+    const totalNotFilled = coverageData?.totals?.notFilled ?? 0;
+    const totalEnrolled = coverageData?.totals?.enrolled ?? 0;
+
     let html = `
         <button type="button" class="summary-chip ${activeClass === "" && activeStream === "" ? "active" : ""}" data-cls="" data-strm="">
-            <strong>All</strong> <span>(${allRegistrations.length})</span>
+            <strong>All</strong> <span>(${allRegistrations.length}${totalEnrolled ? ` / ${totalEnrolled}` : ""})</span>
+            ${totalNotFilled > 0 ? `<span style="color: #dc2626; font-weight: 700;">• ${totalNotFilled} Not Filled</span>` : ""}
         </button>
     `;
     sorted.forEach((g) => {
@@ -360,9 +405,9 @@ function renderClassStreamSummary() {
         html += `
             <button type="button" class="summary-chip ${isActive ? "active" : ""}" data-cls="${escapeHtml(g.cls)}" data-strm="${escapeHtml(g.stream)}">
                 <strong>${escapeHtml(g.label)}:</strong>
-                <span>Total: <strong>${g.total}</strong></span>
+                <span>${g.enrolled ? `${g.total}/${g.enrolled} Filled` : `Filled: <strong>${g.total}</strong>`}</span>
                 <span style="color: #059669; font-weight: 700;">✓ ${g.verified}</span>
-                <span style="color: #d97706; font-weight: 700;">⏳ ${g.pending}</span>
+                ${g.notFilled > 0 ? `<span style="color: #dc2626; font-weight: 700;">⚠️ ${g.notFilled} Left</span>` : ""}
             </button>
         `;
     });
@@ -380,6 +425,35 @@ function renderClassStreamSummary() {
             applyFilters();
         });
     });
+}
+
+function setRegViewMode(mode) {
+    regViewMode = mode === "not_filled" ? "not_filled" : "submitted";
+    const btnSub = document.getElementById("btnRegModeSubmitted");
+    const btnNF = document.getElementById("btnRegModeNotFilled");
+    const subDesk = document.getElementById("regDesktopTableWrapper");
+    const subMob = document.getElementById("regMobileCardList");
+    const nfDesk = document.getElementById("regNotFilledDesktopWrapper");
+    const nfMob = document.getElementById("regNotFilledMobileList");
+    const exportNfBtn = document.getElementById("btnExportNotFilledExcel");
+
+    if (regViewMode === "submitted") {
+        if (btnSub) { btnSub.className = "btn btn-primary"; }
+        if (btnNF) { btnNF.className = "btn btn-ghost"; }
+        if (subDesk) subDesk.style.display = "block";
+        if (subMob) subMob.style.display = "flex";
+        if (nfDesk) nfDesk.style.display = "none";
+        if (nfMob) nfMob.style.display = "none";
+        if (exportNfBtn) exportNfBtn.style.display = "none";
+    } else {
+        if (btnSub) { btnSub.className = "btn btn-ghost"; }
+        if (btnNF) { btnNF.className = "btn btn-primary"; }
+        if (subDesk) subDesk.style.display = "none";
+        if (subMob) subMob.style.display = "none";
+        if (nfDesk) nfDesk.style.display = "block";
+        if (nfMob) nfMob.style.display = "flex";
+        if (exportNfBtn) exportNfBtn.style.display = "inline-flex";
+    }
 }
 
 function renderRegistrationsSkeleton() {
@@ -403,8 +477,18 @@ function renderRegistrationsSkeleton() {
 
 async function loadRegistrations() {
     renderRegistrationsSkeleton();
+    const selectedSession = document.getElementById("filterRegSession")?.value || "";
+    const sessParam = selectedSession ? `?session=${encodeURIComponent(selectedSession)}` : "";
     try {
-        const response = await apiRequest("registration.getAll");
+        const [response, covRes] = await Promise.all([
+            apiRequest(`registration.getAll${sessParam}`),
+            apiRequest(`registration.coverage${sessParam}`).catch(() => null)
+        ]);
+        if (covRes && covRes.success) {
+            coverageData = covRes;
+        } else {
+            coverageData = null;
+        }
         if (response && response.success) {
             allRegistrations = response.list || [];
             recomputeTopStats();
@@ -442,7 +526,123 @@ function applyFilters() {
         printBtnText.textContent = `Print All (${filtered.length})`;
     }
 
+    const nfRaw = coverageData?.notFilledStudents || [];
+    const filteredNotFilled = nfRaw.filter(item => {
+        if (classVal && String(item.className) !== String(classVal)) return false;
+        if (streamVal && String(item.stream || "").toLowerCase() !== streamVal) return false;
+        if (query) {
+            const searchStr = `${item.studentName} ${item.fatherName} ${item.rollNo} ${item.studentCode} ${item.mobile || ""}`.toLowerCase();
+            if (!searchStr.includes(query)) return false;
+        }
+        return true;
+    });
+    currentFilteredNotFilled = filteredNotFilled;
+
+    const tabSubEl = document.getElementById("tabSubmittedCount");
+    const tabNfEl = document.getElementById("tabNotFilledCount");
+    if (tabSubEl) tabSubEl.textContent = filtered.length;
+    if (tabNfEl) tabNfEl.textContent = filteredNotFilled.length;
+
     renderTable(filtered);
+    renderNotFilledTable(filteredNotFilled);
+    setRegViewMode(regViewMode);
+}
+
+function renderNotFilledTable(list) {
+    const tbody = document.getElementById("regNotFilledTableBody");
+    const mobile = document.getElementById("regNotFilledMobileList");
+    if (!tbody) return;
+
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 30px; color: #059669; font-weight: 700;">🎉 All enrolled students in this filter have submitted their registration form!</td></tr>`;
+        if (mobile) {
+            mobile.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 24px; color: #059669; font-weight: 700;">🎉 All enrolled students in this filter have submitted their registration form!</div>`;
+        }
+        return;
+    }
+
+    tbody.innerHTML = list.map(item => `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding: 12px 15px; font-weight: 700;">${escapeHtml(item.rollNo || "-")}</td>
+            <td style="padding: 12px 15px; font-family: monospace;">${escapeHtml(item.studentCode || "-")}</td>
+            <td style="padding: 12px 15px; font-weight: 600;">${escapeHtml(item.studentName || "-")}</td>
+            <td style="padding: 12px 15px;">${escapeHtml(item.fatherName || "-")}</td>
+            <td style="padding: 12px 15px;">Class ${escapeHtml(item.className)}${item.stream ? " (" + escapeHtml(item.stream) + ")" : ""}</td>
+            <td style="padding: 12px 15px;">${escapeHtml(item.section || "A")}</td>
+            <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; font-weight: 700; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</td>
+        </tr>
+    `).join("");
+
+    if (mobile) {
+        mobile.innerHTML = list.map(item => `
+            <div class="reg-mobile-card">
+                <div class="reg-mobile-card-header">
+                    <div>
+                        <div class="reg-mobile-title">${escapeHtml(item.studentName || "-")}</div>
+                        <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName || "-")} | Roll: <strong>${escapeHtml(item.rollNo || "-")}</strong></div>
+                    </div>
+                    <span style="background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 0.76rem;">Not Filled</span>
+                </div>
+                <div class="reg-mobile-grid">
+                    <div>
+                        <div class="reg-mobile-label">Student Code</div>
+                        <div class="reg-mobile-val" style="font-family: monospace;">${escapeHtml(item.studentCode || "-")}</div>
+                    </div>
+                    <div>
+                        <div class="reg-mobile-label">Class / Sec</div>
+                        <div class="reg-mobile-val">Class ${escapeHtml(item.className)}-${escapeHtml(item.section || "A")} ${item.stream ? "(" + escapeHtml(item.stream) + ")" : ""}</div>
+                    </div>
+                </div>
+                ${item.mobile ? `
+                <div class="reg-mobile-actions">
+                    <a href="tel:${escapeHtml(item.mobile)}" class="btn btn-primary" style="width: 100%; justify-content: center; text-decoration: none;">
+                        📞 Call ${escapeHtml(item.mobile)}
+                    </a>
+                </div>` : ""}
+            </div>
+        `).join("");
+    }
+}
+
+async function handleExportNotFilledExcel() {
+    const list = currentFilteredNotFilled;
+    if (!list.length) {
+        showToast("No pending (not-filled) students to export.", "info");
+        return;
+    }
+    showLoader("Generating Not-Filled Registration Follow-up Excel...");
+    try {
+        const sess = document.getElementById("filterRegSession")?.value || "";
+        const regSessLabel = toRegistrationSession(sess) || sess || "Active";
+        const classVal = document.getElementById("filterRegClass")?.value || "All";
+        const streamVal = document.getElementById("filterRegStream")?.value || "All";
+        const columns = [
+            { header: "Session", key: "academicYear", text: true, width: 11, align: "center" },
+            { header: "Class", key: "className", text: true, width: 8, align: "center" },
+            { header: "Stream", key: "stream", width: 12, align: "center" },
+            { header: "Section", key: "section", width: 9, align: "center" },
+            { header: "Roll No", key: "rollNo", text: true, width: 10, align: "center" },
+            { header: "Student Code", key: "studentCode", text: true, width: 16, align: "center" },
+            { header: "Student Name", key: "studentName", width: 24 },
+            { header: "Father Name", key: "fatherName", width: 22 },
+            { header: "Mother Name", key: "motherName", width: 22 },
+            { header: "Mobile No", key: "mobile", text: true, width: 14, align: "center" }
+        ];
+        await exportStyledRegisterXlsx({
+            title: `U.H.S. KAPARPURA — REGISTRATION NOT FILLED REPORT (${regSessLabel})`,
+            subtitle: `Class: ${classVal} | Stream: ${streamVal} | Pending Students: ${list.length}`,
+            sheetName: "Not Filled Students",
+            fileName: `Registration_Not_Filled_${regSessLabel}_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+            columns,
+            rows: list
+        });
+        showToast(`Exported ${list.length} pending students to Excel.`, "success");
+    } catch (err) {
+        console.error(err);
+        showToast("Failed to export pending list: " + (err.message || err), "error");
+    } finally {
+        hideLoader();
+    }
 }
 
 function renderTable(list) {

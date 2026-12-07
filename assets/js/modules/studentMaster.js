@@ -2,22 +2,8 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
-
-const getDefaultAcademicYear = () => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    const startYear = (currentMonth < 3) ? currentYear - 1 : currentYear;
-    return `${startYear}-${String(startYear + 1).slice(-2)}`;
-};
-
-const getAcademicYears = () => {
-    const current = getDefaultAcademicYear();
-    const startYear = parseInt(current.split("-")[0], 10);
-    const next = `${startYear + 1}-${String(startYear + 2).slice(-2)}`;
-    return [current, next];
-};
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612071240";
 
 let rawStudents = [];
 let isLoaded = false;
@@ -258,11 +244,9 @@ export async function initStudentMasterView() {
         const statsPanel = document.querySelector("#stats-panel");
         if (statsPanel) statsPanel.style.display = "none";
 
-        // Set default academic year
+        // Populate 2 active academic sessions (Current selected by default)
         if (academicYearInput) {
-            const years = getAcademicYears();
-            academicYearInput.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
-            academicYearInput.value = getDefaultAcademicYear();
+            await populateSessionSelect(academicYearInput);
         }
 
         if (skeleton) skeleton.style.display = "none";

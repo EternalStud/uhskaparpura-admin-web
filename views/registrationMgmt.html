@@ -51,6 +51,11 @@
             <div class="content-card" style="background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
                 <div class="filters-toolbar" style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center; margin-bottom: 20px;">
                     <div class="filter-group">
+                        <label style="font-size: 0.85rem; font-weight: 600; color: #475569; display: block; margin-bottom: 5px;">शैक्षणिक सत्र (Session)</label>
+                        <select id="filterRegSession" class="form-select" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        </select>
+                    </div>
+                    <div class="filter-group">
                         <label style="font-size: 0.85rem; font-weight: 600; color: #475569; display: block; margin-bottom: 5px;">कक्षा (Class)</label>
                         <select id="filterRegClass" class="form-select" style="padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
                             <option value="">सभी कक्षाएं (All Classes)</option>
@@ -94,7 +99,22 @@
                     </div>
                 </div>
 
-                <!-- Desktop Table View -->
+                <!-- View Mode Switcher: Submitted Forms vs Not Filled Yet -->
+                <div class="reg-view-mode-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border);">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="btnRegModeSubmitted" class="btn btn-primary" style="min-height: 38px; padding: 6px 14px; font-size: 0.86rem; font-weight: 700;">
+                            📋 Submitted Forms (<span id="tabSubmittedCount">0</span>)
+                        </button>
+                        <button type="button" id="btnRegModeNotFilled" class="btn btn-ghost" style="min-height: 38px; padding: 6px 14px; font-size: 0.86rem; font-weight: 700;">
+                            ⚠️ Not Filled Yet (<span id="tabNotFilledCount">0</span>)
+                        </button>
+                    </div>
+                    <button type="button" id="btnExportNotFilledExcel" class="btn btn-secondary" style="display: none; min-height: 38px; padding: 6px 14px; font-size: 0.84rem; font-weight: 700; background: #b45309; border-color: #b45309; color: #fff;">
+                        📥 Export Not Filled (.xlsx)
+                    </button>
+                </div>
+
+                <!-- Desktop Table View (Submitted) -->
                 <div class="table-responsive desktop-only-view" id="regDesktopTableWrapper" style="overflow-x: auto;">
                     <table class="table" style="width: 100%; border-collapse: collapse; text-align: left;">
                         <thead>
@@ -117,9 +137,35 @@
                     </table>
                 </div>
 
-                <!-- Mobile Cards List View -->
+                <!-- Mobile Cards List View (Submitted) -->
                 <div class="mobile-only-view" id="regMobileCardList" style="display: none; flex-direction: column; gap: 14px;">
                     <div style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</div>
+                </div>
+
+                <!-- Not Filled Yet Desktop View -->
+                <div class="table-responsive desktop-only-view" id="regNotFilledDesktopWrapper" style="display: none; overflow-x: auto;">
+                    <table class="table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.9rem;">
+                                <th style="padding: 12px 15px;">Roll No</th>
+                                <th style="padding: 12px 15px;">Student Code</th>
+                                <th style="padding: 12px 15px;">Student Name</th>
+                                <th style="padding: 12px 15px;">Father Name</th>
+                                <th style="padding: 12px 15px;">Class / Stream</th>
+                                <th style="padding: 12px 15px;">Sec</th>
+                                <th style="padding: 12px 15px;">Mobile (Call)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="regNotFilledTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 30px; color: #94a3b8;">Loading coverage...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Not Filled Yet Mobile Cards View -->
+                <div class="mobile-only-view" id="regNotFilledMobileList" style="display: none; flex-direction: column; gap: 14px;">
                 </div>
             </div>
         </div>
@@ -129,7 +175,7 @@
 <style>
 @media (max-width: 768px) {
     .desktop-only-view { display: none !important; }
-    .mobile-only-view { display: flex !important; }
+    .mobile-only-view:not([style*="display: none"]) { display: flex !important; }
     .subject-tag-header { margin-bottom: 12px !important; }
     .content-card { padding: 14px !important; border-radius: 14px !important; }
 }

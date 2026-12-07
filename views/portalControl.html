@@ -287,6 +287,66 @@
                         </ul>
                     </div>
                 </section>
+
+                <!-- Admin-Only Session Rollover & Free Archive Manager -->
+                <section class="workspace-card" id="session-archive-manager-card" style="display: none; padding: 24px; margin-bottom: 24px; border: 1.5px solid rgba(79, 70, 229, 0.28);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
+                        <div>
+                            <h3 style="font-size: 1.1rem; font-weight: 800; margin: 0; color: var(--color-text); display: flex; align-items: center; gap: 8px;">
+                                <span class="material-symbols-rounded" style="color: var(--color-primary);">inventory_2</span>
+                                Session Rollover &amp; Archive Manager (Admin Only)
+                            </h3>
+                            <p style="font-size: 0.84rem; color: var(--color-muted); margin: 4px 0 0 0;">
+                                Keeps 2 active academic sessions live in Google Sheets and safely archives older sessions into standalone Google Drive spreadsheets so the database stays fast and free.
+                            </p>
+                        </div>
+                        <span class="status-pill" id="archive-health-badge">Checking DB health...</span>
+                    </div>
+
+                    <!-- Active Session Switcher -->
+                    <div style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 210px;">
+                            <label for="admin-active-session-select" style="font-size: 0.8rem; font-weight: 700; color: var(--color-muted); display: block; margin-bottom: 6px; text-transform: uppercase;">Current Active Academic Session</label>
+                            <select id="admin-active-session-select" class="form-control" style="width: 100%; height: 42px; padding: 0 12px; font-weight: 700; border-radius: var(--radius-sm); border: 1px solid var(--color-border);"></select>
+                        </div>
+                        <button type="button" id="btn-set-active-session" class="btn btn-primary" style="min-height: 42px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                            <span class="material-symbols-rounded" style="font-size: 1.15rem;">published_with_changes</span>
+                            Set Active &amp; Carry Forward Subjects
+                        </button>
+                    </div>
+
+                    <!-- Per-Session Breakdown Table -->
+                    <div style="margin-bottom: 20px;">
+                        <h4 style="font-size: 0.92rem; font-weight: 700; margin: 0 0 10px 0; color: var(--color-text);">Live Sessions Breakdown</h4>
+                        <div style="overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                            <table class="data-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                                <thead>
+                                    <tr style="background: var(--color-surface-strong); border-bottom: 1.5px solid var(--color-border);">
+                                        <th style="padding: 10px 12px;">Session</th>
+                                        <th style="padding: 10px 12px; text-align: right;">SchoolDB</th>
+                                        <th style="padding: 10px 12px; text-align: right;">SubjectTags</th>
+                                        <th style="padding: 10px 12px; text-align: right;">ExamMarks</th>
+                                        <th style="padding: 10px 12px; text-align: right;">Reg</th>
+                                        <th style="padding: 10px 12px; text-align: right;">Adm</th>
+                                        <th style="padding: 10px 12px; text-align: center;">Status</th>
+                                        <th style="padding: 10px 12px; text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="archive-sessions-tbody">
+                                    <tr><td colspan="8" style="padding: 20px; text-align: center; color: var(--color-muted);">Loading session stats...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Archived Sessions Vault -->
+                    <div>
+                        <h4 style="font-size: 0.92rem; font-weight: 700; margin: 0 0 10px 0; color: var(--color-text);">Archived Sessions Vault (Google Drive)</h4>
+                        <div id="archived-vault-list" style="display: flex; flex-direction: column; gap: 10px;">
+                            <span style="font-size: 0.85rem; color: var(--color-muted);">No archived sessions yet.</span>
+                        </div>
+                    </div>
+                </section>
                 
             </div>
         </div>

@@ -2,8 +2,8 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612071240";
 
 let parsedStudents = [];
 let fileAcademicYear = "";
@@ -233,7 +233,12 @@ async function performSync() {
         });
 
         if (response.success) {
-            showToast(response.message || "Database synchronized successfully.", "success");
+            const cf = response.details?.promotedTags;
+            let msg = response.message || "Database synchronized successfully.";
+            if (cf && cf.totalCarried > 0 && !msg.includes("Auto-carried")) {
+                msg += ` Auto-carried subjects for ${cf.carriedClass10Count || 0} Class 10 & ${cf.carriedClass12Count || 0} Class 12 promoted students.`;
+            }
+            showToast(msg, "success");
             resetUpload();
         } else {
             throw new Error(response.error || "Failed to synchronize database.");

@@ -1,17 +1,20 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612041650";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612071240";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
 import { getSession } from "../../../services/session.js";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612071240";
 
 // Local state variables
 let dropdownSubjects = [];  // Available subjects for selected class & stream
 let studentsState = [];     // State tracking loaded students and their marks
 let currentFilters = {};    // Active filters
 let maxMarks = { theory: 100, practical: 0, internal: 0 }; // Maximum marks config
-let isExamLockedForTeacher = false; // Lock flag based on system settings
+let isExamLockedForTeacher = false; // Lock flag based on system settings or previous session
+let sessionLockReason = "";
+let activeSessionState = null;
 let activeExamConfigs = []; // Active configurations for the loaded exam (theory/practical/internal max marks)
 
 // Cache to eliminate latency on filter changes
@@ -453,6 +456,10 @@ const renderWorkspace = () => {
     // Show/hide lock warning banner
     if (lockBanner) {
         lockBanner.style.display = isExamLockedForTeacher ? "flex" : "none";
+        const spanEl = lockBanner.querySelector("span:last-child");
+        if (spanEl && sessionLockReason) {
+            spanEl.textContent = sessionLockReason;
+        }
     }
 
     if (studentsState.length === 0) {
@@ -834,14 +841,23 @@ const loadStudentMarks = async () => {
             apiRequest(`exam.marks.load?${query}`)
         ]);
 
+        const sessionObj = getSession();
+        const role = (sessionObj?.user?.role || "").toUpperCase();
+        if (!activeSessionState) activeSessionState = await loadSessionState();
+        const isPrevSessionRO = isPreviousSessionReadOnly(filters.academicYear, activeSessionState, role);
+
+        let isExamClosed = false;
         if (examsRes && examsRes.success && examsRes.exams) {
             const foundExam = examsRes.exams.find(e => e.name.normalize("NFC").toLowerCase() === filters.examName.toLowerCase());
             const status = foundExam ? foundExam.status : "OPEN";
-            const session = getSession();
-            const role = (session?.user?.role || "").toUpperCase();
-            isExamLockedForTeacher = (role === "TEACHER" && status === "CLOSED");
+            isExamClosed = (role === "TEACHER" && status === "CLOSED");
+        }
+
+        isExamLockedForTeacher = isExamClosed || isPrevSessionRO;
+        if (isPrevSessionRO) {
+            sessionLockReason = `Previous academic session (${filters.academicYear}) is read-only for teachers. Only Admin/HM can modify past session marks.`;
         } else {
-            isExamLockedForTeacher = false;
+            sessionLockReason = "Marks entry for this exam is currently locked by the Administrator. You have read-only access.";
         }
 
         if (configRes && configRes.success && configRes.configs) {
@@ -966,12 +982,10 @@ export async function initMarksEntryView() {
     try {
         renderNavbar(document.querySelector("#navbar-marks-entry"));
 
-        // Setup filter defaults
+        // Setup filter defaults (2 active sessions, Current selected by default)
         const yearInput = document.querySelector("#filter-academic-year");
         if (yearInput) {
-            const years = getAcademicYears();
-            yearInput.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
-            yearInput.value = getDefaultAcademicYear();
+            activeSessionState = await populateSessionSelect(yearInput);
         }
 
         const examSelect = document.querySelector("#filter-exam");
@@ -1038,23 +1052,25 @@ export async function initMarksEntryView() {
             });
         }
 
-        // Section dropdown updates on year input change
+        // Section & subject dropdowns update cleanly on Academic Year selection
+        const onYearChanged = () => {
+            clearTimeout(yearInputTimeout);
+            yearInputTimeout = setTimeout(async () => {
+                const classVal = classSelect ? classSelect.value : "";
+                if (classVal === "11" || classVal === "12") {
+                    if (streamSelect) streamSelect.value = "";
+                    if (sectionSelect) sectionSelect.innerHTML = '<option value="">Select Section</option>';
+                    if (subjectSelect) subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+                } else {
+                    await updateAvailableSections();
+                    await updateSubjectsDropdown();
+                }
+            }, 150);
+        };
         let yearInputTimeout;
         if (yearInput) {
-            yearInput.addEventListener("input", () => {
-                clearTimeout(yearInputTimeout);
-                yearInputTimeout = setTimeout(async () => {
-                    const classVal = classSelect ? classSelect.value : "";
-                    if (classVal === "11" || classVal === "12") {
-                        if (streamSelect) streamSelect.value = "";
-                        if (sectionSelect) sectionSelect.innerHTML = '<option value="">Select Section</option>';
-                        if (subjectSelect) subjectSelect.innerHTML = '<option value="">Select Subject</option>';
-                    } else {
-                        await updateAvailableSections();
-                        await updateSubjectsDropdown();
-                    }
-                }, 300);
-            });
+            yearInput.addEventListener("change", onYearChanged);
+            yearInput.addEventListener("input", onYearChanged);
         }
 
         if (loadBtn) {

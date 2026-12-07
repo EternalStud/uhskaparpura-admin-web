@@ -871,21 +871,25 @@
 
 :root[data-theme="dark"] #admDesktopTableWrapper thead tr,
 :root[data-theme="dark"] #regDesktopTableWrapper thead tr,
+:root[data-theme="dark"] #regNotFilledDesktopWrapper thead tr,
 :root[data-theme="dark"] #admDesktopTableWrapper thead th,
-:root[data-theme="dark"] #regDesktopTableWrapper thead th {
+:root[data-theme="dark"] #regDesktopTableWrapper thead th,
+:root[data-theme="dark"] #regNotFilledDesktopWrapper thead th {
     background: #1e293b !important;
     border-bottom-color: #334155 !important;
     color: #cbd5e1 !important;
 }
 
 :root[data-theme="dark"] #admListTableBody tr,
-:root[data-theme="dark"] #regListTableBody tr {
+:root[data-theme="dark"] #regListTableBody tr,
+:root[data-theme="dark"] #regNotFilledTableBody tr {
     border-bottom-color: #1e293b !important;
     color: #e2e8f0 !important;
 }
 
 :root[data-theme="dark"] #admListTableBody tr td,
-:root[data-theme="dark"] #regListTableBody tr td {
+:root[data-theme="dark"] #regListTableBody tr td,
+:root[data-theme="dark"] #regNotFilledTableBody tr td {
     color: #e2e8f0 !important;
 }
 

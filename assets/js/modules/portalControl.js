@@ -1,9 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612041650";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612071240";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612041650";
+import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { getSession } from "../../../services/session.js";
+import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612071240";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -28,23 +30,12 @@ export const initPortalControlView = async () => {
 
     if (!toggleAdmission || !toggleResult) return;
 
-    // Populate Academic Session dropdowns
+    // Populate Academic Session dropdown (2 active sessions, Current selected by default)
     const assetYearSelect = document.querySelector("#asset-academic-year");
     const assetExamSelect = document.querySelector("#asset-exam-name");
 
-    const getAcademicYears = () => {
-        const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentMonth = now.getMonth();
-        const startYear = (currentMonth < 3) ? currentYear - 1 : currentYear;
-        const current = `${startYear}-${String(startYear + 1).slice(-2)}`;
-        const next = `${startYear + 1}-${String(startYear + 2).slice(-2)}`;
-        return [current, next];
-    };
-
     if (assetYearSelect) {
-        const years = getAcademicYears();
-        assetYearSelect.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+        await populateSessionSelect(assetYearSelect);
     }
 
     // Load initial settings and exams concurrently
@@ -527,4 +518,168 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
         setupAssetControl("school-stamp", "report_card_school_stamp", "School Stamp"),
         setupAssetControl("hm-sig", "report_card_hm_sig", "HM Signature")
     ];
+
+    // Admin-Only Session Rollover & Free Archive Manager
+    const sessionUser = getSession();
+    const userRole = String(sessionUser?.user?.role || "").trim().toUpperCase();
+    const archiveCard = document.querySelector("#session-archive-manager-card");
+    if (archiveCard && userRole === "ADMIN") {
+        archiveCard.style.display = "block";
+        void initSessionArchiveManager();
+    }
 };
+
+async function initSessionArchiveManager() {
+    const healthBadge = document.querySelector("#archive-health-badge");
+    const activeSel = document.querySelector("#admin-active-session-select");
+    const btnSetActive = document.querySelector("#btn-set-active-session");
+    const tbody = document.querySelector("#archive-sessions-tbody");
+    const vaultList = document.querySelector("#archived-vault-list");
+
+    const renderStats = (data) => {
+        if (healthBadge) {
+            const pct = data.cellUsagePercent ?? 0;
+            const cellsFmt = Number(data.totalCells || 0).toLocaleString("en-IN");
+            healthBadge.textContent = `Cells: ${cellsFmt} (${pct}% of 10M free quota) • Logs: ${data.logsCount || 0}`;
+        }
+
+        if (activeSel) {
+            const cur = data.activeSession || "";
+            const nextYr = (() => {
+                const m = String(cur).match(/^(\d{4})/);
+                if (!m) return "";
+                const y = parseInt(m[1], 10) + 1;
+                return `${y}-${String(y + 1).slice(-2)}`;
+            })();
+            const prevYr = data.previousSession || "";
+            const opts = Array.from(new Set([cur, nextYr, prevYr, ...(data.detectedSessions || [])].filter(Boolean)))
+                .sort((a, b) => b.localeCompare(a));
+            activeSel.innerHTML = opts.map(s => `<option value="${s}">${s}${s === cur ? " (Active)" : ""}</option>`).join("");
+            if (cur) activeSel.value = cur;
+        }
+
+        if (tbody) {
+            const rows = data.sessionsBreakdown || [];
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="padding: 16px; text-align: center; color: var(--color-muted);">No session records found.</td></tr>`;
+            } else {
+                tbody.innerHTML = rows.map((r) => {
+                    let badgeHtml = `<span class="badge badge-grey">${r.status}</span>`;
+                    if (r.status === "ACTIVE") badgeHtml = `<span class="badge badge-green">Active (Current)</span>`;
+                    else if (r.status === "PREVIOUS") badgeHtml = `<span class="badge badge-green">Previous (Live)</span>`;
+                    else badgeHtml = `<span class="badge badge-red">Older (Archivable)</span>`;
+
+                    const actionHtml = r.status === "ARCHIVABLE"
+                        ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="min-height: 32px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">📦 Archive Session</button>`
+                        : `<span style="font-size: 0.78rem; color: var(--color-muted);">Kept Live</span>`;
+
+                    return `
+                        <tr style="border-bottom: 1px solid var(--color-border);">
+                            <td style="padding: 10px 12px; font-weight: 700;">${r.session}</td>
+                            <td style="padding: 10px 12px; text-align: right;">${r.schoolDB}</td>
+                            <td style="padding: 10px 12px; text-align: right;">${r.subjectTags}</td>
+                            <td style="padding: 10px 12px; text-align: right;">${r.examMarks}</td>
+                            <td style="padding: 10px 12px; text-align: right;">${r.registrations}</td>
+                            <td style="padding: 10px 12px; text-align: right;">${r.admissions}</td>
+                            <td style="padding: 10px 12px; text-align: center;">${badgeHtml}</td>
+                            <td style="padding: 10px 12px; text-align: right;">${actionHtml}</td>
+                        </tr>`;
+                }).join("");
+
+                tbody.querySelectorAll(".btn-archive-sess").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const targetSess = btn.getAttribute("data-sess");
+                        if (!targetSess) return;
+                        const typed = prompt(`This will copy ALL ${targetSess} records into Drive/UHS_Session_Archives/UHS_Archive_${targetSess}, verify row counts 1:1, and then prune ${targetSess} from live sheets.\n\nType "ARCHIVE ${targetSess}" to confirm:`);
+                        if (typed !== `ARCHIVE ${targetSess}`) {
+                            showToast("Archive cancelled (confirmation text did not match).", "warning");
+                            return;
+                        }
+                        showLoader();
+                        try {
+                            const res = await apiRequest("session.archive", {
+                                method: "POST",
+                                body: JSON.stringify({ academicSession: targetSess })
+                            });
+                            if (!res.success) throw new Error(res.error || "Archive failed.");
+                            clearCachedSessionState();
+                            showToast(res.message || `Session ${targetSess} archived!`, "success");
+                            await loadStats();
+                        } catch (err) {
+                            showToast(err.message || "Archive failed.", "error");
+                        } finally {
+                            hideLoader();
+                        }
+                    });
+                });
+            }
+        }
+
+        if (vaultList) {
+            const archs = data.archives || [];
+            if (!archs.length) {
+                vaultList.innerHTML = `<span style="font-size: 0.85rem; color: var(--color-muted);">No archived sessions yet.</span>`;
+            } else {
+                vaultList.innerHTML = archs.map((a) => `
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
+                        <div>
+                            <strong style="color: var(--color-text);">UHS_Archive_${a.session}</strong>
+                            <div style="font-size: 0.78rem; color: var(--color-muted); margin-top: 2px;">
+                                Archived on ${a.archivedAt ? new Date(a.archivedAt).toLocaleDateString("en-IN") : "-"} by ${a.archivedBy || "-"}
+                            </div>
+                        </div>
+                        <a href="${a.url}" target="_blank" rel="noopener" class="btn btn-primary" style="min-height: 36px; padding: 6px 14px; font-size: 0.82rem; text-decoration: none;">
+                            <span class="material-symbols-rounded" style="font-size: 1.05rem;">open_in_new</span>
+                            Open Archive Sheet
+                        </a>
+                    </div>
+                `).join("");
+            }
+        }
+    };
+
+    const loadStats = async () => {
+        try {
+            const res = await apiRequest("session.stats");
+            if (res && res.success) {
+                renderStats(res);
+            } else {
+                throw new Error(res?.error || "Could not load database stats.");
+            }
+        } catch (err) {
+            if (healthBadge) healthBadge.textContent = "Stats unavailable";
+            console.error("session.stats error:", err);
+        }
+    };
+
+    if (btnSetActive && activeSel) {
+        btnSetActive.addEventListener("click", async () => {
+            const newSess = activeSel.value;
+            if (!newSess) return;
+            if (!confirm(`Set "${newSess}" as the Current Active Academic Session? Promoted Class 9→10 and Class 11→12 subject tags will also be carried forward automatically.`)) return;
+            showLoader();
+            try {
+                const res = await apiRequest("session.setActive", {
+                    method: "POST",
+                    body: JSON.stringify({ academicSession: newSess, carryForwardTags: true })
+                });
+                if (!res.success) throw new Error(res.error || "Failed to update active session.");
+                clearCachedSessionState();
+                const cf = res.promotedTags;
+                const cfMsg = cf && cf.totalCarried > 0
+                    ? ` Auto-carried subjects for ${cf.carriedClass10Count || 0} Class 10 & ${cf.carriedClass12Count || 0} Class 12 students.`
+                    : "";
+                showToast(`Active session updated to ${newSess}.${cfMsg}`, "success");
+                const assetYearSelect = document.querySelector("#asset-academic-year");
+                if (assetYearSelect) await populateSessionSelect(assetYearSelect, { forceRefresh: true });
+                await loadStats();
+            } catch (err) {
+                showToast(err.message || "Failed to switch active session.", "error");
+            } finally {
+                hideLoader();
+            }
+        });
+    }
+
+    await loadStats();
+}
