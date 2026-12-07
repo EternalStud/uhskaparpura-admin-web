@@ -303,6 +303,33 @@
                         <span class="status-pill" id="archive-health-badge">Checking DB health...</span>
                     </div>
 
+                    <!-- Once-a-Year Rollover Hint Box -->
+                    <details class="session-hint-box" style="background: rgba(79, 70, 229, 0.06); border: 1px solid rgba(79, 70, 229, 0.25); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 18px;">
+                        <summary style="cursor: pointer; font-size: 0.88rem; font-weight: 700; color: var(--color-primary); display: flex; align-items: center; gap: 8px; list-style: none; user-select: none;">
+                            <span class="material-symbols-rounded" style="font-size: 1.15rem;">lightbulb</span>
+                            <span>Once-a-Year Rollover Guide — What this means &amp; when to use it (Click to expand)</span>
+                        </summary>
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(79, 70, 229, 0.18); font-size: 0.83rem; line-height: 1.65; color: var(--color-text); display: flex; flex-direction: column; gap: 10px;">
+                            <div>
+                                <strong>What the numbers mean:</strong>
+                                <ul style="margin: 4px 0 0 18px; padding: 0; color: var(--color-text-muted);">
+                                    <li><strong>Cells &amp; Logs:</strong> Google Sheets gives 10 million cells for free. Keeping old sessions archived keeps your live database fast and well below that limit.</li>
+                                    <li><strong>Live Sessions Breakdown:</strong> Shows row counts per sheet (Students, Subjects, Marks, Registrations, Admissions) for the <strong>2 live sessions</strong> (Current + Previous). A session showing <code>0</code> simply has no records for that year.</li>
+                                    <li><strong>Archived Sessions Vault:</strong> Sessions older than the 2 live sessions can be moved to a standalone Google Drive spreadsheet (1-click backup + cleanup).</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <strong>Once-a-Year Steps (Every April / New Session):</strong>
+                                <ol style="margin: 4px 0 0 18px; padding: 0; color: var(--color-text-muted);">
+                                    <li><strong>Promote in eShikshakosh:</strong> Mark promoted students (e.g. <code>9→10</code>, <code>11→12</code>) and dropouts in eShikshakosh.</li>
+                                    <li><strong>Switch Active Session here:</strong> Select the new session (e.g. <code>2027-28</code>) below and click <strong>Set Active &amp; Carry Forward Subjects</strong>. Class 9 &amp; 11 subjects automatically carry forward to Class 10 &amp; 12.</li>
+                                    <li><strong>Run Colab Sync:</strong> Run your Colab notebook to sync <code>SchoolDB</code>. All modules will now default to the new session while keeping the previous session viewable.</li>
+                                    <li><strong>Archive Old Sessions (Optional):</strong> Once a 3rd older session appears in the table, click <strong>Archive to Drive</strong> to safely back it up to Google Drive and clear it from the live sheet.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </details>
+
                     <!-- Active Session Switcher -->
                     <div style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;">
                         <div style="flex: 1; min-width: 210px;">
