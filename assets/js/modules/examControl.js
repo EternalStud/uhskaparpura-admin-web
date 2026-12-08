@@ -14,7 +14,7 @@ let classSubjects = {};   // Cache of { classNum: subjects[] }
 let subjectSearchQuery = "";
 
 export const init = async () => {
-    renderNavbar("navbar-exam-control");
+    renderNavbar(document.querySelector("#navbar-exam-control"));
 
     // View containers
     const examsListView = document.querySelector("#exams-list-view");

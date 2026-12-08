@@ -1039,7 +1039,7 @@ const handlePrintAllReportCards = async () => {
 
     const isSenior = (activeClassVal === 11 || activeClassVal === 12);
     const secSel = document.querySelector("#filter-section");
-    const section = (res.section && String(res.section).trim()) || (secSel && secSel.value ? secSel.value : "A");
+    const section = (secSel && secSel.value ? secSel.value : "A");
 
     // Snapshot keys currently in localStorage for bulk print (avoids repeated DOM/storage churn)
     const cachedAssets = {};
@@ -1599,10 +1599,10 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
             <th colspan="2" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BB}">SSC</th>
         </tr>`;
 
-        // Row 3: sub-columns for SSC practicals (LIT.ACT and Project Wrok)
+        // Row 3: sub-columns for SSC practicals (LIT.ACT and Project Work)
         row3 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
             <th style="padding: 6px; font-weight: 600; text-align: center; font-size: 0.8em; ${BL} width: 4%;">LIT.ACT</th>
-            <th style="padding: 6px; font-weight: 600; text-align: center; font-size: 0.8em; width: 4%;">Project Wrok</th>
+            <th style="padding: 6px; font-weight: 600; text-align: center; font-size: 0.8em; width: 4%;">Project Work</th>
         </tr>`;
 
     } else {

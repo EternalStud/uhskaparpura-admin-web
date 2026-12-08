@@ -207,32 +207,39 @@ export async function apiRequest(path, options = {}) {
         url.searchParams.set("action", actionPath);
         const session = getSession();
 
-        if (session?.user?.email) {
-            url.searchParams.set("email", session.user.email);
-        }
-        if (session?.token) {
-            url.searchParams.set("token", session.token);
-        }
-
         const isMutation = (options.method && options.method.toUpperCase() !== "GET") || !!options.body;
 
-        // Auto-handle body payload and inject auth into body if JSON
+        // Auto-handle body payload and inject auth into plain-object JSON bodies
         let bodyPayload = options.body;
+        let tokenInjectedInBody = false;
         if (bodyPayload) {
             if (typeof bodyPayload === "string") {
                 try {
                     const parsed = JSON.parse(bodyPayload);
-                    if (session?.user?.email && !parsed.email) parsed.email = session.user.email;
-                    if (session?.token && !parsed.token) parsed.token = session.token;
-                    bodyPayload = JSON.stringify(parsed);
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                        if (session?.user?.email && !parsed.email) parsed.email = session.user.email;
+                        if (session?.token && !parsed.token) parsed.token = session.token;
+                        tokenInjectedInBody = !!(session?.token && parsed.token);
+                        bodyPayload = JSON.stringify(parsed);
+                    }
                 } catch (e) {
                     // Keep original string if not JSON
                 }
-            } else if (typeof bodyPayload === "object") {
+            } else if (typeof bodyPayload === "object" && !Array.isArray(bodyPayload)) {
                 if (session?.user?.email && !bodyPayload.email) bodyPayload.email = session.user.email;
                 if (session?.token && !bodyPayload.token) bodyPayload.token = session.token;
+                tokenInjectedInBody = !!(session?.token && bodyPayload.token);
+                bodyPayload = JSON.stringify(bodyPayload);
+            } else if (Array.isArray(bodyPayload)) {
                 bodyPayload = JSON.stringify(bodyPayload);
             }
+        }
+
+        if (session?.user?.email) {
+            url.searchParams.set("email", session.user.email);
+        }
+        if (session?.token && !tokenInjectedInBody) {
+            url.searchParams.set("token", session.token);
         }
 
         // Handle Cache Invalidation on Mutation

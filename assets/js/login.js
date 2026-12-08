@@ -47,29 +47,28 @@ export async function initLoginView() {
 
         if (isLocalHost && devContainer) {
             devContainer.style.display = "block";
-        }
-
-        if (devBtn) {
-            devBtn.addEventListener("click", async () => {
-                showLoader();
-                try {
-                    saveSession({
-                        token: "DEV_LOCAL_BYPASS_TOKEN",
-                        user: {
-                            name: "Administrator (Dev)",
-                            email: "admin@uhskaparpura.local",
-                            role: "ADMIN"
-                        },
-                        expiresAt: Date.now() + 8 * 60 * 60 * 1000
-                    });
-                    showToast("Signed in as Admin (Local Dev Mode).", "success");
-                    await navigateTo("/dashboard");
-                } catch (err) {
-                    console.error("Local sign-in error:", err);
-                } finally {
-                    hideLoader();
-                }
-            });
+            if (devBtn) {
+                devBtn.addEventListener("click", async () => {
+                    showLoader();
+                    try {
+                        saveSession({
+                            token: "DEV_LOCAL_BYPASS_TOKEN",
+                            user: {
+                                name: "Administrator (Dev)",
+                                email: "admin@uhskaparpura.local",
+                                role: "ADMIN"
+                            },
+                            expiresAt: Date.now() + 8 * 60 * 60 * 1000
+                        });
+                        showToast("Signed in as Admin (Local Dev Mode).", "success");
+                        await navigateTo("/dashboard");
+                    } catch (err) {
+                        console.error("Local sign-in error:", err);
+                    } finally {
+                        hideLoader();
+                    }
+                });
+            }
         }
 
         await googleScriptReady();

@@ -5,7 +5,7 @@ import { hideLoader, showLoader } from "../../components/loader.js?t=20261207124
 import { showToast } from "../../components/toast.js";
 
 /** Cache-bust for lazy-loaded feature modules (keep in sync with index.html). */
-const MODULE_T = "202612071240";
+const MODULE_T = "202612082230";
 
 /**
  * Route table — modules are dynamically imported so login/dashboard

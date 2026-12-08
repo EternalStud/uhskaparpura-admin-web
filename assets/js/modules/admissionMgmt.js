@@ -80,7 +80,9 @@ export async function initAdmissionMgmtView() {
     document.getElementById("btnAdmModalPrintReceipt")?.addEventListener("click", () => {
         const appId = document.getElementById("modalAdmAppId")?.value;
         if (appId) {
-            window.open(`${getPublicSiteBaseUrl()}/admission-receipt.html?id=${encodeURIComponent(appId)}`, "_blank");
+            const matched = allAdmissions.find((a) => String(a.applicationId || "").trim() === String(appId).trim());
+            const rtParam = matched?.receiptToken ? `&rt=${encodeURIComponent(matched.receiptToken)}` : "";
+            window.open(`${getPublicSiteBaseUrl()}/admission-receipt.html?id=${encodeURIComponent(appId)}${rtParam}`, "_blank");
         } else {
             showToast("Application ID not found.", "error");
         }
@@ -504,7 +506,9 @@ function renderTable(list) {
         btn.addEventListener("click", () => {
             const appId = btn.dataset.appid;
             if (appId) {
-                window.open(`${getPublicSiteBaseUrl()}/admission-receipt.html?id=${encodeURIComponent(appId)}`, "_blank");
+                const matched = allAdmissions.find((a) => String(a.applicationId || "").trim() === String(appId).trim());
+                const rtParam = matched?.receiptToken ? `&rt=${encodeURIComponent(matched.receiptToken)}` : "";
+                window.open(`${getPublicSiteBaseUrl()}/admission-receipt.html?id=${encodeURIComponent(appId)}${rtParam}`, "_blank");
             }
         });
     });

@@ -479,7 +479,7 @@ const renderWorkspace = () => {
     const isSST910 = (classNum === "9" || classNum === "10") && (selectedSubjectId && String(selectedSubjectId).toUpperCase().endsWith("_SST"));
 
     const practicalLabel = isSST910 ? "LIT.ACT" : "Practical";
-    const internalLabel = isSST910 ? "Project Wrok" : "Internal";
+    const internalLabel = isSST910 ? "Project Work" : "Internal";
 
     // Set columns headers max limits
     document.querySelector("#hdr-theory").textContent = `Theory (${maxMarks.theory})`;

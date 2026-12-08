@@ -145,7 +145,9 @@ export async function initRegistrationMgmtView() {
         btnPrintModal.addEventListener("click", () => {
             const regId = document.getElementById("modalRegId")?.value;
             if (regId) {
-                window.open(`${getPublicSiteBaseUrl()}/registration-receipt.html?id=${encodeURIComponent(regId)}`, '_blank');
+                const matched = allRegistrations.find((r) => String(r.regId || "").trim() === String(regId).trim());
+                const rtParam = matched?.receiptToken ? `&rt=${encodeURIComponent(matched.receiptToken)}` : "";
+                window.open(`${getPublicSiteBaseUrl()}/registration-receipt.html?id=${encodeURIComponent(regId)}${rtParam}`, '_blank');
             } else {
                 showToast("रजिस्ट्रेशन आईडी नहीं मिली।", "error");
             }
@@ -755,7 +757,9 @@ function renderTable(list) {
         btn.addEventListener("click", () => {
             const regId = btn.dataset.regid;
             if (regId) {
-                window.open(`${getPublicSiteBaseUrl()}/registration-receipt.html?id=${encodeURIComponent(regId)}`, '_blank');
+                const matched = allRegistrations.find((r) => String(r.regId || "").trim() === String(regId).trim());
+                const rtParam = matched?.receiptToken ? `&rt=${encodeURIComponent(matched.receiptToken)}` : "";
+                window.open(`${getPublicSiteBaseUrl()}/registration-receipt.html?id=${encodeURIComponent(regId)}${rtParam}`, '_blank');
             }
         });
     });
