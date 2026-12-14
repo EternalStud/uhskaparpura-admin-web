@@ -6,6 +6,7 @@ import { apiRequest } from "../../../services/api.js";
 import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
 import { getSession } from "../../../services/session.js";
 import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612071240";
+import { initWebsiteCms } from "./websiteCms.js?t=202612141530";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -519,9 +520,13 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
         setupAssetControl("hm-sig", "report_card_hm_sig", "HM Signature")
     ];
 
-    // Admin-Only Session Rollover & Free Archive Manager
     const sessionUser = getSession();
     const userRole = String(sessionUser?.user?.role || "").trim().toUpperCase();
+
+    // Built-in Website Content Manager (Notices, Principal, Stats, Gallery)
+    void initWebsiteCms({ userRole });
+
+    // Admin-Only Session Rollover & Free Archive Manager
     const archiveCard = document.querySelector("#session-archive-manager-card");
     if (archiveCard && userRole === "ADMIN") {
         archiveCard.style.display = "block";

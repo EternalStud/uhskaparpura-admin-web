@@ -18,7 +18,11 @@ const CACHE_RULES = [
     { prefix: "exam.config.load", ttl: 5 * 60 * 1000 },
     { prefix: "exam.marks.load", ttl: 45 * 1000 },
     { prefix: "student.master.load", ttl: 2 * 60 * 1000 },
-    { prefix: "registration.coverage", ttl: 60 * 1000 }
+    { prefix: "registration.coverage", ttl: 60 * 1000 },
+    { prefix: "portal.notices.list", ttl: 60 * 1000 },
+    { prefix: "portal.principal.get", ttl: 2 * 60 * 1000 },
+    { prefix: "portal.stats.get", ttl: 2 * 60 * 1000 },
+    { prefix: "portal.gallery.list", ttl: 60 * 1000 }
 ];
 
 /** Persist these across SPA navigations within the tab (survives module reloads). */
@@ -45,7 +49,19 @@ const INVALIDATION_RULES = {
     "session.setActive": ["sessions.list", "settings.load", "session.stats"],
     "session.archive": ["sessions.list", "session.stats", "student.master.load", "subject.tag.loadStudents", "exam.marks.load", "registration.coverage"],
     "registration.verify": ["registration.coverage"],
-    "registration.delete": ["registration.coverage"]
+    "registration.delete": ["registration.coverage"],
+    "portal.notice.save": ["portal.notices.list"],
+    "portal.notice.delete": ["portal.notices.list"],
+    "portal.principal.save": ["portal.principal.get"],
+    "portal.stats.syncFromDB": ["portal.stats.get"],
+    "portal.stats.saveStudents": ["portal.stats.get"],
+    "portal.staff.save": ["portal.stats.get"],
+    "portal.staff.delete": ["portal.stats.get"],
+    "portal.achievement.save": ["portal.stats.get"],
+    "portal.achievement.delete": ["portal.stats.get"],
+    "portal.gallery.createAlbum": ["portal.gallery.list"],
+    "portal.gallery.upload": ["portal.gallery.list"],
+    "portal.gallery.delete": ["portal.gallery.list"]
 };
 
 function shouldPersistAction(actionPath) {

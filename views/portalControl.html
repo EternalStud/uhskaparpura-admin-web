@@ -213,78 +213,387 @@
                     </div>
                 </section>
 
-                <!-- Helpful Links Card -->
-                <section class="workspace-card" style="padding: 24px;">
-                    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--color-text); display: flex; align-items: center; gap: 8px;">
-                        <span class="material-symbols-rounded" style="color: var(--color-primary);">link</span>
-                        विद्यालय वेबसाइट प्रबंधन हेतु महत्वपूर्ण लिंक (Important Links)
-                    </h3>
-                    
-                    <div style="display: flex; flex-direction: column; gap: 14px;">
-                        <!-- Link 1 -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
-                            <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-text);">1️⃣ प्रधानाध्यापक संदेश, HM फोटो एवं स्टाफ ग्रुप फोटो अपडेट</span>
-                            <a href="https://forms.gle/36LwsLtGWNmENE27A" target="_blank" rel="noopener" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.88rem; text-decoration: none;">
-                                <span class="material-symbols-rounded" style="font-size: 1.1rem;">open_in_new</span>
-                                फॉर्म खोलें
-                            </a>
+                <!-- Built-in Website Content Manager (replaces Google Forms & 4 external GAS scripts) -->
+                <section class="workspace-card cms-card" id="website-cms-card">
+                    <div class="cms-header">
+                        <div>
+                            <h3 class="cms-title">
+                                <span class="material-symbols-rounded" style="color: var(--color-primary);">language</span>
+                                वेबसाइट सामग्री प्रबंधन (Website Content Manager)
+                            </h3>
+                            <p class="cms-subtitle">
+                                Manage Notices, Principal Message, School Stats, Faculty &amp; Photo Gallery directly here — changes sync straight to your public school website.
+                            </p>
                         </div>
-                        
-                        <!-- Link 2 -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
-                            <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-text);">2️⃣ विद्यालय आँकड़े एवं उपलब्धियाँ (View Only Sheet)</span>
-                            <a href="https://docs.google.com/spreadsheets/d/1spBWojwka7TYxJcfMFijrRzREyjkRbez0DYpjLY10Dk/edit?usp=sharing" target="_blank" rel="noopener" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.88rem; text-decoration: none;">
-                                <span class="material-symbols-rounded" style="font-size: 1.1rem;">table_view</span>
-                                शीट देखें
+                        <div class="cms-header-actions">
+                            <a href="https://uhskaparpurakanti.in" target="_blank" rel="noopener" class="btn btn-ghost cms-btn-sm">
+                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">open_in_new</span>
+                                View Site
                             </a>
-                        </div>
-                        
-                        <!-- Link 3 -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
-                            <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-text);">3️⃣ विद्यालय फोटो गैलरी (Google Drive Folder)</span>
-                            <a href="https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing" target="_blank" rel="noopener" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.88rem; text-decoration: none;">
-                                <span class="material-symbols-rounded" style="font-size: 1.1rem;">folder_open</span>
-                                फोल्डर खोलें
-                            </a>
-                        </div>
-                        
-                        <!-- Link 4 -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
-                            <span style="font-size: 0.95rem; font-weight: 600; color: var(--color-text);">4️⃣ NOTICE BOARD अपडेट फॉर्म</span>
-                            <a href="https://forms.gle/D4jpY45ykxxuPjow8" target="_blank" rel="noopener" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.88rem; text-decoration: none;">
-                                <span class="material-symbols-rounded" style="font-size: 1.1rem;">edit_document</span>
-                                फॉर्म खोलें
-                            </a>
+                            <button type="button" id="btn-cms-refresh" class="btn btn-ghost cms-btn-sm" title="Refresh website CMS data">
+                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">refresh</span>
+                                Refresh
+                            </button>
                         </div>
                     </div>
-                </section>
 
-                <!-- Instructions Card -->
-                <section class="workspace-card" style="padding: 24px; margin-bottom: 24px;">
-                    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--color-text); display: flex; align-items: center; gap: 8px;">
-                        <span class="material-symbols-rounded" style="color: var(--color-primary);">help_clinic</span>
-                        📌 वेबसाइट पर अपडेट होने का तरीका (How to Update Website)
-                    </h3>
-                    
-                    <div style="font-size: 0.95rem; line-height: 1.8; color: var(--color-text);">
-                        <ul style="list-style-type: none; padding-left: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
-                            <li style="display: flex; align-items: flex-start; gap: 8px;">
-                                <span style="color: var(--color-primary);">•</span>
-                                <span><strong>HM संदेश / HM फोटो / स्टाफ फोटो:</strong> Google Form भरें → वेबसाइट Refresh करें।</span>
-                            </li>
-                            <li style="display: flex; align-items: flex-start; gap: 8px;">
-                                <span style="color: var(--color-primary);">•</span>
-                                <span><strong>Notice Board:</strong> Form भरें → वेबसाइट Refresh करें।</span>
-                            </li>
-                            <li style="display: flex; align-items: flex-start; gap: 8px;">
-                                <span style="color: var(--color-primary);">•</span>
-                                <span><strong>Gallery:</strong> संबंधित Folder में फोटो Upload करें → 2–3 मिनट बाद वेबसाइट Refresh करें।</span>
-                            </li>
-                            <li style="display: flex; align-items: flex-start; gap: 8px;">
-                                <span style="color: var(--color-primary);">•</span>
-                                <span><strong>School Statistics and Achievement:</strong> वेबसाइट Refresh करें।</span>
-                            </li>
-                        </ul>
+                    <div id="cms-readonly-banner" class="cms-readonly-banner" style="display: none;">
+                        <span class="material-symbols-rounded" style="font-size: 1.15rem;">lock</span>
+                        <span>Read-only access: Only Admin or Headmaster can publish or edit public website content.</span>
+                    </div>
+
+                    <!-- Primary 4-Tab Navigation -->
+                    <div class="cms-tab-bar" role="tablist" aria-label="Website CMS sections">
+                        <button type="button" class="cms-tab-btn active" data-cms-tab="notices" role="tab" aria-selected="true">
+                            <span>📢 Notices</span>
+                            <span class="cms-count-pill" id="cms-badge-notices">0</span>
+                        </button>
+                        <button type="button" class="cms-tab-btn" data-cms-tab="principal" role="tab" aria-selected="false">
+                            <span>👨‍🏫 Principal &amp; Staff</span>
+                        </button>
+                        <button type="button" class="cms-tab-btn" data-cms-tab="stats" role="tab" aria-selected="false">
+                            <span>📊 Stats &amp; Faculty</span>
+                        </button>
+                        <button type="button" class="cms-tab-btn" data-cms-tab="gallery" role="tab" aria-selected="false">
+                            <span>🖼️ Gallery</span>
+                            <span class="cms-count-pill" id="cms-badge-gallery">0</span>
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: NOTICE BOARD -->
+                    <div class="cms-panel active" id="cms-panel-notices">
+                        <div class="cms-toolbar">
+                            <div class="cms-filter-group" role="group" aria-label="Filter notices">
+                                <button type="button" class="cms-filter-chip active" data-notice-filter="all">All</button>
+                                <button type="button" class="cms-filter-chip" data-notice-filter="active">Active</button>
+                                <button type="button" class="cms-filter-chip" data-notice-filter="expired">Hidden / Expired</button>
+                            </div>
+                            <button type="button" id="btn-new-notice" class="btn btn-primary cms-btn-sm cms-write-control">
+                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">add</span>
+                                New Notice
+                            </button>
+                        </div>
+
+                        <!-- Inline Notice Form Card -->
+                        <div class="cms-editor-card" id="cms-notice-editor" style="display: none;">
+                            <div class="cms-editor-title">
+                                <span id="cms-notice-form-heading">Publish Notice</span>
+                                <button type="button" id="btn-close-notice-editor" class="btn btn-ghost cms-btn-icon" aria-label="Close notice editor">
+                                    <span class="material-symbols-rounded" style="font-size: 1.1rem;">close</span>
+                                </button>
+                            </div>
+                            <input type="hidden" id="cms-notice-id">
+                            <div class="cms-form-grid">
+                                <div class="cms-field cms-field-full">
+                                    <label for="cms-notice-title">Notice Title *</label>
+                                    <input type="text" id="cms-notice-title" class="form-control" placeholder="e.g. वार्षिक परीक्षा कार्यक्रम एवं आवश्यक सूचना">
+                                </div>
+                                <div class="cms-field">
+                                    <label for="cms-notice-category">Category</label>
+                                    <select id="cms-notice-category" class="form-control">
+                                        <option value="🔴 Urgent">🔴 Urgent</option>
+                                        <option value="🟡 Examination">🟡 Examination</option>
+                                        <option value="🟢 Admission">🟢 Admission</option>
+                                        <option value="🔵 General">🔵 General</option>
+                                        <option value="🟣 Scholarship">🟣 Scholarship</option>
+                                        <option value="🟠 Event / Holiday">🟠 Event / Holiday</option>
+                                    </select>
+                                </div>
+                                <div class="cms-field">
+                                    <label for="cms-notice-priority">Priority</label>
+                                    <select id="cms-notice-priority" class="form-control">
+                                        <option value="Normal">Normal</option>
+                                        <option value="High">High (Pin on top)</option>
+                                    </select>
+                                </div>
+                                <div class="cms-field cms-field-full">
+                                    <label for="cms-notice-details">Details / Description</label>
+                                    <textarea id="cms-notice-details" class="form-control" placeholder="Write complete notice instructions in Hindi or English..."></textarea>
+                                </div>
+                                <div class="cms-field cms-field-full">
+                                    <label for="cms-notice-docs">Required Documents (Optional)</label>
+                                    <textarea id="cms-notice-docs" class="form-control" style="min-height: 60px;" placeholder="e.g. Aadhaar card, Bank passbook copy..."></textarea>
+                                </div>
+                                <div class="cms-field">
+                                    <label for="cms-notice-lastdate">Last Date (Displayed to students)</label>
+                                    <input type="date" id="cms-notice-lastdate" class="form-control">
+                                </div>
+                                <div class="cms-field">
+                                    <label for="cms-notice-expiry">Auto-Hide After (Expiry Date)</label>
+                                    <input type="date" id="cms-notice-expiry" class="form-control">
+                                </div>
+                                <div class="cms-field">
+                                    <label for="cms-notice-pdf-url">Official PDF / Drive Link (Optional)</label>
+                                    <input type="url" id="cms-notice-pdf-url" class="form-control" placeholder="https://drive.google.com/...">
+                                </div>
+                                <div class="cms-field">
+                                    <label for="cms-notice-file">Or Upload PDF / Image (Max 4 MB)</label>
+                                    <input type="file" id="cms-notice-file" accept=".pdf,image/jpeg,image/png,image/webp" class="form-control" style="padding: 6px 10px;">
+                                    <span id="cms-notice-file-status" style="font-size: 0.74rem; color: var(--color-primary);"></span>
+                                </div>
+                                <div class="cms-field cms-field-full" style="flex-direction: row; align-items: center; justify-content: space-between; padding-top: 4px;">
+                                    <label for="cms-notice-active" style="margin: 0; font-size: 0.84rem; color: var(--color-text);">Visible on Public Website</label>
+                                    <label class="switch">
+                                        <input type="checkbox" id="cms-notice-active" checked>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="cms-editor-actions">
+                                <button type="button" id="btn-cancel-notice" class="btn btn-ghost cms-btn-sm">Cancel</button>
+                                <button type="button" id="btn-save-notice" class="btn btn-primary cms-btn-sm cms-write-control">
+                                    <span class="material-symbols-rounded" style="font-size: 1.05rem;">save</span>
+                                    Save &amp; Publish Notice
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="cms-cards-grid" id="cms-notices-list">
+                            <div class="cms-empty-state">Loading notices...</div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: PRINCIPAL & STAFF GROUP PHOTO -->
+                    <div class="cms-panel" id="cms-panel-principal">
+                        <div class="cms-principal-layout">
+                            <div class="cms-editor-card" style="margin-bottom: 0;">
+                                <div class="cms-editor-title">
+                                    <span>Principal Message &amp; Details</span>
+                                </div>
+                                <div class="cms-form-grid">
+                                    <div class="cms-field">
+                                        <label for="cms-hm-title">Section Heading</label>
+                                        <input type="text" id="cms-hm-title" class="form-control" placeholder="प्रधानाध्यापक का संदेश">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-hm-name">Principal / HM Name *</label>
+                                        <input type="text" id="cms-hm-name" class="form-control" placeholder="e.g. अर्जुन कुमार">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-hm-designation">Designation</label>
+                                        <input type="text" id="cms-hm-designation" class="form-control" placeholder="प्रधानाध्यापक">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-hm-mobile">Public Contact (Optional)</label>
+                                        <input type="tel" id="cms-hm-mobile" class="form-control" placeholder="Leave blank to keep hidden">
+                                    </div>
+                                    <div class="cms-field cms-field-full">
+                                        <label for="cms-hm-subtitle">Subtitle / Qualification (Optional)</label>
+                                        <input type="text" id="cms-hm-subtitle" class="form-control" placeholder="e.g. M.Sc., B.Ed.">
+                                    </div>
+                                    <div class="cms-field cms-field-full">
+                                        <label for="cms-hm-message">Welcome Message</label>
+                                        <textarea id="cms-hm-message" class="form-control" style="min-height: 150px;" placeholder="Write principal's message to students and parents..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="cms-photo-stack">
+                                <div class="cms-photo-card">
+                                    <strong style="font-size: 0.9rem; color: var(--color-text);">Principal Portrait Photo</strong>
+                                    <div class="cms-photo-preview" id="cms-hm-photo-preview">
+                                        <span style="font-size: 0.8rem; color: var(--color-text-muted);">No photo</span>
+                                    </div>
+                                    <input type="file" id="cms-hm-photo-input" accept="image/*" style="display: none;">
+                                    <button type="button" id="btn-cms-hm-photo" class="btn btn-ghost cms-btn-sm cms-write-control" style="width: 100%;">
+                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">photo_camera</span>
+                                        Change HM Photo
+                                    </button>
+                                </div>
+
+                                <div class="cms-photo-card">
+                                    <strong style="font-size: 0.9rem; color: var(--color-text);">Teachers &amp; Staff Group Photo</strong>
+                                    <div class="cms-photo-preview" id="cms-staff-photo-preview">
+                                        <span style="font-size: 0.8rem; color: var(--color-text-muted);">No photo</span>
+                                    </div>
+                                    <input type="file" id="cms-staff-photo-input" accept="image/*" style="display: none;">
+                                    <button type="button" id="btn-cms-staff-photo" class="btn btn-ghost cms-btn-sm cms-write-control" style="width: 100%;">
+                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">groups</span>
+                                        Change Staff Group Photo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cms-editor-actions" style="border-top: none; padding-top: 16px;">
+                            <button type="button" id="btn-save-principal" class="btn btn-primary cms-write-control" style="min-height: 44px;">
+                                <span class="material-symbols-rounded" style="font-size: 1.15rem;">save</span>
+                                Save Principal &amp; Staff Details
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: STATS, FACULTY & ACHIEVEMENTS -->
+                    <div class="cms-panel" id="cms-panel-stats">
+                        <div class="cms-kpi-row">
+                            <div class="cms-kpi-card">
+                                <div class="cms-kpi-label">👨‍🎓 Students</div>
+                                <div class="cms-kpi-value" id="cms-kpi-students">0</div>
+                            </div>
+                            <div class="cms-kpi-card">
+                                <div class="cms-kpi-label">👨‍🏫 Teachers</div>
+                                <div class="cms-kpi-value" id="cms-kpi-teachers">0</div>
+                            </div>
+                            <div class="cms-kpi-card">
+                                <div class="cms-kpi-label">🏢 Staff / Clerks</div>
+                                <div class="cms-kpi-value" id="cms-kpi-clerks">0</div>
+                            </div>
+                        </div>
+
+                        <div class="cms-subtab-bar" role="tablist">
+                            <button type="button" class="cms-subtab-btn active" data-cms-subtab="students">Class Strength</button>
+                            <button type="button" class="cms-subtab-btn" data-cms-subtab="teachers">Teachers</button>
+                            <button type="button" class="cms-subtab-btn" data-cms-subtab="clerks">Office Staff</button>
+                            <button type="button" class="cms-subtab-btn" data-cms-subtab="achievements">Achievements</button>
+                        </div>
+
+                        <!-- Subpanel A: Class-Wise Student Strength -->
+                        <div class="cms-subpanel active" id="cms-subpanel-students">
+                            <div class="cms-toolbar">
+                                <button type="button" id="btn-sync-stats-db" class="btn btn-ghost cms-btn-sm cms-write-control">
+                                    <span class="material-symbols-rounded" style="font-size: 1.05rem;">sync</span>
+                                    Auto-Sync from SchoolDB
+                                </button>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    <button type="button" id="btn-add-stu-stat-row" class="btn btn-ghost cms-btn-sm cms-write-control">+ Add Class Row</button>
+                                    <button type="button" id="btn-save-stu-stats" class="btn btn-primary cms-btn-sm cms-write-control">Save Student Counts</button>
+                                </div>
+                            </div>
+                            <div class="cms-stu-cards" id="cms-stu-stats-list">
+                                <div class="cms-empty-state">Loading class strength...</div>
+                            </div>
+                        </div>
+
+                        <!-- Subpanel B: Teachers Directory -->
+                        <div class="cms-subpanel" id="cms-subpanel-teachers">
+                            <div class="cms-toolbar">
+                                <span style="font-size: 0.84rem; color: var(--color-text-muted); font-weight: 600;">Teachers shown in website Strength modal</span>
+                                <button type="button" id="btn-new-teacher" class="btn btn-primary cms-btn-sm cms-write-control">+ Add Teacher</button>
+                            </div>
+                            <div class="cms-editor-card" id="cms-teacher-editor" style="display: none;">
+                                <input type="hidden" id="cms-teacher-id">
+                                <div class="cms-form-grid">
+                                    <div class="cms-field">
+                                        <label for="cms-teacher-name">Teacher Name *</label>
+                                        <input type="text" id="cms-teacher-name" class="form-control" placeholder="e.g. MD ZAFAR ALI">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-teacher-category">Category / Cadre</label>
+                                        <input type="text" id="cms-teacher-category" class="form-control" placeholder="e.g. GT (11-12), GT (9-10), HM">
+                                    </div>
+                                    <div class="cms-field cms-field-full">
+                                        <label for="cms-teacher-subject">Subject / Role</label>
+                                        <input type="text" id="cms-teacher-subject" class="form-control" placeholder="e.g. Computer Science (कंप्यूटर विज्ञान)">
+                                    </div>
+                                </div>
+                                <div class="cms-editor-actions">
+                                    <button type="button" id="btn-cancel-teacher" class="btn btn-ghost cms-btn-sm">Cancel</button>
+                                    <button type="button" id="btn-save-teacher" class="btn btn-primary cms-btn-sm cms-write-control">Save Teacher</button>
+                                </div>
+                            </div>
+                            <div class="cms-cards-grid" id="cms-teachers-list"></div>
+                        </div>
+
+                        <!-- Subpanel C: Office Staff / Clerks -->
+                        <div class="cms-subpanel" id="cms-subpanel-clerks">
+                            <div class="cms-toolbar">
+                                <span style="font-size: 0.84rem; color: var(--color-text-muted); font-weight: 600;">Non-teaching / office staff directory</span>
+                                <button type="button" id="btn-new-clerk" class="btn btn-primary cms-btn-sm cms-write-control">+ Add Staff / Clerk</button>
+                            </div>
+                            <div class="cms-editor-card" id="cms-clerk-editor" style="display: none;">
+                                <input type="hidden" id="cms-clerk-id">
+                                <div class="cms-form-grid">
+                                    <div class="cms-field">
+                                        <label for="cms-clerk-name">Staff Name *</label>
+                                        <input type="text" id="cms-clerk-name" class="form-control" placeholder="Full name">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-clerk-designation">Designation</label>
+                                        <input type="text" id="cms-clerk-designation" class="form-control" placeholder="e.g. Clerk / Peon / Librarian">
+                                    </div>
+                                </div>
+                                <div class="cms-editor-actions">
+                                    <button type="button" id="btn-cancel-clerk" class="btn btn-ghost cms-btn-sm">Cancel</button>
+                                    <button type="button" id="btn-save-clerk" class="btn btn-primary cms-btn-sm cms-write-control">Save Staff</button>
+                                </div>
+                            </div>
+                            <div class="cms-cards-grid" id="cms-clerks-list"></div>
+                        </div>
+
+                        <!-- Subpanel D: Achievements -->
+                        <div class="cms-subpanel" id="cms-subpanel-achievements">
+                            <div class="cms-toolbar">
+                                <span style="font-size: 0.84rem; color: var(--color-text-muted); font-weight: 600;">School honors &amp; achievements cards</span>
+                                <button type="button" id="btn-new-achievement" class="btn btn-primary cms-btn-sm cms-write-control">+ Add Achievement</button>
+                            </div>
+                            <div class="cms-editor-card" id="cms-ach-editor" style="display: none;">
+                                <input type="hidden" id="cms-ach-id">
+                                <div class="cms-form-grid">
+                                    <div class="cms-field">
+                                        <label for="cms-ach-title">Achievement Title *</label>
+                                        <input type="text" id="cms-ach-title" class="form-control" placeholder="e.g. 100% Matric Board Result">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-ach-icon">Emoji Icon</label>
+                                        <input type="text" id="cms-ach-icon" class="form-control" value="🏆" maxlength="8">
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-ach-color">Accent Color</label>
+                                        <select id="cms-ach-color" class="form-control">
+                                            <option value="gold">Gold</option>
+                                            <option value="blue">Blue</option>
+                                            <option value="green">Green</option>
+                                            <option value="purple">Purple</option>
+                                        </select>
+                                    </div>
+                                    <div class="cms-field">
+                                        <label for="cms-ach-priority">Display Order (1 = First)</label>
+                                        <input type="number" id="cms-ach-priority" class="form-control" value="1" min="1">
+                                    </div>
+                                    <div class="cms-field cms-field-full">
+                                        <label for="cms-ach-desc">Description</label>
+                                        <textarea id="cms-ach-desc" class="form-control" style="min-height: 70px;" placeholder="Short highlight description..."></textarea>
+                                    </div>
+                                    <div class="cms-field cms-field-full" style="flex-direction: row; align-items: center; justify-content: space-between;">
+                                        <label for="cms-ach-active" style="margin: 0; font-size: 0.84rem; color: var(--color-text);">Show on Website</label>
+                                        <label class="switch">
+                                            <input type="checkbox" id="cms-ach-active" checked>
+                                            <span class="slider round"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="cms-editor-actions">
+                                    <button type="button" id="btn-cancel-ach" class="btn btn-ghost cms-btn-sm">Cancel</button>
+                                    <button type="button" id="btn-save-ach" class="btn btn-primary cms-btn-sm cms-write-control">Save Achievement</button>
+                                </div>
+                            </div>
+                            <div class="cms-cards-grid" id="cms-achievements-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: PHOTO GALLERY -->
+                    <div class="cms-panel" id="cms-panel-gallery">
+                        <div class="cms-gallery-controls">
+                            <div class="cms-field" style="flex: 1; min-width: 220px;">
+                                <label for="cms-gallery-album-select">Select Photo Album</label>
+                                <select id="cms-gallery-album-select" class="form-control"></select>
+                            </div>
+                            <button type="button" id="btn-new-album" class="btn btn-ghost cms-btn-sm cms-write-control">
+                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">create_new_folder</span>
+                                New Album
+                            </button>
+                            <input type="file" id="cms-gallery-file-input" accept="image/*" multiple style="display: none;">
+                            <button type="button" id="btn-upload-gallery" class="btn btn-primary cms-btn-sm cms-write-control">
+                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">add_a_photo</span>
+                                Upload Photo(s)
+                            </button>
+                        </div>
+
+                        <div id="cms-gallery-upload-status" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25); font-size: 0.84rem; font-weight: 600; color: var(--color-primary);"></div>
+
+                        <div class="cms-gallery-grid" id="cms-gallery-grid">
+                            <div class="cms-empty-state">Click the Gallery tab to load albums...</div>
+                        </div>
                     </div>
                 </section>
 
