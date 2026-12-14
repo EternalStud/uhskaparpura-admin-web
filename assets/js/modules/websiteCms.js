@@ -2,7 +2,7 @@
 
 import { apiRequest } from "../../../services/api.js";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612141530";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612141610";
 
 const escHtml = (val) => String(val == null ? "" : val)
     .replace(/&/g, "&amp;")
@@ -84,6 +84,7 @@ export async function initWebsiteCms({ userRole } = {}) {
         pendingStaffPhotoB64: "",
         statsData: null,
         statsLoaded: false,
+        isEditingManualStudents: false,
         galleryCategories: [],
         galleryLoaded: false,
         selectedAlbum: ""
@@ -438,12 +439,60 @@ export async function initWebsiteCms({ userRole } = {}) {
         q("#cms-kpi-teachers").textContent = String(d.stats?.teachers ?? 0);
         q("#cms-kpi-clerks").textContent = String(d.stats?.clerks ?? 0);
 
-        // 1. Class Strength Cards
+        // 1. Class Strength Cards (AUTO live from SchoolDB or MANUAL override)
+        const sourceBadge = q("#cms-stu-source-badge");
+        const btnSyncLive = q("#btn-sync-stats-db");
+        const btnToggleManual = q("#btn-toggle-manual-stats");
+        const btnAddRow = q("#btn-add-stu-stat-row");
+        const btnSaveManual = q("#btn-save-stu-stats");
+        const isManualMode = d.studentStatsSource === "MANUAL";
+        const showEditor = canWrite && state.isEditingManualStudents;
+
+        if (sourceBadge) {
+            if (isManualMode) {
+                sourceBadge.className = "cms-pill amber";
+                sourceBadge.textContent = `✏️ Manual Custom Mode (Session ${d.activeSession || ""})`;
+            } else {
+                sourceBadge.className = "cms-pill green";
+                sourceBadge.textContent = `⚡ Live from SchoolDB (${d.activeSession || ""}) — updates automatically on sync`;
+            }
+        }
+        if (canWrite) {
+            if (btnSyncLive) {
+                btnSyncLive.innerHTML = isManualMode
+                    ? `<span class="material-symbols-rounded" style="font-size: 1.05rem;">bolt</span> Use Live SchoolDB (Auto)`
+                    : `<span class="material-symbols-rounded" style="font-size: 1.05rem;">sync</span> Refresh Live`;
+            }
+            if (btnToggleManual) {
+                btnToggleManual.style.display = showEditor ? "none" : "inline-flex";
+            }
+            if (btnAddRow) btnAddRow.style.display = showEditor ? "inline-flex" : "none";
+            if (btnSaveManual) btnSaveManual.style.display = showEditor ? "inline-flex" : "none";
+        }
+
         const stuContainer = q("#cms-stu-stats-list");
         const stuRows = d.studentDetails || [];
         if (stuContainer) {
             if (!stuRows.length) {
-                stuContainer.innerHTML = `<div class="cms-empty-state">No class strength rows yet. Click <strong>Auto-Sync from SchoolDB</strong> or <strong>+ Add Class Row</strong>.</div>`;
+                stuContainer.innerHTML = `<div class="cms-empty-state">No students found in SchoolDB for active session ${escHtml(d.activeSession || "")}.</div>`;
+            } else if (!showEditor) {
+                stuContainer.innerHTML = stuRows.map((r) => {
+                    const boys = Number(r.boys || 0);
+                    const girls = Number(r.girls || 0);
+                    const total = Number(r.total || (boys + girls));
+                    return `
+                        <div class="cms-item-card" style="padding: 13px 15px; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <strong style="font-size: 0.95rem; color: var(--color-text);">Class ${escHtml(r.class)} &bull; Sec ${escHtml(r.section || "A")}</strong>
+                                <span class="cms-pill green">${total} Total</span>
+                            </div>
+                            <div class="cms-meta-row" style="font-size: 0.82rem;">
+                                <span>👦 Boys: <strong>${boys}</strong></span>
+                                <span>👧 Girls: <strong>${girls}</strong></span>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
             } else {
                 stuContainer.innerHTML = stuRows.map((r, idx) => {
                     const boys = Number(r.boys || 0);
@@ -454,19 +503,19 @@ export async function initWebsiteCms({ userRole } = {}) {
                             <div class="cms-stu-fields">
                                 <div class="cms-field">
                                     <label>Class</label>
-                                    <input type="text" class="form-control stu-class-in" value="${escHtml(r.class)}" ${!canWrite ? "disabled" : ""}>
+                                    <input type="text" class="form-control stu-class-in" value="${escHtml(r.class)}">
                                 </div>
                                 <div class="cms-field">
                                     <label>Section</label>
-                                    <input type="text" class="form-control stu-sec-in" value="${escHtml(r.section || "A")}" ${!canWrite ? "disabled" : ""}>
+                                    <input type="text" class="form-control stu-sec-in" value="${escHtml(r.section || "A")}">
                                 </div>
                                 <div class="cms-field">
                                     <label>Boys</label>
-                                    <input type="number" min="0" class="form-control stu-boys-in" value="${boys}" ${!canWrite ? "disabled" : ""}>
+                                    <input type="number" min="0" class="form-control stu-boys-in" value="${boys}">
                                 </div>
                                 <div class="cms-field">
                                     <label>Girls</label>
-                                    <input type="number" min="0" class="form-control stu-girls-in" value="${girls}" ${!canWrite ? "disabled" : ""}>
+                                    <input type="number" min="0" class="form-control stu-girls-in" value="${girls}">
                                 </div>
                             </div>
                             <div class="cms-stu-footer">
@@ -686,6 +735,7 @@ export async function initWebsiteCms({ userRole } = {}) {
             if (!res.success) throw new Error(res.error || "Could not load stats.");
             state.statsData = res;
             state.statsLoaded = true;
+            state.isEditingManualStudents = res.studentStatsSource === "MANUAL";
             renderStatsPanel();
         } catch (err) {
             showToast(err.message || "Failed to load stats.", "error");
@@ -713,8 +763,14 @@ export async function initWebsiteCms({ userRole } = {}) {
         }).filter(r => r.class);
     };
 
+    q("#btn-toggle-manual-stats")?.addEventListener("click", () => {
+        state.isEditingManualStudents = true;
+        renderStatsPanel();
+    });
+
     q("#btn-add-stu-stat-row")?.addEventListener("click", () => {
         if (!state.statsData) state.statsData = { stats: {}, studentDetails: [] };
+        state.isEditingManualStudents = true;
         state.statsData.studentDetails = [...collectStudentRowsFromDom(), { class: "", section: "A", boys: 0, girls: 0, total: 0 }];
         renderStatsPanel();
     });
@@ -729,8 +785,9 @@ export async function initWebsiteCms({ userRole } = {}) {
             });
             if (!res.success) throw new Error(res.error || "Save failed.");
             state.statsData = res;
+            state.isEditingManualStudents = true;
             renderStatsPanel();
-            showToast("Class strength counts updated on website!", "success");
+            showToast("Manual student counts saved!", "success");
         } catch (err) {
             showToast(err.message || "Failed to save counts.", "error");
         } finally {
@@ -739,7 +796,8 @@ export async function initWebsiteCms({ userRole } = {}) {
     });
 
     q("#btn-sync-stats-db")?.addEventListener("click", async () => {
-        if (!confirm("Auto-calculate class-wise boys & girls counts from your active session SchoolDB and publish to the website?")) return;
+        const currentlyManual = state.statsData?.studentStatsSource === "MANUAL";
+        if (currentlyManual && !confirm("Switch back to Live SchoolDB Auto-Sync for student counts?")) return;
         showLoader();
         try {
             const res = await apiRequest("portal.stats.syncFromDB", {
@@ -748,8 +806,9 @@ export async function initWebsiteCms({ userRole } = {}) {
             });
             if (!res.success) throw new Error(res.error || "Sync failed.");
             state.statsData = res.data || res;
+            state.isEditingManualStudents = false;
             renderStatsPanel();
-            showToast(`Synced ${res.studentCount || 0} students (${res.session || ""}) to website stats!`, "success");
+            showToast(`Live SchoolDB count active: ${res.studentCount || 0} students (${res.session || ""})!`, "success");
         } catch (err) {
             showToast(err.message || "Auto-sync failed.", "error");
         } finally {

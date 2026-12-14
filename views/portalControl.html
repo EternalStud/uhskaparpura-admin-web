@@ -449,14 +449,16 @@
 
                         <!-- Subpanel A: Class-Wise Student Strength -->
                         <div class="cms-subpanel active" id="cms-subpanel-students">
-                            <div class="cms-toolbar">
-                                <button type="button" id="btn-sync-stats-db" class="btn btn-ghost cms-btn-sm cms-write-control">
-                                    <span class="material-symbols-rounded" style="font-size: 1.05rem;">sync</span>
-                                    Auto-Sync from SchoolDB
-                                </button>
+                            <div class="cms-toolbar" style="margin-bottom: 10px;">
+                                <span id="cms-stu-source-badge" class="cms-pill green">⚡ Live from SchoolDB</span>
                                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                    <button type="button" id="btn-add-stu-stat-row" class="btn btn-ghost cms-btn-sm cms-write-control">+ Add Class Row</button>
-                                    <button type="button" id="btn-save-stu-stats" class="btn btn-primary cms-btn-sm cms-write-control">Save Student Counts</button>
+                                    <button type="button" id="btn-sync-stats-db" class="btn btn-ghost cms-btn-sm cms-write-control">
+                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">sync</span>
+                                        Refresh Live SchoolDB
+                                    </button>
+                                    <button type="button" id="btn-toggle-manual-stats" class="btn btn-ghost cms-btn-sm cms-write-control">Edit Manually</button>
+                                    <button type="button" id="btn-add-stu-stat-row" class="btn btn-ghost cms-btn-sm cms-write-control" style="display: none;">+ Add Class Row</button>
+                                    <button type="button" id="btn-save-stu-stats" class="btn btn-primary cms-btn-sm cms-write-control" style="display: none;">Save Manual Counts</button>
                                 </div>
                             </div>
                             <div class="cms-stu-cards" id="cms-stu-stats-list">
