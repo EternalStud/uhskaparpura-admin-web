@@ -2,7 +2,9 @@
 
 import { apiRequest } from "../../../services/api.js";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151415";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151510";
+
+const DEFAULT_GALLERY_URL = "https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing";
 
 const escHtml = (val) => String(val == null ? "" : val)
     .replace(/&/g, "&amp;")
@@ -203,7 +205,7 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
         });
     };
 
-    applyShortcutLink(q("#cms-link-gallery-drive"), portalLinks?.galleryFolderUrl, "Gallery Google Drive Folder");
+    applyShortcutLink(q("#cms-link-gallery-drive"), portalLinks?.galleryFolderUrl || DEFAULT_GALLERY_URL, "Gallery Google Drive Folder");
     applyShortcutLink(q("#cms-link-master-sheet"), portalLinks?.spreadsheetUrl, "Master Google Sheet");
 
     // =====================================================================
@@ -240,8 +242,8 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
         if (!noticesListEl) return;
 
         const filtered = state.notices.filter((n) => {
-            if (state.noticeFilter === "live") return n.active && !n.expired;
-            if (state.noticeFilter === "high") return n.priority === "High";
+            if (state.noticeFilter === "active") return n.active && !n.expired;
+            if (state.noticeFilter === "expired") return !n.active || n.expired;
             return true;
         });
 
@@ -468,6 +470,12 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
 
     const loadPrincipal = async (force = false) => {
         if (state.principalLoaded && !force) return;
+        const hmPrev = q("#cms-hm-photo-preview");
+        const staffPrev = q("#cms-staff-photo-preview");
+        if (!state.principalLoaded) {
+            if (hmPrev) hmPrev.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-text-muted);">Loading photo...</span>`;
+            if (staffPrev) staffPrev.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-text-muted);">Loading photo...</span>`;
+        }
         try {
             const res = await apiRequest("portal.principal.get", { bypassCache: force });
             if (!res.success) throw new Error(res.error || "Could not load principal info.");
@@ -477,6 +485,8 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
             state.pendingStaffPhotoB64 = "";
             renderPrincipal();
         } catch (err) {
+            if (hmPrev && !state.principalLoaded) hmPrev.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-text-muted);">Failed to load photo</span>`;
+            if (staffPrev && !state.principalLoaded) staffPrev.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-text-muted);">Failed to load photo</span>`;
             showToast(err.message || "Failed to load principal info.", "error");
         }
     };
@@ -597,7 +607,7 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
                                 <span>Class ${escHtml(r.class)}${secLabel}</span>
                                 <span class="cms-pill green">${total}</span>
                             </div>
-                            <div class="cms-stu-chip-meta">
+                            <div class="cms-stu-chip-sub">
                                 <span>👦 Boys: <strong>${boys}</strong></span>
                                 <span>👧 Girls: <strong>${girls}</strong></span>
                             </div>
@@ -651,9 +661,11 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
     const switchTab = (tabName) => {
         state.activeTab = tabName;
         card.querySelectorAll("[data-cms-tab]").forEach((btn) => {
-            btn.classList.toggle("active", btn.dataset.cmsTab === tabName);
+            const isActive = btn.dataset.cmsTab === tabName;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-selected", isActive ? "true" : "false");
         });
-        card.querySelectorAll(".cms-tab-panel").forEach((panel) => {
+        card.querySelectorAll(".cms-panel").forEach((panel) => {
             panel.classList.toggle("active", panel.id === `cms-panel-${tabName}`);
         });
 

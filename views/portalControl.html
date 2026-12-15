@@ -28,15 +28,18 @@
             <div class="portal-main-tabs" role="tablist" aria-label="Portal management sections">
                 <button type="button" class="portal-main-tab-btn active" data-portal-tab="settings" role="tab" aria-selected="true">
                     <span class="material-symbols-rounded" style="font-size: 1.15rem;">tune</span>
-                    <span>Portal &amp; Report Card</span>
+                    <span class="tab-label-full">Portal &amp; Report Card</span>
+                    <span class="tab-label-short">Portal</span>
                 </button>
                 <button type="button" class="portal-main-tab-btn" data-portal-tab="cms" role="tab" aria-selected="false">
                     <span class="material-symbols-rounded" style="font-size: 1.15rem;">language</span>
-                    <span>Website Content Manager</span>
+                    <span class="tab-label-full">Website Content Manager</span>
+                    <span class="tab-label-short">Website</span>
                 </button>
                 <button type="button" class="portal-main-tab-btn" id="portal-main-tab-archive" data-portal-tab="archive" role="tab" aria-selected="false" style="display: none;">
                     <span class="material-symbols-rounded" style="font-size: 1.15rem;">inventory_2</span>
-                    <span>Session &amp; Archive</span>
+                    <span class="tab-label-full">Session &amp; Archive</span>
+                    <span class="tab-label-short">Archive</span>
                 </button>
             </div>
 
@@ -253,7 +256,7 @@
                                 वेबसाइट सामग्री प्रबंधन (Website Content Manager)
                             </h3>
                             <p class="cms-subtitle">
-                                Manage Notices, Principal Message, School Stats, Faculty &amp; Photo Gallery directly here — changes sync straight to your public school website.
+                                Manage Notices, Principal &amp; Staff photos, and quick links to Google Drive Gallery &amp; Master Sheet — changes sync straight to your public website.
                             </p>
                         </div>
                         <div class="cms-header-actions">
@@ -276,14 +279,17 @@
                     <!-- Primary 3-Tab Navigation -->
                     <div class="cms-tab-bar" role="tablist" aria-label="Website CMS sections">
                         <button type="button" class="cms-tab-btn active" data-cms-tab="notices" role="tab" aria-selected="true">
-                            <span>📢 Notices</span>
+                            <span class="material-symbols-rounded" style="font-size: 1.05rem;">campaign</span>
+                            <span>Notices</span>
                             <span class="cms-count-pill" id="cms-badge-notices">0</span>
                         </button>
                         <button type="button" class="cms-tab-btn" data-cms-tab="principal" role="tab" aria-selected="false">
-                            <span>👨‍🏫 Principal &amp; Staff</span>
+                            <span class="material-symbols-rounded" style="font-size: 1.05rem;">badge</span>
+                            <span>Principal</span>
                         </button>
                         <button type="button" class="cms-tab-btn" data-cms-tab="shortcuts" role="tab" aria-selected="false">
-                            <span>📂 Gallery &amp; Sheet</span>
+                            <span class="material-symbols-rounded" style="font-size: 1.05rem;">folder_open</span>
+                            <span>Gallery &amp; Sheet</span>
                         </button>
                     </div>
 

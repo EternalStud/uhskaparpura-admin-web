@@ -1,6 +1,6 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612151415";
+import { renderNavbar } from "../../components/navbar.js?t=202612151510";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612151415";
+import { navigateTo } from "./router.js?t=202612151510";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
 import { apiRequest } from "../../services/api.js";
@@ -10,55 +10,64 @@ const modules = [
         title: "Student Master",
         description: "Search & view student records.",
         icon: "group",
-        action: "student-master"
+        action: "student-master",
+        accent: "indigo"
     },
     {
-        title: "Students-Subject Tag",
+        title: "Subject Tagging",
         description: "Assign BSEB student subjects.",
         icon: "bookmarks",
-        action: "subject-tag"
+        action: "subject-tag",
+        accent: "violet"
     },
     {
         title: "Marks Entry",
         description: "Enter subject-wise exam marks.",
         icon: "edit_note",
-        action: "marks-entry"
+        action: "marks-entry",
+        accent: "blue"
     },
     {
         title: "Result Generation",
         description: "Compile results & print cards.",
         icon: "workspace_premium",
-        action: "result-generation"
+        action: "result-generation",
+        accent: "amber"
     },
     {
         title: "Admission Verification",
         description: "Review & verify online admissions.",
         icon: "how_to_reg",
-        action: "admission-mgmt"
+        action: "admission-mgmt",
+        accent: "emerald"
     },
     {
         title: "Registration Verification",
         description: "Review & verify registrations.",
         icon: "app_registration",
-        action: "registration-mgmt"
+        action: "registration-mgmt",
+        accent: "cyan"
     },
     {
         title: "Sync SchoolDB",
         description: "Import e-Shikshakosh Excel data.",
         icon: "sync",
-        action: "sync-schooldb"
+        action: "sync-schooldb",
+        accent: "teal"
     },
     {
         title: "Exam Lock Control",
         description: "Manage exams & lock marks entry.",
         icon: "lock_open",
-        action: "exam-control"
+        action: "exam-control",
+        accent: "rose"
     },
     {
         title: "School Web Portal",
         description: "Website CMS, portal switches, report assets & session rollover.",
         icon: "language",
-        action: "portal-control"
+        action: "portal-control",
+        accent: "sky"
     }
 ];
 
@@ -67,10 +76,14 @@ const createCard = (card) => {
     button.className = `dashboard-card${card.danger ? " logout-card" : ""}`;
     button.type = "button";
     button.dataset.action = card.action;
+    button.dataset.accent = card.accent || "indigo";
     button.innerHTML = `
-        <span class="dashboard-card-icon" aria-hidden="true">
-            <span class="material-symbols-rounded">${card.icon}</span>
-        </span>
+        <div class="dashboard-card-top">
+            <span class="dashboard-card-icon" aria-hidden="true">
+                <span class="material-symbols-rounded">${card.icon}</span>
+            </span>
+            <span class="dashboard-card-arrow material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+        </div>
         <span>
             <h2>${card.title}</h2>
             <p>${card.description}</p>

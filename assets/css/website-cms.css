@@ -38,6 +38,10 @@
     border: 1px solid rgba(79, 70, 229, 0.25);
 }
 
+.tab-label-short {
+    display: none;
+}
+
 .portal-tab-panel {
     display: none;
     flex-direction: column;
@@ -470,6 +474,12 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     padding: 10px 12px;
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.cms-stu-chip:hover {
+    border-color: rgba(79, 70, 229, 0.3);
 }
 
 .cms-stu-chip-head {
@@ -483,9 +493,14 @@
 }
 
 .cms-stu-chip-sub {
-    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
     font-size: 0.76rem;
     color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 #cms-hm-photo-preview {
@@ -745,12 +760,26 @@
 /* Mobile Responsive Card Experience (<= 768px) */
 @media (max-width: 768px) {
     .portal-main-tabs {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+        gap: 6px;
+        padding: 5px;
     }
 
     .portal-main-tab-btn {
-        justify-content: flex-start;
-        padding: 10px 14px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        min-height: 52px;
+        padding: 6px 4px;
+        font-size: 0.76rem;
+    }
+
+    .tab-label-full {
+        display: none;
+    }
+
+    .tab-label-short {
+        display: inline;
     }
 
     .cms-card {
@@ -864,6 +893,7 @@
 :root[data-theme="dark"] .cms-editor-card,
 :root[data-theme="dark"] .cms-photo-card,
 :root[data-theme="dark"] .cms-kpi-card,
+:root[data-theme="dark"] .cms-stu-chip,
 :root[data-theme="dark"] .cms-stu-row-card,
 :root[data-theme="dark"] .cms-media-card,
 :root[data-theme="dark"] .cms-gallery-controls {

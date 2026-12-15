@@ -577,19 +577,40 @@
     }
 
     .stat-card {
-        padding: 10px 8px !important;
+        padding: 10px 10px !important;
         border-radius: 12px !important;
-        border-left-width: 4px !important;
+        border: 1px solid var(--color-border) !important;
+        border-top-width: 3px !important;
     }
 
+    .dashboard-stats-grid .stat-card:nth-child(1) { border-top-color: #3b82f6 !important; }
+    .dashboard-stats-grid .stat-card:nth-child(2) { border-top-color: #10b981 !important; }
+    .dashboard-stats-grid .stat-card:nth-child(3) { border-top-color: #f59e0b !important; }
+
     .stat-card > div:first-child {
-        font-size: 0.65rem !important;
-        line-height: 1.2;
+        font-size: 0.68rem !important;
+        line-height: 1.25;
     }
 
     .stat-card > div:last-child {
-        font-size: 1.35rem !important;
+        font-size: 1.45rem !important;
         margin-top: 4px !important;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .reg-view-mode-bar .reg-mode-tabs {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .reg-mode-tabs button {
+        width: 100%;
+        justify-content: center;
+        font-size: 0.8rem !important;
+        padding: 6px 8px !important;
+        white-space: nowrap;
     }
 
     .class-overview-card {
@@ -636,6 +657,8 @@
         padding: 6px 10px !important;
         font-size: 0.8rem !important;
         justify-content: center;
+        gap: 5px;
+        white-space: nowrap;
     }
 
     /* True Fullscreen Verification Modal */
