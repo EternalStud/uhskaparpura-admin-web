@@ -1,12 +1,12 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151330";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151415";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612151330";
+import { renderNavbar } from "../../../components/navbar.js?t=202612151415";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612151330";
-import { initWebsiteCms } from "./websiteCms.js?t=202612151330";
+import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612151415";
+import { initWebsiteCms } from "./websiteCms.js?t=202612151415";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -48,9 +48,11 @@ export const initPortalControlView = async () => {
         });
     }
 
+    let portalLinks = {};
     try {
         const response = await apiRequest("settings.load");
         if (response.success && response.settings) {
+            portalLinks = response.portalLinks || {};
             const settings = response.settings;
 
             // Admission Open setting
@@ -525,15 +527,43 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
     const sessionUser = getSession();
     const userRole = String(sessionUser?.user?.role || "").trim().toUpperCase();
 
-    // Built-in Website Content Manager (Notices, Principal, Stats, Gallery)
-    void initWebsiteCms({ userRole });
-
-    // Admin-Only Session Rollover & Free Archive Manager
+    const archiveTabBtn = document.querySelector("#portal-main-tab-archive");
     const archiveCard = document.querySelector("#session-archive-manager-card");
-    if (archiveCard && userRole === "ADMIN") {
-        archiveCard.style.display = "block";
-        void initSessionArchiveManager();
+    if (userRole === "ADMIN") {
+        if (archiveTabBtn) archiveTabBtn.style.display = "inline-flex";
+        if (archiveCard) archiveCard.style.display = "block";
     }
+
+    let cmsInitialized = false;
+    let archiveInitialized = false;
+
+    const switchMainPortalTab = (tabName) => {
+        if (tabName === "archive" && userRole !== "ADMIN") return;
+        document.querySelectorAll(".portal-main-tab-btn").forEach((btn) => {
+            const isActive = btn.dataset.portalTab === tabName;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+        document.querySelectorAll(".portal-tab-panel").forEach((panel) => {
+            panel.classList.toggle("active", panel.id === `portal-tab-${tabName}`);
+        });
+
+        if (tabName === "cms" && !cmsInitialized) {
+            cmsInitialized = true;
+            void initWebsiteCms({ userRole, portalLinks });
+        } else if (tabName === "archive" && userRole === "ADMIN" && !archiveInitialized) {
+            archiveInitialized = true;
+            void initSessionArchiveManager();
+        }
+    };
+
+    document.querySelectorAll(".portal-main-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            switchMainPortalTab(btn.dataset.portalTab || "settings");
+        });
+    });
+
+    switchMainPortalTab("settings");
 };
 
 async function initSessionArchiveManager() {

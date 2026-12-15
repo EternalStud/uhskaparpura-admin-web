@@ -24,8 +24,27 @@
                 </div>
             </header>
 
-            <!-- Controls Cards -->
-            <div style="display: flex; flex-direction: column; gap: 24px;">
+            <!-- Top-Level Workspace Tabs -->
+            <div class="portal-main-tabs" role="tablist" aria-label="Portal management sections">
+                <button type="button" class="portal-main-tab-btn active" data-portal-tab="settings" role="tab" aria-selected="true">
+                    <span class="material-symbols-rounded" style="font-size: 1.15rem;">tune</span>
+                    <span>Portal &amp; Report Card</span>
+                </button>
+                <button type="button" class="portal-main-tab-btn" data-portal-tab="cms" role="tab" aria-selected="false">
+                    <span class="material-symbols-rounded" style="font-size: 1.15rem;">language</span>
+                    <span>Website Content Manager</span>
+                </button>
+                <button type="button" class="portal-main-tab-btn" id="portal-main-tab-archive" data-portal-tab="archive" role="tab" aria-selected="false" style="display: none;">
+                    <span class="material-symbols-rounded" style="font-size: 1.15rem;">inventory_2</span>
+                    <span>Session &amp; Archive</span>
+                </button>
+            </div>
+
+            <!-- Controls Container -->
+            <div>
+
+                <!-- TAB PANEL 1: PORTAL CONTROLS & REPORT CARD ASSETS -->
+                <div class="portal-tab-panel active" id="portal-tab-settings">
                 
                 <!-- Toggle Controls Card -->
                 <section class="workspace-card" style="padding: 24px;">
@@ -221,8 +240,11 @@
                         </button>
                     </div>
                 </section>
+                </div>
 
-                <!-- Built-in Website Content Manager (replaces Google Forms & 4 external GAS scripts) -->
+                <!-- TAB PANEL 2: BUILT-IN WEBSITE CONTENT MANAGER -->
+                <div class="portal-tab-panel" id="portal-tab-cms">
+                <!-- Built-in Website Content Manager (Notices + Principal/Staff + Direct Drive/Sheet Links) -->
                 <section class="workspace-card cms-card" id="website-cms-card">
                     <div class="cms-header">
                         <div>
@@ -251,7 +273,7 @@
                         <span>Read-only access: Only Admin or Headmaster can publish or edit public website content.</span>
                     </div>
 
-                    <!-- Primary 4-Tab Navigation -->
+                    <!-- Primary 3-Tab Navigation -->
                     <div class="cms-tab-bar" role="tablist" aria-label="Website CMS sections">
                         <button type="button" class="cms-tab-btn active" data-cms-tab="notices" role="tab" aria-selected="true">
                             <span>📢 Notices</span>
@@ -260,12 +282,8 @@
                         <button type="button" class="cms-tab-btn" data-cms-tab="principal" role="tab" aria-selected="false">
                             <span>👨‍🏫 Principal &amp; Staff</span>
                         </button>
-                        <button type="button" class="cms-tab-btn" data-cms-tab="stats" role="tab" aria-selected="false">
-                            <span>📊 Stats &amp; Faculty</span>
-                        </button>
-                        <button type="button" class="cms-tab-btn" data-cms-tab="gallery" role="tab" aria-selected="false">
-                            <span>🖼️ Gallery</span>
-                            <span class="cms-count-pill" id="cms-badge-gallery" style="display: none;">0</span>
+                        <button type="button" class="cms-tab-btn" data-cms-tab="shortcuts" role="tab" aria-selected="false">
+                            <span>📂 Gallery &amp; Sheet</span>
                         </button>
                     </div>
 
@@ -438,183 +456,82 @@
                         </div>
                     </div>
 
-                    <!-- TAB 3: STATS, FACULTY & ACHIEVEMENTS -->
-                    <div class="cms-panel" id="cms-panel-stats">
-                        <div class="cms-kpi-row">
-                            <div class="cms-kpi-card">
-                                <div class="cms-kpi-label">👨‍🎓 Students</div>
-                                <div class="cms-kpi-value" id="cms-kpi-students">0</div>
-                            </div>
-                            <div class="cms-kpi-card">
-                                <div class="cms-kpi-label">👨‍🏫 Teachers</div>
-                                <div class="cms-kpi-value" id="cms-kpi-teachers">0</div>
-                            </div>
-                            <div class="cms-kpi-card">
-                                <div class="cms-kpi-label">🏢 Staff / Clerks</div>
-                                <div class="cms-kpi-value" id="cms-kpi-clerks">0</div>
-                            </div>
-                        </div>
+                    <!-- TAB 3: GALLERY DRIVE, MASTER SHEET & LIVE STUDENT STRENGTH -->
+                    <div class="cms-panel" id="cms-panel-shortcuts">
+                        <div class="cms-cards-grid" style="margin-bottom: 18px;">
+                            <article class="cms-item-card">
+                                <div>
+                                    <div class="cms-badges-row" style="margin-bottom: 8px;">
+                                        <span class="cms-pill">Google Drive</span>
+                                        <span class="cms-pill green">Direct Sync</span>
+                                    </div>
+                                    <h4 class="cms-item-title">📸 Photo &amp; Video Gallery</h4>
+                                    <p class="cms-item-desc" style="margin-top: 6px; -webkit-line-clamp: unset;">
+                                        Open the school's Google Drive Gallery folder to add/create albums or upload photos &amp; videos directly. Click <strong>Clear Website Cache</strong> below when done so new photos appear immediately.
+                                    </p>
+                                </div>
+                                <div class="cms-card-footer">
+                                    <a id="cms-link-gallery-drive" href="https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing" target="_blank" rel="noopener" class="btn btn-primary cms-btn-sm" style="width: 100%; text-decoration: none;">
+                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">folder_open</span>
+                                        Open Gallery Drive Folder
+                                    </a>
+                                </div>
+                            </article>
 
-                        <div class="cms-subtab-bar" role="tablist">
-                            <button type="button" class="cms-subtab-btn active" data-cms-subtab="students">Class Strength</button>
-                            <button type="button" class="cms-subtab-btn" data-cms-subtab="teachers">Teachers</button>
-                            <button type="button" class="cms-subtab-btn" data-cms-subtab="clerks">Office Staff</button>
-                            <button type="button" class="cms-subtab-btn" data-cms-subtab="achievements">Achievements</button>
-                        </div>
-
-                        <!-- Subpanel A: Class-Wise Student Strength -->
-                        <div class="cms-subpanel active" id="cms-subpanel-students">
-                            <div class="cms-toolbar" style="margin-bottom: 10px;">
-                                <span id="cms-stu-source-badge" class="cms-pill green">⚡ Live from SchoolDB</span>
-                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                    <button type="button" id="btn-sync-stats-db" class="btn btn-ghost cms-btn-sm cms-write-control">
-                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">sync</span>
-                                        Refresh Live SchoolDB
+                            <article class="cms-item-card">
+                                <div>
+                                    <div class="cms-badges-row" style="margin-bottom: 8px;">
+                                        <span class="cms-pill">Google Sheets</span>
+                                        <span class="cms-pill green">WebsiteStaff &amp; Achievements</span>
+                                    </div>
+                                    <h4 class="cms-item-title">📊 Faculty, Clerks &amp; Achievements</h4>
+                                    <p class="cms-item-desc" style="margin-top: 6px; -webkit-line-clamp: unset;">
+                                        Edit Teachers, Office Clerks (`WebsiteStaff` tab), or Highlights (`Achievements` tab) directly in the Master Sheet, then tap Clear Cache to publish immediately.
+                                    </p>
+                                </div>
+                                <div class="cms-card-footer" style="flex-wrap: wrap;">
+                                    <a id="cms-link-master-sheet" href="#" target="_blank" rel="noopener" class="btn btn-primary cms-btn-sm" style="flex: 1; text-decoration: none;">
+                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">table_view</span>
+                                        Open Master Sheet
+                                    </a>
+                                    <button type="button" id="btn-cms-clear-cache" class="btn btn-ghost cms-btn-sm cms-write-control" style="flex: 1;">
+                                        <span class="material-symbols-rounded" style="font-size: 1.05rem;">cached</span>
+                                        Clear Website Cache
                                     </button>
-                                    <button type="button" id="btn-toggle-manual-stats" class="btn btn-ghost cms-btn-sm cms-write-control">Edit Manually</button>
-                                    <button type="button" id="btn-add-stu-stat-row" class="btn btn-ghost cms-btn-sm cms-write-control" style="display: none;">+ Add Class Row</button>
-                                    <button type="button" id="btn-save-stu-stats" class="btn btn-primary cms-btn-sm cms-write-control" style="display: none;">Save Manual Counts</button>
                                 </div>
-                            </div>
-                            <div class="cms-stu-cards" id="cms-stu-stats-list">
-                                <div class="cms-empty-state">Loading class strength...</div>
-                            </div>
+                            </article>
                         </div>
 
-                        <!-- Subpanel B: Teachers Directory -->
-                        <div class="cms-subpanel" id="cms-subpanel-teachers">
-                            <div class="cms-toolbar">
-                                <span style="font-size: 0.84rem; color: var(--color-text-muted); font-weight: 600;">Teachers shown in website Strength modal</span>
-                                <button type="button" id="btn-new-teacher" class="btn btn-primary cms-btn-sm cms-write-control">+ Add Teacher</button>
+                        <!-- Live Read-Only Student Strength Summary from SchoolDB -->
+                        <div class="cms-editor-card" style="margin-bottom: 0;">
+                            <div class="cms-editor-title">
+                                <span>⚡ Live Student Strength &amp; Stats (Auto-Synced from SchoolDB)</span>
+                                <span id="cms-stu-source-badge" class="cms-pill green">Live</span>
                             </div>
-                            <div class="cms-editor-card" id="cms-teacher-editor" style="display: none;">
-                                <input type="hidden" id="cms-teacher-id">
-                                <div class="cms-form-grid">
-                                    <div class="cms-field">
-                                        <label for="cms-teacher-name">Teacher Name *</label>
-                                        <input type="text" id="cms-teacher-name" class="form-control" placeholder="e.g. MD ZAFAR ALI">
-                                    </div>
-                                    <div class="cms-field">
-                                        <label for="cms-teacher-category">Category / Cadre</label>
-                                        <input type="text" id="cms-teacher-category" class="form-control" placeholder="e.g. GT (11-12), GT (9-10), HM">
-                                    </div>
-                                    <div class="cms-field cms-field-full">
-                                        <label for="cms-teacher-subject">Subject / Role</label>
-                                        <input type="text" id="cms-teacher-subject" class="form-control" placeholder="e.g. Computer Science (कंप्यूटर विज्ञान)">
-                                    </div>
+                            <div class="cms-kpi-row" style="margin-bottom: 12px;">
+                                <div class="cms-kpi-card">
+                                    <div class="cms-kpi-label">👨‍🎓 Students</div>
+                                    <div class="cms-kpi-value" id="cms-kpi-students">0</div>
                                 </div>
-                                <div class="cms-editor-actions">
-                                    <button type="button" id="btn-cancel-teacher" class="btn btn-ghost cms-btn-sm">Cancel</button>
-                                    <button type="button" id="btn-save-teacher" class="btn btn-primary cms-btn-sm cms-write-control">Save Teacher</button>
+                                <div class="cms-kpi-card">
+                                    <div class="cms-kpi-label">👨‍🏫 Teachers</div>
+                                    <div class="cms-kpi-value" id="cms-kpi-teachers">0</div>
+                                </div>
+                                <div class="cms-kpi-card">
+                                    <div class="cms-kpi-label">🏢 Staff / Clerks</div>
+                                    <div class="cms-kpi-value" id="cms-kpi-clerks">0</div>
                                 </div>
                             </div>
-                            <div class="cms-cards-grid" id="cms-teachers-list"></div>
-                        </div>
-
-                        <!-- Subpanel C: Office Staff / Clerks -->
-                        <div class="cms-subpanel" id="cms-subpanel-clerks">
-                            <div class="cms-toolbar">
-                                <span style="font-size: 0.84rem; color: var(--color-text-muted); font-weight: 600;">Non-teaching / office staff directory</span>
-                                <button type="button" id="btn-new-clerk" class="btn btn-primary cms-btn-sm cms-write-control">+ Add Staff / Clerk</button>
+                            <div id="cms-stu-summary-grid" class="cms-stu-summary-grid">
+                                <div class="cms-empty-state" style="padding: 16px;">Loading live strength from SchoolDB...</div>
                             </div>
-                            <div class="cms-editor-card" id="cms-clerk-editor" style="display: none;">
-                                <input type="hidden" id="cms-clerk-id">
-                                <div class="cms-form-grid">
-                                    <div class="cms-field">
-                                        <label for="cms-clerk-name">Staff Name *</label>
-                                        <input type="text" id="cms-clerk-name" class="form-control" placeholder="Full name">
-                                    </div>
-                                    <div class="cms-field">
-                                        <label for="cms-clerk-designation">Designation</label>
-                                        <input type="text" id="cms-clerk-designation" class="form-control" placeholder="e.g. Clerk / Peon / Librarian">
-                                    </div>
-                                </div>
-                                <div class="cms-editor-actions">
-                                    <button type="button" id="btn-cancel-clerk" class="btn btn-ghost cms-btn-sm">Cancel</button>
-                                    <button type="button" id="btn-save-clerk" class="btn btn-primary cms-btn-sm cms-write-control">Save Staff</button>
-                                </div>
-                            </div>
-                            <div class="cms-cards-grid" id="cms-clerks-list"></div>
-                        </div>
-
-                        <!-- Subpanel D: Achievements -->
-                        <div class="cms-subpanel" id="cms-subpanel-achievements">
-                            <div class="cms-toolbar">
-                                <span style="font-size: 0.84rem; color: var(--color-text-muted); font-weight: 600;">School honors &amp; achievements cards</span>
-                                <button type="button" id="btn-new-achievement" class="btn btn-primary cms-btn-sm cms-write-control">+ Add Achievement</button>
-                            </div>
-                            <div class="cms-editor-card" id="cms-ach-editor" style="display: none;">
-                                <input type="hidden" id="cms-ach-id">
-                                <div class="cms-form-grid">
-                                    <div class="cms-field">
-                                        <label for="cms-ach-title">Achievement Title *</label>
-                                        <input type="text" id="cms-ach-title" class="form-control" placeholder="e.g. 100% Matric Board Result">
-                                    </div>
-                                    <div class="cms-field">
-                                        <label for="cms-ach-icon">Emoji Icon</label>
-                                        <input type="text" id="cms-ach-icon" class="form-control" value="🏆" maxlength="8">
-                                    </div>
-                                    <div class="cms-field">
-                                        <label for="cms-ach-color">Accent Color</label>
-                                        <select id="cms-ach-color" class="form-control">
-                                            <option value="gold">Gold</option>
-                                            <option value="blue">Blue</option>
-                                            <option value="green">Green</option>
-                                            <option value="purple">Purple</option>
-                                        </select>
-                                    </div>
-                                    <div class="cms-field">
-                                        <label for="cms-ach-priority">Display Order (1 = First)</label>
-                                        <input type="number" id="cms-ach-priority" class="form-control" value="1" min="1">
-                                    </div>
-                                    <div class="cms-field cms-field-full">
-                                        <label for="cms-ach-desc">Description</label>
-                                        <textarea id="cms-ach-desc" class="form-control" style="min-height: 70px;" placeholder="Short highlight description..."></textarea>
-                                    </div>
-                                    <div class="cms-field cms-field-full" style="flex-direction: row; align-items: center; justify-content: space-between;">
-                                        <label for="cms-ach-active" style="margin: 0; font-size: 0.84rem; color: var(--color-text);">Show on Website</label>
-                                        <label class="switch">
-                                            <input type="checkbox" id="cms-ach-active" checked>
-                                            <span class="slider round"></span>
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="cms-editor-actions">
-                                    <button type="button" id="btn-cancel-ach" class="btn btn-ghost cms-btn-sm">Cancel</button>
-                                    <button type="button" id="btn-save-ach" class="btn btn-primary cms-btn-sm cms-write-control">Save Achievement</button>
-                                </div>
-                            </div>
-                            <div class="cms-cards-grid" id="cms-achievements-list"></div>
-                        </div>
-                    </div>
-
-                    <!-- TAB 4: PHOTO GALLERY -->
-                    <div class="cms-panel" id="cms-panel-gallery">
-                        <div class="cms-gallery-controls">
-                            <div class="cms-field" style="flex: 1; min-width: 220px;">
-                                <label for="cms-gallery-album-select">Select Photo Album</label>
-                                <select id="cms-gallery-album-select" class="form-control"></select>
-                            </div>
-                            <button type="button" id="btn-new-album" class="btn btn-ghost cms-btn-sm cms-write-control">
-                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">create_new_folder</span>
-                                New Album
-                            </button>
-                            <input type="file" id="cms-gallery-file-input" accept="image/*" multiple style="display: none;">
-                            <button type="button" id="btn-upload-gallery" class="btn btn-primary cms-btn-sm cms-write-control">
-                                <span class="material-symbols-rounded" style="font-size: 1.05rem;">add_a_photo</span>
-                                Upload Photo(s)
-                            </button>
-                        </div>
-
-                        <div id="cms-gallery-upload-status" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25); font-size: 0.84rem; font-weight: 600; color: var(--color-primary);"></div>
-
-                        <div class="cms-gallery-grid" id="cms-gallery-grid">
-                            <div class="cms-empty-state">Click the Gallery tab to load albums...</div>
                         </div>
                     </div>
                 </section>
+                </div>
 
-                <!-- Admin-Only Session Rollover & Free Archive Manager -->
+                <!-- TAB PANEL 3: ADMIN-ONLY SESSION ROLLOVER & FREE ARCHIVE MANAGER -->
+                <div class="portal-tab-panel" id="portal-tab-archive">
                 <section class="workspace-card" id="session-archive-manager-card" style="display: none; padding: 24px; margin-bottom: 24px; border: 1.5px solid rgba(79, 70, 229, 0.28);">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;">
                         <div>
@@ -703,7 +620,8 @@
                         </div>
                     </div>
                 </section>
-                
+                </div>
+
             </div>
         </div>
     </main>
