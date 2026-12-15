@@ -4,6 +4,105 @@
    Lightbox, Summary Chips & Full Dark Mode Support
    ============================================================================ */
 
+/* ── Semantic Toolbar Action Buttons (Light + Dark Mode Native) ── */
+.btn-toolbar-refresh,
+.btn-toolbar-export,
+.btn-toolbar-danger,
+.btn-toolbar-info,
+.btn-toolbar-amber {
+    min-height: 40px !important;
+    padding: 8px 15px !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    font-size: 0.85rem !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    white-space: nowrap;
+}
+
+.btn-toolbar-export {
+    background: linear-gradient(135deg, #059669, #10b981);
+    border: 1px solid #059669;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
+}
+
+.btn-toolbar-export:hover {
+    background: linear-gradient(135deg, #047857, #059669);
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.32);
+}
+
+.btn-toolbar-danger {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #dc2626;
+}
+
+.btn-toolbar-danger:hover {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.55);
+}
+
+.btn-toolbar-info {
+    background: rgba(59, 130, 246, 0.09);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    color: #1d4ed8;
+}
+
+.btn-toolbar-info:hover {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.55);
+}
+
+.btn-toolbar-amber {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    border: 1px solid #d97706;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+}
+
+.btn-toolbar-amber:hover {
+    background: linear-gradient(135deg, #b45309, #d97706);
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.32);
+}
+
+/* Smooth Shimmer Skeletons (Light + Dark) */
+@keyframes verifShimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position:  400px 0; }
+}
+
+.skeleton-row,
+.skeleton-chip {
+    border-radius: 10px;
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 800px 100%;
+    animation: verifShimmer 1.35s infinite linear;
+}
+
+.skeleton-chip {
+    height: 36px;
+    width: 155px;
+    flex-shrink: 0;
+}
+
+.reg-mode-tabs {
+    background: var(--color-surface-strong);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 6px !important;
+}
+
+.reg-mode-tabs button {
+    min-height: 36px !important;
+    border-radius: 9px !important;
+}
+
 /* ── Clickable Class / Stream Summary Chips ── */
 .summary-chip {
     background: #f8fafc;
@@ -856,6 +955,46 @@
     background: var(--color-card) !important;
     color: var(--color-text) !important;
     border-color: var(--color-border) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+:root[data-theme="dark"] .btn-toolbar-danger {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(248, 113, 113, 0.42) !important;
+    color: #fca5a5 !important;
+}
+
+:root[data-theme="dark"] .btn-toolbar-danger:hover {
+    background: rgba(239, 68, 68, 0.24) !important;
+}
+
+:root[data-theme="dark"] .btn-toolbar-info {
+    background: rgba(59, 130, 246, 0.15) !important;
+    border-color: rgba(96, 165, 250, 0.42) !important;
+    color: #93c5fd !important;
+}
+
+:root[data-theme="dark"] .btn-toolbar-info:hover {
+    background: rgba(59, 130, 246, 0.25) !important;
+}
+
+:root[data-theme="dark"] .btn-toolbar-export {
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.2);
+}
+
+:root[data-theme="dark"] .btn-toolbar-amber {
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.2);
+}
+
+:root[data-theme="dark"] .skeleton-row,
+:root[data-theme="dark"] .skeleton-chip {
+    background: linear-gradient(90deg, #1e293b 25%, #2c3c54 50%, #1e293b 75%) !important;
+    background-size: 800px 100% !important;
+}
+
+:root[data-theme="dark"] .reg-mode-tabs {
+    background: #0f172a !important;
+    border-color: #273549 !important;
 }
 
 :root[data-theme="dark"] .class-overview-card h3,

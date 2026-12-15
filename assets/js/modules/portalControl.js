@@ -1,12 +1,12 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151510";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151600";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612151510";
+import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612151510";
-import { initWebsiteCms } from "./websiteCms.js?t=202612151510";
+import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612151600";
+import { initWebsiteCms } from "./websiteCms.js?t=202612151600";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -35,22 +35,21 @@ export const initPortalControlView = async () => {
     const assetYearSelect = document.querySelector("#asset-academic-year");
     const assetExamSelect = document.querySelector("#asset-exam-name");
 
-    if (assetYearSelect) {
-        await populateSessionSelect(assetYearSelect);
-    }
-
-    // Load initial settings and exams concurrently (non-blocking — keep controls responsive)
-    let examPromise = null;
-    if (assetExamSelect) {
-        examPromise = apiRequest("exam.list").catch(err => {
+    // Load sessions, exams, and settings concurrently (eliminates serial waterfall)
+    const sessionPromise = assetYearSelect ? populateSessionSelect(assetYearSelect) : Promise.resolve(null);
+    const examPromise = assetExamSelect
+        ? apiRequest("exam.list").catch(err => {
             console.error("Failed to load exams for asset control:", err);
             return null;
-        });
-    }
+        })
+        : Promise.resolve(null);
 
     let portalLinks = {};
     try {
-        const response = await apiRequest("settings.load");
+        const [, response] = await Promise.all([
+            sessionPromise.catch(() => null),
+            apiRequest("settings.load")
+        ]);
         if (response.success && response.settings) {
             portalLinks = response.portalLinks || {};
             const settings = response.settings;

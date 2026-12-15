@@ -2,7 +2,7 @@
 
 import { apiRequest } from "../../../services/api.js";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151510";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151600";
 
 const DEFAULT_GALLERY_URL = "https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing";
 

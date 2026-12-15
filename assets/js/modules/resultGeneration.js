@@ -60,10 +60,10 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612071240";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151600";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612071240";
+import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612151600";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 

@@ -1,6 +1,6 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612151510";
+import { renderNavbar } from "../../components/navbar.js?t=202612151600";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612151510";
+import { navigateTo } from "./router.js?t=202612151600";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
 import { apiRequest } from "../../services/api.js";
@@ -207,8 +207,14 @@ export async function initDashboardView() {
             }
         });
 
-        // Warm exam.list cache in background so Marks Entry / Results open faster
+        // Warm core caches in background so modules open near-instantly
         void apiRequest("exam.list").catch(() => {});
+        window.setTimeout(() => {
+            void apiRequest("sessions.list").catch(() => {});
+            if (userRole === "ADMIN" || userRole === "HM") {
+                void apiRequest("settings.load").catch(() => {});
+            }
+        }, 350);
     } catch (error) {
         console.error(error);
         showToast("Dashboard could not be initialized.", "error");

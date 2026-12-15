@@ -85,15 +85,15 @@
                         <input type="text" id="searchRegInput" placeholder="नाम, रोल नंबर, आधार या रजिस्ट्रेशन आईडी से खोजें..." style="width: 100%; padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;">
                     </div>
                     <div class="filter-group toolbar-actions-group" style="align-self: flex-end; display: flex; gap: 10px; flex-wrap: wrap;">
-                        <button type="button" id="btnRefreshRegList" class="btn btn-secondary" style="padding: 9px 16px; border-radius: 8px; font-weight: 600;">🔄 Refresh</button>
-                        <button type="button" id="btnExportRegExcel" class="btn btn-primary" style="padding: 9px 16px; border-radius: 8px; font-weight: 700; background: #059669; border-color: #059669; color: white; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">📊 Export Excel (.xlsx)</button>
-                        <button type="button" id="btnCleanupDuplicates" class="btn btn-outline-danger" style="padding: 9px 16px; border-radius: 8px; font-weight: 600; border: 1px solid #ef4444; color: #ef4444; background: #fef2f2; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="Google Drive में छात्रों के पुराने डुप्लिकेट फोटो एवं हस्ताक्षर स्वतः हटाएं">
+                        <button type="button" id="btnRefreshRegList" class="btn btn-secondary btn-toolbar-refresh">🔄 Refresh</button>
+                        <button type="button" id="btnExportRegExcel" class="btn btn-toolbar-export">📊 Export Excel (.xlsx)</button>
+                        <button type="button" id="btnCleanupDuplicates" class="btn btn-toolbar-danger" title="Google Drive में छात्रों के पुराने डुप्लिकेट फोटो एवं हस्ताक्षर स्वतः हटाएं">
                             <span style="font-size: 1.05rem;">🧹</span> <span id="cleanupBtnText">Clean Duplicates</span>
                         </button>
-                        <button type="button" id="btnRepairRegMedia" class="btn btn-secondary" style="padding: 9px 16px; border-radius: 8px; font-weight: 700; border: 1px solid #3b82f6; color: #1d4ed8; background: #eff6ff; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="Restore trashed photos/signatures, relink live Drive files, and fix sharing permissions">
+                        <button type="button" id="btnRepairRegMedia" class="btn btn-toolbar-info" title="Restore trashed photos/signatures, relink live Drive files, and fix sharing permissions">
                             <span style="font-size: 1.05rem;">🔧</span> <span id="repairMediaBtnText">Repair Photos</span>
                         </button>
-                        <button type="button" id="btnPrintAllReg" onclick="if(window.handlePrintAllRegistrationsDirect) window.handlePrintAllRegistrationsDirect();" class="btn btn-primary" style="padding: 9px 16px; border-radius: 8px; font-weight: 700; background: #d97706; border-color: #d97706; color: white; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;" title="वर्तमान सूची के सभी प्रपत्र एक साथ प्रिंट करें">
+                        <button type="button" id="btnPrintAllReg" onclick="if(window.handlePrintAllRegistrationsDirect) window.handlePrintAllRegistrationsDirect();" class="btn btn-toolbar-amber" title="वर्तमान सूची के सभी प्रपत्र एक साथ प्रिंट करें">
                             <span style="font-size: 1.05rem;">🖨️</span> <span id="printAllBtnText">Print All (0)</span>
                         </button>
                     </div>

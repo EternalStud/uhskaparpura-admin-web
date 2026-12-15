@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612071240";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612151600";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612071240";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612151600";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612071240";
+} from "./adminMediaStudio.js?t=202612151600";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
@@ -59,15 +59,18 @@ export async function initAdmissionMgmtView() {
     const btnExportExcel = document.getElementById("btnExportAdmExcel");
     const btnPrintAll = document.getElementById("btnPrintAllAdm");
 
+    let sessionSyncPromise = Promise.resolve(null);
+    let initialSession = "";
     if (filterSession) {
-        await populateSessionSelect(filterSession);
-        filterSession.addEventListener("change", () => loadAdmissions());
+        sessionSyncPromise = populateSessionSelect(filterSession);
+        initialSession = filterSession.value || "";
+        filterSession.addEventListener("change", () => loadAdmissions(false));
     }
     if (filterClass) filterClass.addEventListener("change", () => { renderClassWiseStats(classWiseStats); applyFilters(); });
     if (filterStream) filterStream.addEventListener("change", applyFilters);
     if (filterStatus) filterStatus.addEventListener("change", applyFilters);
     if (searchInput) searchInput.addEventListener("input", applyFilters);
-    if (btnRefresh) btnRefresh.addEventListener("click", loadAdmissions);
+    if (btnRefresh) btnRefresh.addEventListener("click", () => loadAdmissions(true));
     if (btnExportExcel) btnExportExcel.addEventListener("click", handleExportAdmissionsExcel);
     if (btnPrintAll) btnPrintAll.addEventListener("click", () => handlePrintAllAdmissions(currentFilteredAdmissions));
 
@@ -133,7 +136,12 @@ export async function initAdmissionMgmtView() {
         void saveModalChanges({ advanceNext: true });
     });
 
-    await loadAdmissions();
+    await loadAdmissions(false);
+    sessionSyncPromise.then(() => {
+        if (filterSession && filterSession.value && filterSession.value !== initialSession) {
+            void loadAdmissions(false);
+        }
+    }).catch(() => {});
 }
 
 function wireMediaControls() {
@@ -265,6 +273,14 @@ function renderModalMediaPreviews(item, meta = {}) {
 }
 
 function renderAdmissionsSkeleton() {
+    ["adm-total-count", "adm-verified-count", "adm-pending-count"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = "—";
+    });
+    const summaryBar = document.getElementById("classWiseStatsContainer");
+    if (summaryBar) {
+        summaryBar.innerHTML = Array.from({ length: 4 }, () => `<div class="skeleton-chip"></div>`).join("");
+    }
     const tbody = document.getElementById("admListTableBody");
     const mobile = document.getElementById("admMobileCardList");
     if (tbody) {
@@ -283,12 +299,12 @@ function renderAdmissionsSkeleton() {
     }
 }
 
-async function loadAdmissions() {
+async function loadAdmissions(forceRefresh = false) {
     renderAdmissionsSkeleton();
     const selectedSession = document.getElementById("filterAdmSession")?.value || "";
     const sessParam = selectedSession ? `?session=${encodeURIComponent(selectedSession)}` : "";
     try {
-        const response = await apiRequest(`admission.getAll${sessParam}`);
+        const response = await apiRequest(`admission.getAll${sessParam}`, { bypassCache: !!forceRefresh });
         if (response && response.success) {
             allAdmissions = response.list || [];
             classWiseStats = response.byClass || {};

@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612071240";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612151600";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612071240";
+import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612151600";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612071240";
+} from "./adminMediaStudio.js?t=202612151600";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -74,15 +74,18 @@ export async function initRegistrationMgmtView() {
     const btnPrintAll = document.getElementById("btnPrintAllReg");
     const isAdmin = isCurrentUserAdmin();
 
+    let sessionSyncPromise = Promise.resolve(null);
+    let initialSession = "";
     if (filterSession) {
-        await populateSessionSelect(filterSession, { registrationFormat: true });
-        filterSession.addEventListener("change", () => loadRegistrations());
+        sessionSyncPromise = populateSessionSelect(filterSession, { registrationFormat: true });
+        initialSession = filterSession.value || "";
+        filterSession.addEventListener("change", () => loadRegistrations(false));
     }
     if (filterClass) filterClass.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
     if (filterStream) filterStream.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
     if (filterStatus) filterStatus.addEventListener("change", applyFilters);
     if (searchInput) searchInput.addEventListener("input", applyFilters);
-    if (btnRefresh) btnRefresh.addEventListener("click", loadRegistrations);
+    if (btnRefresh) btnRefresh.addEventListener("click", () => loadRegistrations(true));
     if (btnExportExcel) btnExportExcel.addEventListener("click", handleExportRegistrationsExcel);
     if (btnExportNotFilled) btnExportNotFilled.addEventListener("click", handleExportNotFilledExcel);
     if (btnModeSubmitted) btnModeSubmitted.addEventListener("click", () => setRegViewMode("submitted"));
@@ -182,7 +185,12 @@ export async function initRegistrationMgmtView() {
         void saveModalChanges({ advanceNext: true });
     });
 
-    await loadRegistrations();
+    await loadRegistrations(false);
+    sessionSyncPromise.then(() => {
+        if (filterSession && filterSession.value && filterSession.value !== initialSession) {
+            void loadRegistrations(false);
+        }
+    }).catch(() => {});
 }
 
 function wireMediaControls() {
@@ -459,6 +467,14 @@ function setRegViewMode(mode) {
 }
 
 function renderRegistrationsSkeleton() {
+    ["stat-total-count", "stat-verified-count", "stat-pending-count"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = "—";
+    });
+    const summaryBar = document.getElementById("regClassStreamSummary");
+    if (summaryBar) {
+        summaryBar.innerHTML = Array.from({ length: 4 }, () => `<div class="skeleton-chip"></div>`).join("");
+    }
     const tbody = document.getElementById("regListTableBody");
     const mobile = document.getElementById("regMobileCardList");
     if (tbody) {
@@ -477,14 +493,14 @@ function renderRegistrationsSkeleton() {
     }
 }
 
-async function loadRegistrations() {
+async function loadRegistrations(forceRefresh = false) {
     renderRegistrationsSkeleton();
     const selectedSession = document.getElementById("filterRegSession")?.value || "";
     const sessParam = selectedSession ? `?session=${encodeURIComponent(selectedSession)}` : "";
     try {
         const [response, covRes] = await Promise.all([
-            apiRequest(`registration.getAll${sessParam}`),
-            apiRequest(`registration.coverage${sessParam}`).catch(() => null)
+            apiRequest(`registration.getAll${sessParam}`, { bypassCache: !!forceRefresh }),
+            apiRequest(`registration.coverage${sessParam}`, { bypassCache: !!forceRefresh }).catch(() => null)
         ]);
         if (covRes && covRes.success) {
             coverageData = covRes;
