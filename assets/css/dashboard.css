@@ -313,9 +313,14 @@
     }
 }
 
-@media (min-width: 1020px) {
-    .dashboard-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+@media (max-width: 679px) {
+    .dashboard-grid > .dashboard-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        min-height: auto;
+        padding: 16px 14px;
     }
 }
 

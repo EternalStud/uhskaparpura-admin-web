@@ -1,6 +1,6 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612071240";
+import { renderNavbar } from "../../components/navbar.js?t=202612151330";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612071240";
+import { navigateTo } from "./router.js?t=202612151330";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
 import { apiRequest } from "../../services/api.js";
@@ -56,7 +56,7 @@ const modules = [
     },
     {
         title: "School Web Portal",
-        description: "Website toggles, stamps & links.",
+        description: "Website CMS, portal switches, report assets & session rollover.",
         icon: "language",
         action: "portal-control"
     }

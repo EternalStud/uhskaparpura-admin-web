@@ -1,12 +1,12 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612071240";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151330";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612071240";
+import { renderNavbar } from "../../../components/navbar.js?t=202612151330";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612071240";
-import { initWebsiteCms } from "./websiteCms.js?t=202612141610";
+import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612151330";
+import { initWebsiteCms } from "./websiteCms.js?t=202612151330";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -39,8 +39,7 @@ export const initPortalControlView = async () => {
         await populateSessionSelect(assetYearSelect);
     }
 
-    // Load initial settings and exams concurrently
-    showLoader();
+    // Load initial settings and exams concurrently (non-blocking — keep controls responsive)
     let examPromise = null;
     if (assetExamSelect) {
         examPromise = apiRequest("exam.list").catch(err => {
@@ -86,8 +85,6 @@ export const initPortalControlView = async () => {
     } catch (err) {
         console.error("Failed to load portal settings:", err);
         showToast("Error loading portal settings.", "error");
-    } finally {
-        hideLoader();
     }
 
     // Set change listeners
@@ -401,7 +398,8 @@ export const initPortalControlView = async () => {
 
             // Explicit removal at this scope must not fall back to an older bare key
             if (savedData === "REMOVED") {
-                previewEl.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-muted);">No ${label}</span>`;
+                previewEl.classList.remove("has-asset");
+                previewEl.innerHTML = `<span style="font-size: 0.8rem;">No ${label}</span>`;
                 btnRemove.style.display = "none";
                 return;
             }
@@ -412,10 +410,12 @@ export const initPortalControlView = async () => {
             }
 
             if (savedData) {
+                previewEl.classList.add("has-asset");
                 previewEl.innerHTML = `<img src="${savedData}" referrerpolicy="no-referrer" style="max-height: 60px; max-width: 100%; object-fit: contain;">`;
-                btnRemove.style.display = "inline-block";
+                btnRemove.style.display = "inline-flex";
             } else {
-                previewEl.innerHTML = `<span style="font-size: 0.8rem; color: #475569;">No ${label}</span>`;
+                previewEl.classList.remove("has-asset");
+                previewEl.innerHTML = `<span style="font-size: 0.8rem;">No ${label}</span>`;
                 btnRemove.style.display = "none";
             }
         };
@@ -476,8 +476,9 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
                 pendingBase64 = await optimizeImageForPrint(b64, 800);
                 hideLoader();
 
+                previewEl.classList.add("has-asset");
                 previewEl.innerHTML = `<img src="${pendingBase64}" style="max-height: 60px; max-width: 100%; object-fit: contain; border: 2px solid var(--color-primary); border-radius: 4px;">`;
-                showToast(`${label} selected. Click 'Save All Assets' below to apply changes!`, "info");
+                showToast(`${label} selected. Click 'Save All Details' below to apply changes!`, "info");
             };
             reader.readAsDataURL(file);
         });
@@ -485,8 +486,9 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
         btnRemove.addEventListener("click", () => {
             pendingBase64 = "REMOVED";
             fileInput.value = "";
+            previewEl.classList.remove("has-asset");
             previewEl.innerHTML = `<span style="font-size: 0.8rem; color: var(--color-danger); font-weight: 600;">[Marked for Removal]</span>`;
-            showToast(`${label} marked for removal. Click 'Save All Assets' below to confirm!`, "info");
+            showToast(`${label} marked for removal. Click 'Save All Details' below to confirm!`, "info");
         });
 
         return {
@@ -539,7 +541,38 @@ async function initSessionArchiveManager() {
     const activeSel = document.querySelector("#admin-active-session-select");
     const btnSetActive = document.querySelector("#btn-set-active-session");
     const tbody = document.querySelector("#archive-sessions-tbody");
+    const mobileCards = document.querySelector("#archive-sessions-mobile");
     const vaultList = document.querySelector("#archived-vault-list");
+
+    const wireArchiveButtons = (rootEl) => {
+        if (!rootEl) return;
+        rootEl.querySelectorAll(".btn-archive-sess").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+                const targetSess = btn.getAttribute("data-sess");
+                if (!targetSess) return;
+                const typed = prompt(`This will copy ALL ${targetSess} records into Drive/UHS_Session_Archives/UHS_Archive_${targetSess}, verify row counts 1:1, and then prune ${targetSess} from live sheets.\n\nType "ARCHIVE ${targetSess}" to confirm:`);
+                if (typed !== `ARCHIVE ${targetSess}`) {
+                    showToast("Archive cancelled (confirmation text did not match).", "warning");
+                    return;
+                }
+                showLoader();
+                try {
+                    const res = await apiRequest("session.archive", {
+                        method: "POST",
+                        body: JSON.stringify({ academicSession: targetSess })
+                    });
+                    if (!res.success) throw new Error(res.error || "Archive failed.");
+                    clearCachedSessionState();
+                    showToast(res.message || `Session ${targetSess} archived!`, "success");
+                    await loadStats();
+                } catch (err) {
+                    showToast(err.message || "Archive failed.", "error");
+                } finally {
+                    hideLoader();
+                }
+            });
+        });
+    };
 
     const renderStats = (data) => {
         if (healthBadge) {
@@ -563,17 +596,19 @@ async function initSessionArchiveManager() {
             if (cur) activeSel.value = cur;
         }
 
+        const rows = data.sessionsBreakdown || [];
+        const getStatusBadge = (status) => {
+            if (status === "ACTIVE") return `<span class="badge badge-green">Active (Current)</span>`;
+            if (status === "PREVIOUS") return `<span class="badge badge-green">Previous (Live)</span>`;
+            return `<span class="badge badge-red">Older (Archivable)</span>`;
+        };
+
         if (tbody) {
-            const rows = data.sessionsBreakdown || [];
             if (!rows.length) {
                 tbody.innerHTML = `<tr><td colspan="8" style="padding: 16px; text-align: center; color: var(--color-muted);">No session records found.</td></tr>`;
             } else {
                 tbody.innerHTML = rows.map((r) => {
-                    let badgeHtml = `<span class="badge badge-grey">${r.status}</span>`;
-                    if (r.status === "ACTIVE") badgeHtml = `<span class="badge badge-green">Active (Current)</span>`;
-                    else if (r.status === "PREVIOUS") badgeHtml = `<span class="badge badge-green">Previous (Live)</span>`;
-                    else badgeHtml = `<span class="badge badge-red">Older (Archivable)</span>`;
-
+                    const badgeHtml = getStatusBadge(r.status);
                     const actionHtml = r.status === "ARCHIVABLE"
                         ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="min-height: 32px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">📦 Archive Session</button>`
                         : `<span style="font-size: 0.78rem; color: var(--color-muted);">Kept Live</span>`;
@@ -590,33 +625,39 @@ async function initSessionArchiveManager() {
                             <td style="padding: 10px 12px; text-align: right;">${actionHtml}</td>
                         </tr>`;
                 }).join("");
+                wireArchiveButtons(tbody);
+            }
+        }
 
-                tbody.querySelectorAll(".btn-archive-sess").forEach((btn) => {
-                    btn.addEventListener("click", async () => {
-                        const targetSess = btn.getAttribute("data-sess");
-                        if (!targetSess) return;
-                        const typed = prompt(`This will copy ALL ${targetSess} records into Drive/UHS_Session_Archives/UHS_Archive_${targetSess}, verify row counts 1:1, and then prune ${targetSess} from live sheets.\n\nType "ARCHIVE ${targetSess}" to confirm:`);
-                        if (typed !== `ARCHIVE ${targetSess}`) {
-                            showToast("Archive cancelled (confirmation text did not match).", "warning");
-                            return;
-                        }
-                        showLoader();
-                        try {
-                            const res = await apiRequest("session.archive", {
-                                method: "POST",
-                                body: JSON.stringify({ academicSession: targetSess })
-                            });
-                            if (!res.success) throw new Error(res.error || "Archive failed.");
-                            clearCachedSessionState();
-                            showToast(res.message || `Session ${targetSess} archived!`, "success");
-                            await loadStats();
-                        } catch (err) {
-                            showToast(err.message || "Archive failed.", "error");
-                        } finally {
-                            hideLoader();
-                        }
-                    });
-                });
+        if (mobileCards) {
+            if (!rows.length) {
+                mobileCards.innerHTML = `<div style="padding: 16px; text-align: center; color: var(--color-muted); font-size: 0.85rem;">No session records found.</div>`;
+            } else {
+                mobileCards.innerHTML = rows.map((r) => {
+                    const badgeHtml = getStatusBadge(r.status);
+                    const actionHtml = r.status === "ARCHIVABLE"
+                        ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="width: 100%; min-height: 40px; font-size: 0.84rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">📦 Archive ${r.session} to Drive</button>`
+                        : `<span style="font-size: 0.78rem; color: var(--color-muted); font-weight: 600;">Kept Live in Active Sheets</span>`;
+
+                    return `
+                        <article class="cms-item-card" style="gap: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                                <strong style="font-size: 1rem; color: var(--color-text);">${r.session}</strong>
+                                ${badgeHtml}
+                            </div>
+                            <div class="session-stat-grid">
+                                <div class="session-stat-cell"><span>SchoolDB</span><strong>${r.schoolDB}</strong></div>
+                                <div class="session-stat-cell"><span>Subjects</span><strong>${r.subjectTags}</strong></div>
+                                <div class="session-stat-cell"><span>Marks</span><strong>${r.examMarks}</strong></div>
+                                <div class="session-stat-cell"><span>Reg</span><strong>${r.registrations}</strong></div>
+                                <div class="session-stat-cell"><span>Adm</span><strong>${r.admissions}</strong></div>
+                            </div>
+                            <div style="padding-top: 6px; border-top: 1px dashed var(--color-border); text-align: right;">
+                                ${actionHtml}
+                            </div>
+                        </article>`;
+                }).join("");
+                wireArchiveButtons(mobileCards);
             }
         }
 

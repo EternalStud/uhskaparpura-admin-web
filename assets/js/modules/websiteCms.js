@@ -2,7 +2,7 @@
 
 import { apiRequest } from "../../../services/api.js";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612141610";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151330";
 
 const escHtml = (val) => String(val == null ? "" : val)
     .replace(/&/g, "&amp;")
@@ -114,7 +114,7 @@ export async function initWebsiteCms({ userRole } = {}) {
         state.pendingNoticeFileB64 = "";
         state.pendingNoticeFileName = "";
         if (noticeFileInput) noticeFileInput.value = "";
-        if (noticeFileStatus) noticeFileStatus.textContent = "";
+        if (noticeFileStatus) noticeFileStatus.textContent = "No file selected";
 
         q("#cms-notice-form-heading").textContent = notice ? "Edit Notice" : "Publish New Notice";
         q("#cms-notice-id").value = notice ? notice.id : "";
@@ -240,6 +240,10 @@ export async function initWebsiteCms({ userRole } = {}) {
     });
     q("#btn-cancel-notice")?.addEventListener("click", () => {
         noticeEditor.style.display = "none";
+    });
+
+    q("#btn-cms-notice-file")?.addEventListener("click", () => {
+        noticeFileInput?.click();
     });
 
     noticeFileInput?.addEventListener("change", async (e) => {
@@ -941,7 +945,10 @@ export async function initWebsiteCms({ userRole } = {}) {
 
     const renderGallery = () => {
         const totalMedia = state.galleryCategories.reduce((sum, c) => sum + (c.photos ? c.photos.length : 0), 0);
-        if (galleryBadge) galleryBadge.textContent = String(totalMedia);
+        if (galleryBadge) {
+            galleryBadge.textContent = String(totalMedia);
+            galleryBadge.style.display = "inline-flex";
+        }
 
         if (albumSelect) {
             if (!state.galleryCategories.length) {
@@ -1139,6 +1146,17 @@ export async function initWebsiteCms({ userRole } = {}) {
         showToast("Website CMS refreshed.", "success");
     });
 
-    // Load initial tab (Notices) in background without blocking Portal Control
+    // Load initial tab (Notices) in background and pre-warm gallery count silently
     await loadNotices(false);
+    void apiRequest("portal.gallery.list").then((res) => {
+        if (res && res.success && Array.isArray(res.categories)) {
+            state.galleryCategories = res.categories;
+            state.galleryLoaded = true;
+            if (galleryBadge) {
+                const cnt = res.categories.reduce((s, c) => s + (c.photos ? c.photos.length : 0), 0);
+                galleryBadge.textContent = String(cnt);
+                galleryBadge.style.display = "inline-flex";
+            }
+        }
+    }).catch(() => {});
 }

@@ -186,7 +186,7 @@ function applyFiltersAndRender() {
                         <td>${student.motherName}</td>
                         <td style="font-family: monospace;">${student.mobile}</td>
                         <td style="font-size: 0.85rem; color: var(--color-muted);">${student.address}</td>
-                        <td class="col-center" style="font-weight: 600;">Class ${student.className}</td>
+                        <td class="col-center" style="font-weight: 600; white-space: nowrap;">Class ${student.className}</td>
                         <td class="col-center">${student.section}</td>
                         <td>${student.stream || "-"}</td>
                     </tr>`;
@@ -203,6 +203,11 @@ function applyFiltersAndRender() {
                 </div>`;
         } else {
             mobileWorkspace.innerHTML = filtered.map(student => {
+                const rawMob = String(student.mobile || "").trim();
+                const cleanDigits = rawMob.replace(/[^\d+]/g, "");
+                const mobileHtml = cleanDigits.length >= 10
+                    ? `<a href="tel:${cleanDigits}" style="color: var(--color-primary); font-family: monospace; font-weight: 700; text-decoration: none;">📞 ${rawMob}</a>`
+                    : `<span style="font-family: monospace;">${rawMob || "Not Provided"}</span>`;
                 return `
                     <div class="student-mobile-card">
                         <div class="mobile-card-header">
@@ -210,12 +215,12 @@ function applyFiltersAndRender() {
                                 <span class="mobile-card-roll" style="font-size: 0.75rem; font-weight: 700; color: var(--color-muted); text-transform: uppercase;">Roll No: ${student.rollNo}</span>
                                 <span class="mobile-card-name" style="font-size: 0.95rem; font-weight: 600; color: var(--color-text); margin-top: 2px;">${student.studentName}</span>
                             </div>
-                            <span class="badge badge-purple" style="background: rgba(79, 70, 229, 0.1); color: var(--color-primary); font-weight: 600; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem;">Class ${student.className}-${student.section}</span>
+                            <span class="badge badge-purple" style="background: rgba(79, 70, 229, 0.1); color: var(--color-primary); font-weight: 600; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; white-space: nowrap;">Class ${student.className}-${student.section}</span>
                         </div>
                         <div class="mobile-card-details" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--color-muted); margin-top: 8px;">
                             <div><strong>Father's Name:</strong> ${student.fatherName}</div>
                             <div><strong>Mother's Name:</strong> ${student.motherName}</div>
-                            <div><strong>Mobile No:</strong> <span style="font-family: monospace;">${student.mobile}</span></div>
+                            <div><strong>Mobile No:</strong> ${mobileHtml}</div>
                             <div><strong>Address:</strong> ${student.address}</div>
                             ${student.stream ? `<div><strong>Stream:</strong> ${student.stream}</div>` : ''}
                         </div>

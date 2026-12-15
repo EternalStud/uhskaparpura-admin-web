@@ -2,7 +2,7 @@
     <header id="navbar-portal-control"></header>
     
     <main class="dashboard-main subject-tag-main">
-        <div class="subject-tag-container" style="max-width: 800px; margin: 0 auto; padding: 0 16px;">
+        <div class="subject-tag-container" style="max-width: 1120px; margin: 0 auto; padding: 0 16px;">
             <!-- Breadcrumbs -->
             <nav class="breadcrumb-nav" aria-label="Breadcrumb">
                 <ol class="breadcrumb">
@@ -154,20 +154,23 @@
                     </div>
 
                     <!-- 3 Asset Slots Grid (Signatures & Stamp) -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+                    <div class="portal-assets-grid">
                         <!-- Teacher Signature Slot -->
                         <div style="border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; background: var(--color-surface); text-align: center; display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">वर्ग शिक्षक हस्ताक्षर (Teacher Sig)</h4>
                                 <p style="font-size: 0.75rem; color: var(--color-muted); margin-bottom: 8px;">Uses Class / Stream / Section selected above</p>
-                                <div id="preview-teacher-sig" class="portal-preview-box" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
-                                    <span style="font-size: 0.8rem; color: #475569;">No Signature</span>
+                                <div id="preview-teacher-sig" class="portal-preview-box" style="height: 76px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--color-border); border-radius: 8px; margin-bottom: 12px; padding: 6px;">
+                                    <span style="font-size: 0.8rem;">No Signature</span>
                                 </div>
                             </div>
                             <input type="file" id="file-teacher-sig" accept="image/*" style="display: none;">
                             <div class="portal-asset-actions" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-secondary" id="btn-upload-teacher-sig" style="padding: 6px 12px; font-size: 0.8rem;">Upload</button>
-                                <button type="button" class="btn btn-danger" id="btn-remove-teacher-sig" style="padding: 6px 12px; font-size: 0.8rem; display: none;">Remove</button>
+                                <button type="button" class="btn btn-secondary cms-btn-sm" id="btn-upload-teacher-sig">
+                                    <span class="material-symbols-rounded" style="font-size: 1rem;">upload</span>
+                                    Upload
+                                </button>
+                                <button type="button" class="btn btn-danger cms-btn-sm" id="btn-remove-teacher-sig" style="display: none;">Remove</button>
                             </div>
                         </div>
 
@@ -176,14 +179,17 @@
                             <div>
                                 <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">विद्यालय मोहर (Rubber Stamp)</h4>
                                 <p style="font-size: 0.75rem; color: var(--color-muted); margin-bottom: 8px;">(Rectangular: 320×160 px)</p>
-                                <div id="preview-school-stamp" class="portal-preview-box" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
-                                    <span style="font-size: 0.8rem; color: #475569;">No Stamp</span>
+                                <div id="preview-school-stamp" class="portal-preview-box" style="height: 76px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--color-border); border-radius: 8px; margin-bottom: 12px; padding: 6px;">
+                                    <span style="font-size: 0.8rem;">No Stamp</span>
                                 </div>
                             </div>
                             <input type="file" id="file-school-stamp" accept="image/*" style="display: none;">
                             <div class="portal-asset-actions" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-secondary" id="btn-upload-school-stamp" style="padding: 6px 12px; font-size: 0.8rem;">Upload</button>
-                                <button type="button" class="btn btn-danger" id="btn-remove-school-stamp" style="padding: 6px 12px; font-size: 0.8rem; display: none;">Remove</button>
+                                <button type="button" class="btn btn-secondary cms-btn-sm" id="btn-upload-school-stamp">
+                                    <span class="material-symbols-rounded" style="font-size: 1rem;">upload</span>
+                                    Upload
+                                </button>
+                                <button type="button" class="btn btn-danger cms-btn-sm" id="btn-remove-school-stamp" style="display: none;">Remove</button>
                             </div>
                         </div>
 
@@ -192,14 +198,17 @@
                             <div>
                                 <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 4px;">प्रधानाध्यापक हस्ताक्षर (HM Sig)</h4>
                                 <p style="font-size: 0.75rem; color: var(--color-muted); margin-bottom: 8px;">(Predefined: 320×110 px)</p>
-                                <div id="preview-hm-sig" class="portal-preview-box" style="height: 70px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border); border-radius: 6px; margin-bottom: 12px; background: #fff; padding: 4px;">
-                                    <span style="font-size: 0.8rem; color: #475569;">No Signature</span>
+                                <div id="preview-hm-sig" class="portal-preview-box" style="height: 76px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--color-border); border-radius: 8px; margin-bottom: 12px; padding: 6px;">
+                                    <span style="font-size: 0.8rem;">No Signature</span>
                                 </div>
                             </div>
                             <input type="file" id="file-hm-sig" accept="image/*" style="display: none;">
                             <div class="portal-asset-actions" style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-secondary" id="btn-upload-hm-sig" style="padding: 6px 12px; font-size: 0.8rem;">Upload</button>
-                                <button type="button" class="btn btn-danger" id="btn-remove-hm-sig" style="padding: 6px 12px; font-size: 0.8rem; display: none;">Remove</button>
+                                <button type="button" class="btn btn-secondary cms-btn-sm" id="btn-upload-hm-sig">
+                                    <span class="material-symbols-rounded" style="font-size: 1rem;">upload</span>
+                                    Upload
+                                </button>
+                                <button type="button" class="btn btn-danger cms-btn-sm" id="btn-remove-hm-sig" style="display: none;">Remove</button>
                             </div>
                         </div>
                     </div>
@@ -256,7 +265,7 @@
                         </button>
                         <button type="button" class="cms-tab-btn" data-cms-tab="gallery" role="tab" aria-selected="false">
                             <span>🖼️ Gallery</span>
-                            <span class="cms-count-pill" id="cms-badge-gallery">0</span>
+                            <span class="cms-count-pill" id="cms-badge-gallery" style="display: none;">0</span>
                         </button>
                     </div>
 
@@ -327,9 +336,15 @@
                                     <input type="url" id="cms-notice-pdf-url" class="form-control" placeholder="https://drive.google.com/...">
                                 </div>
                                 <div class="cms-field">
-                                    <label for="cms-notice-file">Or Upload PDF / Image (Max 4 MB)</label>
-                                    <input type="file" id="cms-notice-file" accept=".pdf,image/jpeg,image/png,image/webp" class="form-control" style="padding: 6px 10px;">
-                                    <span id="cms-notice-file-status" style="font-size: 0.74rem; color: var(--color-primary);"></span>
+                                    <label for="btn-cms-notice-file">Or Upload PDF / Image (Max 4 MB)</label>
+                                    <input type="file" id="cms-notice-file" accept=".pdf,image/jpeg,image/png,image/webp" style="display: none;">
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <button type="button" id="btn-cms-notice-file" class="btn btn-secondary cms-btn-sm">
+                                            <span class="material-symbols-rounded" style="font-size: 1rem;">attach_file</span>
+                                            Choose PDF / Image
+                                        </button>
+                                        <span id="cms-notice-file-status" style="font-size: 0.76rem; color: var(--color-primary); word-break: break-all;">No file selected</span>
+                                    </div>
                                 </div>
                                 <div class="cms-field cms-field-full" style="flex-direction: row; align-items: center; justify-content: space-between; padding-top: 4px;">
                                     <label for="cms-notice-active" style="margin: 0; font-size: 0.84rem; color: var(--color-text);">Visible on Public Website</label>
@@ -653,10 +668,10 @@
                         </button>
                     </div>
 
-                    <!-- Per-Session Breakdown Table -->
+                    <!-- Per-Session Breakdown (Desktop Table + Mobile Cards) -->
                     <div style="margin-bottom: 20px;">
                         <h4 style="font-size: 0.92rem; font-weight: 700; margin: 0 0 10px 0; color: var(--color-text);">Live Sessions Breakdown</h4>
-                        <div style="overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <div class="session-desktop-table" style="overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md);">
                             <table class="data-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
                                 <thead>
                                     <tr style="background: var(--color-surface-strong); border-bottom: 1.5px solid var(--color-border);">
@@ -674,6 +689,9 @@
                                     <tr><td colspan="8" style="padding: 20px; text-align: center; color: var(--color-muted);">Loading session stats...</td></tr>
                                 </tbody>
                             </table>
+                        </div>
+                        <div id="archive-sessions-mobile" class="session-mobile-cards">
+                            <div style="padding: 16px; text-align: center; color: var(--color-muted); font-size: 0.85rem;">Loading session stats...</div>
                         </div>
                     </div>
 

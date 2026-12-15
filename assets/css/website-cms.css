@@ -406,6 +406,72 @@
     object-fit: cover;
 }
 
+#cms-hm-photo-preview {
+    height: 210px;
+}
+
+#cms-hm-photo-preview img {
+    object-fit: contain;
+    object-position: center top;
+}
+
+#cms-staff-photo-preview img {
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+/* Report Card 3-Col Grid + Dropzone States */
+.portal-assets-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.portal-preview-box {
+    background: var(--color-surface-strong);
+    color: var(--color-text-muted);
+}
+
+.portal-preview-box.has-asset {
+    background: #ffffff;
+}
+
+/* Session Rollover Responsive Switch (Desktop Table vs Mobile Cards) */
+.session-mobile-cards {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.session-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.session-stat-cell {
+    background: var(--color-surface-strong);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    text-align: center;
+}
+
+.session-stat-cell span {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+}
+
+.session-stat-cell strong {
+    display: block;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--color-text);
+    margin-top: 2px;
+}
+
 /* Stats KPI Row & Sub-tabs */
 .cms-kpi-row {
     display: grid;
@@ -627,6 +693,29 @@
     .cms-toolbar {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .cms-filter-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cms-filter-chip {
+        text-align: center;
+        padding: 4px 6px;
+    }
+
+    .portal-assets-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .session-desktop-table {
+        display: none;
+    }
+
+    .session-mobile-cards {
+        display: flex;
     }
 
     .cms-toolbar > button {

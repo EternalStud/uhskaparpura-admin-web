@@ -272,10 +272,30 @@
     background: #475569;
 }
 
-/* Keep signature & stamp previews on clean white background for ink contrast */
-:root[data-theme="dark"] #preview-teacher-sig,
-:root[data-theme="dark"] #preview-school-stamp,
-:root[data-theme="dark"] #preview-hm-sig {
+:root[data-theme="dark"] .btn-secondary {
+    background: #1E293B;
+    color: var(--color-text);
+    border-color: #334155;
+}
+
+:root[data-theme="dark"] .btn-secondary:hover {
+    background: #334155;
+}
+
+:root[data-theme="dark"] .btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #FCA5A5;
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* Keep empty signature/stamp dropzones dark-friendly; turn white ONLY when an asset image is present */
+:root[data-theme="dark"] .portal-preview-box {
+    background: #0F172A !important;
+    color: var(--color-muted) !important;
+    border-color: #334155 !important;
+}
+
+:root[data-theme="dark"] .portal-preview-box.has-asset {
     background: #FFFFFF !important;
     color: #475569 !important;
 }
