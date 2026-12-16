@@ -14,7 +14,8 @@ const QUICK_ROUTES = [
     { hash: "#/registration-mgmt", label: "Registration Verification", icon: "app_registration", roles: ["ADMIN", "HM", "TEACHER"] },
     { hash: "#/sync-schooldb", label: "Sync SchoolDB", icon: "sync", roles: ["ADMIN"] },
     { hash: "#/exam-control", label: "Exam Lock Control", icon: "lock_open", roles: ["ADMIN", "HM"] },
-    { hash: "#/portal-control", label: "School Web Portal", icon: "language", roles: ["ADMIN", "HM"] }
+    { hash: "#/portal-control", label: "School Web Portal", icon: "language", roles: ["ADMIN", "HM"] },
+    { hash: "#/portal-control", label: "Notice Board", icon: "campaign", roles: ["TEACHER"] }
 ];
 
 let globalShortcutsBound = false;

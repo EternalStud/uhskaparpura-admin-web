@@ -1,12 +1,12 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161600";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161625";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161600";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161625";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612161600";
-import { initWebsiteCms } from "./websiteCms.js?t=202612161600";
+import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612161625";
+import { initWebsiteCms } from "./websiteCms.js?t=202612161625";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -20,6 +20,38 @@ export const initPortalControlView = async () => {
     const navbarContainer = document.querySelector("#navbar-portal-control");
     if (navbarContainer) {
         renderNavbar(navbarContainer);
+    }
+
+    const sessionUser = getSession();
+    const userRole = String(sessionUser?.user?.role || "").trim().toUpperCase();
+    const userName = String(sessionUser?.user?.name || "").trim();
+    const userEmail = String(sessionUser?.user?.email || "").trim();
+
+    if (userRole === "TEACHER") {
+        const tabsBar = document.querySelector(".portal-main-tabs");
+        const settingsTab = document.querySelector("#portal-tab-settings");
+        const cmsTab = document.querySelector("#portal-tab-cms");
+        const archiveTab = document.querySelector("#portal-tab-archive");
+        if (tabsBar) tabsBar.style.display = "none";
+        if (settingsTab) {
+            settingsTab.classList.remove("active");
+            settingsTab.style.display = "none";
+        }
+        if (archiveTab) {
+            archiveTab.classList.remove("active");
+            archiveTab.style.display = "none";
+        }
+        if (cmsTab) cmsTab.classList.add("active");
+
+        const crumb = document.querySelector(".breadcrumb-item.active");
+        const h1 = document.querySelector(".subject-tag-title-area h1");
+        const sub = document.querySelector(".subject-tag-title-area .subtitle");
+        if (crumb) crumb.textContent = "Notice Board";
+        if (h1) h1.textContent = "सूचना पट्ट प्रबंधन (School Notice Board)";
+        if (sub) sub.textContent = "विद्यालय की सार्वजनिक वेबसाइट पर महत्वपूर्ण सूचनाएँ प्रकाशित एवं प्रबंधित करें।";
+
+        await initWebsiteCms({ userRole, userName, userEmail, portalLinks: {} });
+        return;
     }
 
     const toggleAdmission = document.querySelector("#toggle-admission-open");
@@ -523,9 +555,6 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
         setupAssetControl("hm-sig", "report_card_hm_sig", "HM Signature")
     ];
 
-    const sessionUser = getSession();
-    const userRole = String(sessionUser?.user?.role || "").trim().toUpperCase();
-
     const archiveTabBtn = document.querySelector("#portal-main-tab-archive");
     const archiveCard = document.querySelector("#session-archive-manager-card");
     if (userRole === "ADMIN") {
@@ -549,7 +578,7 @@ const optimizeImageForPrint = (base64Str, maxDim = 800) => {
 
         if (tabName === "cms" && !cmsInitialized) {
             cmsInitialized = true;
-            void initWebsiteCms({ userRole, portalLinks });
+            void initWebsiteCms({ userRole, userName, userEmail, portalLinks });
         } else if (tabName === "archive" && userRole === "ADMIN" && !archiveInitialized) {
             archiveInitialized = true;
             void initSessionArchiveManager();

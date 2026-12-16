@@ -1,6 +1,6 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612161600";
+import { renderNavbar } from "../../components/navbar.js?t=202612161625";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612161600";
+import { navigateTo } from "./router.js?t=202612161625";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
 import { apiRequest } from "../../services/api.js";
@@ -182,9 +182,9 @@ export async function initDashboardView() {
 
         const visibleCards = modules.filter(module => {
             if (module.hidden) return false;
-            // Hide result generation card for TEACHERs
+            // Hide Admin/HM-only modules from TEACHERs (allow portal-control as Notice Board)
             if (userRole === "TEACHER") {
-                if (module.action === "result-generation" || module.action === "sync-schooldb" || module.action === "exam-control" || module.action === "portal-control") {
+                if (module.action === "result-generation" || module.action === "sync-schooldb" || module.action === "exam-control") {
                     return false;
                 }
             }
@@ -192,11 +192,25 @@ export async function initDashboardView() {
             if (module.action === "sync-schooldb" && userRole !== "ADMIN") {
                 return false;
             }
-            // Exam Lock and Portal Control is ADMIN and HM only
-            if ((module.action === "exam-control" || module.action === "portal-control") && userRole !== "ADMIN" && userRole !== "HM") {
+            // Exam Lock is ADMIN and HM only
+            if (module.action === "exam-control" && userRole !== "ADMIN" && userRole !== "HM") {
+                return false;
+            }
+            // Portal Control is ADMIN, HM, and TEACHER (Notice Board)
+            if (module.action === "portal-control" && userRole !== "ADMIN" && userRole !== "HM" && userRole !== "TEACHER") {
                 return false;
             }
             return true;
+        }).map((module) => {
+            if (userRole === "TEACHER" && module.action === "portal-control") {
+                return {
+                    ...module,
+                    title: "Notice Board",
+                    description: "Publish & manage school website notices.",
+                    icon: "campaign"
+                };
+            }
+            return module;
         });
 
         actions.replaceChildren(...visibleCards.map(createCard));

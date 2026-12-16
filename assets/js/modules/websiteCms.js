@@ -2,7 +2,7 @@
 
 import { apiRequest } from "../../../services/api.js";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161600";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161625";
 
 const DEFAULT_GALLERY_URL = "https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing";
 
@@ -139,14 +139,26 @@ const openPhotoPreviewModal = (src, caption = "Photo Preview") => {
     document.body.appendChild(overlay);
 };
 
-export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
+export async function initWebsiteCms({ userRole = "", userName = "", userEmail = "", portalLinks = {} } = {}) {
     const card = document.querySelector("#website-cms-card");
     if (!card) return;
     if (card.dataset.cmsInitialized === "1") return;
     card.dataset.cmsInitialized = "1";
 
     const q = (sel) => card.querySelector(sel);
-    const canWrite = userRole === "ADMIN" || userRole === "HM";
+    const isAdminOrHm = userRole === "ADMIN" || userRole === "HM";
+    const isTeacher = userRole === "TEACHER";
+    const canWriteNotices = isAdminOrHm || isTeacher;
+
+    const canManageNotice = (n) => {
+        if (isAdminOrHm) return true;
+        if (!isTeacher) return false;
+        const authorNorm = String(n?.teacher || "").trim().toLowerCase();
+        if (!authorNorm) return false;
+        const nameNorm = String(userName || "").trim().toLowerCase();
+        const emailNorm = String(userEmail || "").trim().toLowerCase();
+        return Boolean((nameNorm && authorNorm === nameNorm) || (emailNorm && authorNorm === emailNorm));
+    };
 
     const state = {
         activeTab: "notices",
@@ -163,11 +175,29 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
         statsLoaded: false
     };
 
+    if (isTeacher) {
+        const innerTabBar = q(".cms-tab-bar");
+        const pPanel = q("#cms-panel-principal");
+        const sPanel = q("#cms-panel-shortcuts");
+        const cmsTitle = q(".cms-title");
+        const cmsSubtitle = q(".cms-subtitle");
+        if (innerTabBar) innerTabBar.style.display = "none";
+        if (pPanel) pPanel.style.display = "none";
+        if (sPanel) sPanel.style.display = "none";
+        if (cmsTitle) {
+            cmsTitle.innerHTML = `<span class="material-symbols-rounded" style="color: var(--color-primary);">campaign</span> सूचना पट्ट (Notice Board)`;
+        }
+        if (cmsSubtitle) {
+            cmsSubtitle.textContent = "Publish notices with optional PDF/image attachments straight to the public school website.";
+        }
+    }
+
     const setWriteDisabledState = () => {
         const roBanner = q("#cms-readonly-banner");
-        if (roBanner) roBanner.style.display = canWrite ? "none" : "flex";
+        if (roBanner) roBanner.style.display = canWriteNotices ? "none" : "flex";
         card.querySelectorAll(".cms-write-control").forEach((el) => {
-            if (canWrite) {
+            const allowEl = el.closest("#cms-panel-notices") ? canWriteNotices : isAdminOrHm;
+            if (allowEl) {
                 el.removeAttribute("disabled");
                 if (el.dataset.prevDisplay) {
                     el.style.display = el.dataset.prevDisplay;
@@ -277,10 +307,12 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
                     </div>
                     <div class="cms-card-footer">
                         ${pdfHref ? `<a href="${escHtml(pdfHref)}" target="_blank" rel="noopener noreferrer" class="cms-pill" style="text-decoration: none;">📎 Attachment</a>` : `<span style="font-size: 0.75rem; color: var(--color-text-muted);">${escHtml(n.teacher || "")}</span>`}
+                        ${canManageNotice(n) ? `
                         <div class="cms-card-actions cms-write-control">
                             <button type="button" class="btn btn-ghost cms-btn-sm btn-edit-notice" data-id="${escHtml(n.id)}">Edit</button>
                             <button type="button" class="btn cms-btn-sm cms-btn-danger-soft btn-del-notice" data-id="${escHtml(n.id)}">Delete</button>
                         </div>
+                        ` : (n.teacher ? `<span style="font-size: 0.72rem; color: var(--color-text-muted);">Posted by ${escHtml(n.teacher)}</span>` : "")}
                     </div>
                 </article>
             `;
@@ -659,19 +691,20 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
     // CMS INNER TAB SWITCHING & REFRESH
     // =====================================================================
     const switchTab = (tabName) => {
-        state.activeTab = tabName;
+        const targetTab = (isTeacher && tabName !== "notices") ? "notices" : tabName;
+        state.activeTab = targetTab;
         card.querySelectorAll("[data-cms-tab]").forEach((btn) => {
-            const isActive = btn.dataset.cmsTab === tabName;
+            const isActive = btn.dataset.cmsTab === targetTab;
             btn.classList.toggle("active", isActive);
             btn.setAttribute("aria-selected", isActive ? "true" : "false");
         });
         card.querySelectorAll(".cms-panel").forEach((panel) => {
-            panel.classList.toggle("active", panel.id === `cms-panel-${tabName}`);
+            panel.classList.toggle("active", panel.id === `cms-panel-${targetTab}`);
         });
 
-        if (tabName === "notices") void loadNotices(false);
-        else if (tabName === "principal") void loadPrincipal(false);
-        else if (tabName === "shortcuts") void loadStatsSummary(false);
+        if (targetTab === "notices") void loadNotices(false);
+        else if (targetTab === "principal") void loadPrincipal(false);
+        else if (targetTab === "shortcuts") void loadStatsSummary(false);
     };
 
     card.querySelectorAll("[data-cms-tab]").forEach((btn) => {
