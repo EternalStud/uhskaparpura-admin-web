@@ -1,11 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161400";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161430";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161400";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161430";
 
 // Local state variables
 let dropdownSubjects = [];  // Available subjects for selected class & stream
@@ -148,34 +148,45 @@ const deriveMaxMarks = (classNum, subjectId) => {
 };
 
 /**
- * Filters #filter-exam dynamically for the selected class (Teachers only see OPEN exams for that class).
+ * Filters #filter-exam dynamically for the selected class — shows ONLY unlocked/OPEN exams for that class.
  */
 const populateExamsForSelectedClass = (classVal = "") => {
     const examSelect = document.querySelector("#filter-exam");
-    if (!examSelect || !Array.isArray(cachedExamsList) || !cachedExamsList.length) return;
+    if (!examSelect) return;
 
-    const sessionObj = getSession();
-    const role = (sessionObj?.user?.role || "").toUpperCase();
-    const isTeacher = role === "TEACHER";
     const cleanClass = String(classVal || "").replace(/[^\d]/g, "");
-    const previousValue = examSelect.value;
+    if (!cleanClass) {
+        examSelect.innerHTML = '<option value="">Select Class first</option>';
+        examSelect.value = "";
+        examSelect.disabled = true;
+        return;
+    }
 
-    const visibleExams = cachedExamsList.filter(exam => {
-        if (!isTeacher) return true;
-        if (cleanClass && exam.classLocks && exam.classLocks[cleanClass]) {
+    if (!Array.isArray(cachedExamsList) || !cachedExamsList.length) {
+        examSelect.innerHTML = '<option value="">Loading exams...</option>';
+        examSelect.disabled = true;
+        return;
+    }
+
+    const previousValue = examSelect.value;
+    const openExams = cachedExamsList.filter(exam => {
+        if (exam.classLocks && exam.classLocks[cleanClass]) {
             return exam.classLocks[cleanClass] === "OPEN";
         }
         return exam.status === "OPEN";
     });
 
-    const opts = visibleExams.map(exam => {
-        const clsStatus = (cleanClass && exam.classLocks && exam.classLocks[cleanClass]) ? exam.classLocks[cleanClass] : exam.status;
-        const suffix = (!isTeacher && clsStatus === "CLOSED") ? " (Locked)" : "";
-        return `<option value="${exam.name}">${exam.name}${suffix}</option>`;
-    }).join("");
+    if (openExams.length === 0) {
+        examSelect.innerHTML = `<option value="">No open exams for Class ${cleanClass}</option>`;
+        examSelect.value = "";
+        examSelect.disabled = true;
+        return;
+    }
 
+    const opts = openExams.map(exam => `<option value="${exam.name}">${exam.name}</option>`).join("");
     examSelect.innerHTML = '<option value="">Select Exam</option>' + opts;
-    if (previousValue && visibleExams.some(ex => ex.name === previousValue)) {
+    examSelect.disabled = false;
+    if (previousValue && openExams.some(ex => ex.name === previousValue)) {
         examSelect.value = previousValue;
     }
 };

@@ -60,10 +60,10 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161400";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161430";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161400";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161430";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -282,7 +282,7 @@ const updateResultSelectionUi = () => {
     const selText = document.querySelector("#result-selection-count-text");
     const clearBtn = document.querySelector("#btn-result-clear-selection");
     if (selBar) {
-        selBar.style.display = totalVisible > 0 ? "flex" : "none";
+        selBar.style.display = (totalVisible > 0 && (currentViewMode === "cards" || visibleSelected > 0)) ? "flex" : "none";
     }
     if (selText) {
         selText.textContent = visibleSelected > 0 ? `${visibleSelected} of ${totalVisible} selected` : `Select students to print HD cards`;
@@ -1626,6 +1626,18 @@ const renderTable = () => {
 // ═══════════════════════════════════════════
 //  CLASS 9-10 (Junior) BSEB Layout
 // ═══════════════════════════════════════════
+const getDivisionPillHtml = (division, result) => {
+    const label = String(division || result || "-").trim();
+    const low = label.toLowerCase();
+    let cls = "res-div-other";
+    if (low.includes("1st") || low.includes("first")) cls = "res-div-1st";
+    else if (low.includes("2nd") || low.includes("second")) cls = "res-div-2nd";
+    else if (low.includes("3rd") || low.includes("third")) cls = "res-div-3rd";
+    else if (low.includes("fail")) cls = "res-div-fail";
+    else if (low.includes("compart")) cls = "res-div-comp";
+    return `<span class="res-div-pill ${cls}">${label}</span>`;
+};
+
 const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     // 6 fixed standard BSEB Class 9-10 slots (OPT SUB and OPT.SUB(VOC.) removed as requested)
     const juniorSlots = [
@@ -1661,19 +1673,19 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     if (hasPrac) {
         // ── Three-row header (for Practical/Internal exams) ──
         row1 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
-            <th rowspan="3" style="${TH_C} width: 32px;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
-            <th rowspan="3" style="${TH_C} width: 3%;">SL NO</th>
-            <th rowspan="3" style="${TH_C} width: 4%;">ROLL NO.</th>
-            <th rowspan="3" style="${TH_C} width: 4%;">CLASS</th>
-            <th rowspan="3" style="${TH} width: 15%;">STUDENT NAME</th>
-            <th rowspan="3" style="${TH} width: 13%;">MOTHER'S NAME</th>
-            <th rowspan="3" style="${TH} width: 13%;">FATHER'S NAME</th>
-            <th rowspan="3" style="${TH_C} width: 3%;">GENDER</th>
-            <th colspan="6" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB}">MARKS OBTAINED(THEORY)</th>
-            <th colspan="3" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB}">MARKS OBTAINED (INTERNAL ASSEMENT & PRACTICAL)</th>
-            <th rowspan="3" style="${TH_C} width: 7%; ${BL}">AGGREGATE</th>
-            <th rowspan="3" style="${TH_C} width: 7%;">RESULT</th>
-            <th rowspan="3" style="${TH_C} width: 6%;">ACTION</th>
+            <th rowspan="3" style="${TH_C} width: 34px; white-space: nowrap;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
+            <th rowspan="3" style="${TH_C} white-space: nowrap;">SL NO</th>
+            <th rowspan="3" style="${TH_C} white-space: nowrap;">ROLL NO.</th>
+            <th rowspan="3" style="${TH_C} white-space: nowrap;">CLASS</th>
+            <th rowspan="3" style="${TH} min-width: 165px;">STUDENT NAME</th>
+            <th rowspan="3" style="${TH} min-width: 135px;">MOTHER'S NAME</th>
+            <th rowspan="3" style="${TH} min-width: 135px;">FATHER'S NAME</th>
+            <th rowspan="3" style="${TH_C} white-space: nowrap;">GENDER</th>
+            <th colspan="6" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} white-space: nowrap;">MARKS OBTAINED (THEORY)</th>
+            <th colspan="3" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} white-space: nowrap;">MARKS OBTAINED (INTERNAL ASSESSMENT & PRACTICAL)</th>
+            <th rowspan="3" style="${TH_C} ${BL} white-space: nowrap;">AGGREGATE</th>
+            <th rowspan="3" style="${TH_C} white-space: nowrap;">RESULT</th>
+            <th rowspan="3" style="${TH_C} white-space: nowrap;">ACTION</th>
         </tr>`;
 
         // Row 2: theory labels and practical category labels
@@ -1698,18 +1710,18 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     } else {
         // ── Two-row header (for Theory-only exams) ──
         row1 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
-            <th rowspan="2" style="${TH_C} width: 32px;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
-            <th rowspan="2" style="${TH_C} width: 3%;">SL NO</th>
-            <th rowspan="2" style="${TH_C} width: 4%;">ROLL NO.</th>
-            <th rowspan="2" style="${TH_C} width: 4%;">CLASS</th>
-            <th rowspan="2" style="${TH} width: 17%;">STUDENT NAME</th>
-            <th rowspan="2" style="${TH} width: 14%;">MOTHER'S NAME</th>
-            <th rowspan="2" style="${TH} width: 14%;">FATHER'S NAME</th>
-            <th rowspan="2" style="${TH_C} width: 4%;">GENDER</th>
-            <th colspan="6" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB}">MARKS OBTAINED(THEORY)</th>
-            <th rowspan="2" style="${TH_C} width: 7%; ${BL}">AGGREGATE</th>
-            <th rowspan="2" style="${TH_C} width: 7%;">RESULT</th>
-            <th rowspan="2" style="${TH_C} width: 6%;">ACTION</th>
+            <th rowspan="2" style="${TH_C} width: 34px; white-space: nowrap;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
+            <th rowspan="2" style="${TH_C} white-space: nowrap;">SL NO</th>
+            <th rowspan="2" style="${TH_C} white-space: nowrap;">ROLL NO.</th>
+            <th rowspan="2" style="${TH_C} white-space: nowrap;">CLASS</th>
+            <th rowspan="2" style="${TH} min-width: 170px;">STUDENT NAME</th>
+            <th rowspan="2" style="${TH} min-width: 140px;">MOTHER'S NAME</th>
+            <th rowspan="2" style="${TH} min-width: 140px;">FATHER'S NAME</th>
+            <th rowspan="2" style="${TH_C} white-space: nowrap;">GENDER</th>
+            <th colspan="6" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} white-space: nowrap;">MARKS OBTAINED (THEORY)</th>
+            <th rowspan="2" style="${TH_C} ${BL} white-space: nowrap;">AGGREGATE</th>
+            <th rowspan="2" style="${TH_C} white-space: nowrap;">RESULT</th>
+            <th rowspan="2" style="${TH_C} white-space: nowrap;">ACTION</th>
         </tr>`;
 
         row2 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
@@ -1763,9 +1775,9 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
             <td style="${TD_C} font-weight: 600;">${index + 1}</td>
             <td style="${TD_C} font-weight: 600;">${res.rollNo}</td>
             <td style="${TD_C} font-weight: 600;">${classNumeral}</td>
-            <td style="${TD} font-weight: 600; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.studentName}">${res.studentName}</td>
-            <td style="${TD} font-size: 0.9em; color: var(--color-muted); max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.motherName || ""}">${res.motherName || ""}</td>
-            <td style="${TD} font-size: 0.9em; color: var(--color-muted); max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${res.fatherName || ""}">${res.fatherName || ""}</td>
+            <td style="${TD} font-weight: 600; white-space: nowrap;">${res.studentName}</td>
+            <td style="${TD} font-size: 0.9em; color: var(--color-muted); white-space: nowrap;">${res.motherName || ""}</td>
+            <td style="${TD} font-size: 0.9em; color: var(--color-muted); white-space: nowrap;">${res.fatherName || ""}</td>
             <td style="${TD_C} font-weight: 600;">${genderText}</td>
             
             <td style="${TD_C} font-weight: 600; ${BL}">${milTheory}</td>
@@ -1787,7 +1799,7 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
         }
         rowHtml += `
             <td style="${TD_C} font-weight: 700; ${BL}">${res.grandTotal}</td>
-            <td style="${TD_C} ${resultBadgeStyle}">${res.division || res.result}</td>
+            <td style="${TD_C}">${getDivisionPillHtml(res.division, res.result)}</td>
             <td style="${TD_C}">
                 <button class="btn-print-card" data-student-id="${res.studentId}" style="padding: 4px 8px; font-size: 0.78rem; font-weight: 600; background: var(--color-primary); color: white; border: none; border-radius: var(--radius-xs); cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -1838,17 +1850,17 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
 
     // ── Row 1 ──
     let headerRow = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
-        <th rowspan="2" style="${TH_C} width: 32px;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
-        <th rowspan="2" style="${TH_C} width: 4%;">Roll no.</th>
-        <th rowspan="2" style="${TH_C} width: 4%;">Class</th>
-        <th rowspan="2" style="${TH} width: 18%;">Student's Name<br>Mother's Name<br>Father's Name</th>
-        <th rowspan="2" style="${TH_C} width: 4%;">M/F</th>
-        <th colspan="4" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} width: 16%;">Compulsory Language Subjects</th>
-        <th colspan="${electiveColSpan}" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} width: 36%;">Elective Subjects</th>
-        <th colspan="${additionalColSpan}" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} width: 10%;">Additional Subjects</th>
-        <th rowspan="2" style="${TH_C} width: 8%; ${BL}">Aggregate & Result</th>
-        <th rowspan="2" style="${TH_C} width: 10%;">Result</th>
-        <th rowspan="2" style="${TH_C} width: 6%;">Action</th>
+        <th rowspan="2" style="${TH_C} width: 34px; white-space: nowrap;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
+        <th rowspan="2" style="${TH_C} white-space: nowrap;">Roll no.</th>
+        <th rowspan="2" style="${TH_C} white-space: nowrap;">Class</th>
+        <th rowspan="2" style="${TH} min-width: 175px;">Student's Name<br>Mother's Name<br>Father's Name</th>
+        <th rowspan="2" style="${TH_C} white-space: nowrap;">M/F</th>
+        <th colspan="4" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} white-space: nowrap;">Compulsory Language Subjects</th>
+        <th colspan="${electiveColSpan}" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} white-space: nowrap;">Elective Subjects</th>
+        <th colspan="${additionalColSpan}" style="padding: 8px; font-weight: 700; color: var(--color-text); text-align: center; ${BL} ${BB} white-space: nowrap;">Additional Subjects</th>
+        <th rowspan="2" style="${TH_C} ${BL} white-space: nowrap;">Aggregate</th>
+        <th rowspan="2" style="${TH_C} white-space: nowrap;">Result</th>
+        <th rowspan="2" style="${TH_C} white-space: nowrap;">Action</th>
     </tr>`;
 
     // ── Row 2: Sub-headers ──
@@ -1966,7 +1978,7 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
             <td style="${TD_C}"><input type="checkbox" class="batch-chk result-row-chk" data-student-id="${res.studentId}" ${selectedResultIds.has(String(res.studentId)) ? "checked" : ""}></td>
             <td style="${TD_C} font-weight: 600; color: var(--color-primary);">${res.rollNo}</td>
             <td style="${TD_C} font-weight: 600; color: var(--color-primary);">${activeClassVal}</td>
-            <td style="${TD} line-height: 1.3; max-width: 0;">${combinedName}</td>
+            <td style="${TD} line-height: 1.3; min-width: 175px;">${combinedName}</td>
             <td style="${TD_C} font-weight: 600;">${genderText}</td>`;
 
         // Compulsory Language 1
@@ -2007,7 +2019,7 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
 
         rowHtml += `
             <td style="${TD_C} font-weight: 700; ${BL}">${res.grandTotal}</td>
-            <td style="${TD_C} ${resultBadgeStyle}">${res.division || res.result}</td>
+            <td style="${TD_C}">${getDivisionPillHtml(res.division, res.result)}</td>
             <td style="${TD_C}">
                 <button class="btn-print-card" data-student-id="${res.studentId}" style="padding: 4px 8px; font-size: 0.78rem; font-weight: 600; background: var(--color-primary); color: white; border: none; border-radius: var(--radius-xs); cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>

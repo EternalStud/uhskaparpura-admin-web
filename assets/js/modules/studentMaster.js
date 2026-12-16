@@ -2,11 +2,13 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161400";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161430";
 
 let rawStudents = [];
 let isLoaded = false;
+let activeCardKey = "";
+let activeStreamFilter = "";
 
 /**
  * Calculates and renders class-wise statistics for the loaded students.
@@ -23,10 +25,14 @@ const calculateAndRenderStats = (students) => {
 
     const groups = {};
 
+    const grandSummary = document.querySelector("#sm-grand-summary");
+    let totalAll = 0;
+    let totalBoys = 0;
+    let totalGirls = 0;
+
     students.forEach(s => {
         const cls = String(s.className || "").trim();
         const stream = String(s.stream || "").trim();
-        const sec = String(s.section || "").trim();
         const gender = String(s.genderName || "").trim().toLowerCase();
 
         // Determine group key & display title
@@ -44,6 +50,7 @@ const calculateAndRenderStats = (students) => {
 
         if (!groups[key]) {
             groups[key] = {
+                key,
                 title: displayTitle,
                 classNum: cls,
                 stream: stream,
@@ -59,11 +66,18 @@ const calculateAndRenderStats = (students) => {
 
         if (isBoy) {
             g.boys++;
+            totalBoys++;
         } else if (isGirl) {
             g.girls++;
+            totalGirls++;
         }
         g.total++;
+        totalAll++;
     });
+
+    if (grandSummary) {
+        grandSummary.innerHTML = `<span>Total: ${totalAll}</span><span>&bull;</span><span>Boys: ${totalBoys}</span><span>&bull;</span><span>Girls: ${totalGirls}</span>`;
+    }
 
     // Sort: Class 9 -> Class 10 -> Class 11 -> Class 12
     const sortedKeys = Object.keys(groups).sort((a, b) => {
@@ -82,9 +96,10 @@ const calculateAndRenderStats = (students) => {
 
     gridContainer.innerHTML = sortedKeys.map(key => {
         const g = groups[key];
+        const isActive = activeCardKey === g.key;
         return `
-            <div style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px 14px; text-align: left;">
-                <h4 style="margin: 0 0 8px 0; font-size: 0.88rem; font-weight: 700; color: var(--color-primary); border-bottom: 1px solid var(--color-border); padding-bottom: 5px;">
+            <button type="button" class="sm-stat-card${isActive ? " is-active" : ""}" data-card-key="${g.key}" data-class="${g.classNum}" data-stream="${g.stream || ""}">
+                <h4 style="margin: 0 0 8px 0; font-size: 0.86rem; font-weight: 700; color: var(--color-primary); border-bottom: 1px solid var(--color-border); padding-bottom: 5px;">
                     ${g.title}
                 </h4>
                 <div style="display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; color: var(--color-text);">
@@ -101,9 +116,34 @@ const calculateAndRenderStats = (students) => {
                         <strong style="font-weight: 800; color: var(--color-primary);">${g.total}</strong>
                     </div>
                 </div>
-            </div>
+            </button>
         `;
     }).join("");
+
+    gridContainer.querySelectorAll(".sm-stat-card").forEach(cardBtn => {
+        cardBtn.addEventListener("click", () => {
+            const key = cardBtn.dataset.cardKey || "";
+            const clsVal = cardBtn.dataset.class || "";
+            const strmVal = cardBtn.dataset.stream || "";
+            const classSelect = document.querySelector("#filter-class");
+            if (activeCardKey === key) {
+                activeCardKey = "";
+                activeStreamFilter = "";
+                if (classSelect) classSelect.value = "";
+            } else {
+                activeCardKey = key;
+                activeStreamFilter = strmVal;
+                if (classSelect) classSelect.value = clsVal;
+            }
+            calculateAndRenderStats(rawStudents);
+            applyFiltersAndRender();
+        });
+    });
+
+    const resetBtn = document.querySelector("#sm-reset-card-filter");
+    if (resetBtn) {
+        resetBtn.style.display = activeCardKey ? "inline-flex" : "none";
+    }
 
     statsPanel.style.display = "block";
 };
@@ -150,6 +190,11 @@ function applyFiltersAndRender() {
             return false;
         }
 
+        // 1b. Stream filter from clicked stat card
+        if (activeStreamFilter && String(student.stream || "").trim().toLowerCase() !== activeStreamFilter.toLowerCase()) {
+            return false;
+        }
+
         // 2. Name search
         if (nameSearch && !student.studentName.toLowerCase().includes(nameSearch)) {
             return false;
@@ -178,17 +223,26 @@ function applyFiltersAndRender() {
                 </tr>`;
         } else {
             tbody.innerHTML = filtered.map(student => {
+                const rawMob = String(student.mobile || "").trim();
+                const cleanDigits = rawMob.replace(/[^\d+]/g, "");
+                const mobileCell = cleanDigits.length >= 10
+                    ? `<a href="tel:${cleanDigits}" style="color: var(--color-primary); font-family: monospace; font-weight: 600; text-decoration: none;">${rawMob}</a>`
+                    : `<span style="font-family: monospace; color: var(--color-muted);">${rawMob || "-"}</span>`;
+                const streamVal = String(student.stream || "").trim();
+                const streamCls = streamVal.toLowerCase().includes("sci")
+                    ? "is-science"
+                    : (streamVal.toLowerCase().includes("art") ? "is-arts" : "is-none");
                 return `
                     <tr>
-                        <td class="col-center" style="font-weight: 700;">${student.rollNo}</td>
+                        <td class="col-center" style="font-weight: 700; font-variant-numeric: tabular-nums;">${student.rollNo}</td>
                         <td style="font-weight: 600;">${student.studentName}</td>
                         <td>${student.fatherName}</td>
                         <td>${student.motherName}</td>
-                        <td style="font-family: monospace;">${student.mobile}</td>
+                        <td>${mobileCell}</td>
                         <td style="font-size: 0.85rem; color: var(--color-muted);">${student.address}</td>
-                        <td class="col-center" style="font-weight: 600; white-space: nowrap;">Class ${student.className}</td>
-                        <td class="col-center">${student.section}</td>
-                        <td>${student.stream || "-"}</td>
+                        <td class="col-center"><span class="sm-class-pill">Class ${student.className}</span></td>
+                        <td class="col-center"><span class="sm-sec-pill">${student.section || "-"}</span></td>
+                        <td><span class="sm-stream-pill ${streamCls}">${streamVal || "-"}</span></td>
                     </tr>`;
             }).join("");
         }
@@ -246,6 +300,8 @@ export async function initStudentMasterView() {
         // Clear state
         rawStudents = [];
         isLoaded = false;
+        activeCardKey = "";
+        activeStreamFilter = "";
         const statsPanel = document.querySelector("#stats-panel");
         if (statsPanel) statsPanel.style.display = "none";
 
@@ -268,9 +324,23 @@ export async function initStudentMasterView() {
 
         if (classSelect) {
             classSelect.addEventListener("change", () => {
-                if (isLoaded) applyFiltersAndRender();
+                activeCardKey = "";
+                activeStreamFilter = "";
+                if (isLoaded) {
+                    calculateAndRenderStats(rawStudents);
+                    applyFiltersAndRender();
+                }
             });
         }
+        document.querySelector("#sm-reset-card-filter")?.addEventListener("click", () => {
+            activeCardKey = "";
+            activeStreamFilter = "";
+            if (classSelect) classSelect.value = "";
+            if (isLoaded) {
+                calculateAndRenderStats(rawStudents);
+                applyFiltersAndRender();
+            }
+        });
         let searchTimeout;
         if (nameInput) {
             nameInput.addEventListener("input", () => {
@@ -289,41 +359,46 @@ export async function initStudentMasterView() {
             });
         }
 
+        const loadStudentsBySelectedYear = async ({ silentToast = false } = {}) => {
+            const academicYear = academicYearInput?.value.trim();
+            if (!academicYear) {
+                if (!silentToast) showToast("Please enter an Academic Year.", "error");
+                return;
+            }
+
+            if (skeleton) skeleton.style.display = "flex";
+            if (tableContainer) tableContainer.style.display = "none";
+            if (mobileWorkspace) mobileWorkspace.style.display = "none";
+            if (btnGo) btnGo.disabled = true;
+
+            try {
+                const response = await apiRequest(`student.master.load?academicYear=${academicYear}`);
+                if (response.success && response.students) {
+                    rawStudents = response.students;
+                    isLoaded = true;
+                    if (!silentToast) showToast(`Successfully loaded ${rawStudents.length} student records.`, "success");
+                } else {
+                    throw new Error(response.error || "Failed to load master student records.");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Could not retrieve student list.", "error");
+            } finally {
+                if (btnGo) btnGo.disabled = false;
+                if (skeleton) skeleton.style.display = "none";
+                if (tableContainer) tableContainer.style.display = "block";
+                if (mobileWorkspace) mobileWorkspace.style.display = "flex";
+                calculateAndRenderStats(rawStudents);
+                applyFiltersAndRender();
+            }
+        };
+
         if (btnGo) {
-            btnGo.onclick = async () => {
-                const academicYear = academicYearInput?.value.trim();
-                if (!academicYear) {
-                    showToast("Please enter an Academic Year.", "error");
-                    return;
-                }
-
-                if (skeleton) skeleton.style.display = "flex";
-                if (tableContainer) tableContainer.style.display = "none";
-                if (mobileWorkspace) mobileWorkspace.style.display = "none";
-                btnGo.disabled = true;
-
-                try {
-                    const response = await apiRequest(`student.master.load?academicYear=${academicYear}`);
-                    if (response.success && response.students) {
-                        rawStudents = response.students;
-                        isLoaded = true;
-                        showToast(`Successfully loaded ${rawStudents.length} student records.`, "success");
-                    } else {
-                        throw new Error(response.error || "Failed to load master student records.");
-                    }
-                } catch (err) {
-                    console.error(err);
-                    showToast("Could not retrieve student list.", "error");
-                } finally {
-                    btnGo.disabled = false;
-                    if (skeleton) skeleton.style.display = "none";
-                    if (tableContainer) tableContainer.style.display = "block";
-                    if (mobileWorkspace) mobileWorkspace.style.display = "flex";
-                    calculateAndRenderStats(rawStudents);
-                    applyFiltersAndRender();
-                }
-            };
+            btnGo.onclick = () => void loadStudentsBySelectedYear({ silentToast: false });
         }
+
+        // Auto-load default Current Academic Session so Student Master shows data right away
+        await loadStudentsBySelectedYear({ silentToast: true });
 
     } catch (error) {
         console.error(error);

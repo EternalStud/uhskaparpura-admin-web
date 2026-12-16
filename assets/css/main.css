@@ -440,9 +440,9 @@ textarea:focus-visible {
 }
 
 .subject-tag-main {
-    width: 98% !important;
-    max-width: 98% !important;
-    padding: 12px 16px !important;
+    width: min(1600px, 100%) !important;
+    max-width: 1600px !important;
+    padding: 20px 28px 40px !important;
     margin: 0 auto !important;
     min-width: 0;
 }
@@ -566,7 +566,7 @@ textarea:focus-visible {
 }
 
 .filters-toolbar select,
-.filters-toolbar input {
+.filters-toolbar input:not([type="checkbox"]) {
     height: 44px;
     padding: 0 14px;
     border-radius: var(--radius-md);
@@ -579,7 +579,7 @@ textarea:focus-visible {
 }
 
 .filters-toolbar select:focus,
-.filters-toolbar input:focus {
+.filters-toolbar input:not([type="checkbox"]):focus {
     outline: none;
     border-color: var(--color-primary);
     box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
@@ -1203,7 +1203,7 @@ textarea:focus-visible {
         grid-column: 1 / -1 !important;
     }
     .filters-toolbar select,
-    .filters-toolbar input {
+    .filters-toolbar input:not([type="checkbox"]) {
         height: 40px !important;
         padding: 0 10px !important;
         font-size: 0.86rem !important;

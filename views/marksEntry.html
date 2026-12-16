@@ -40,13 +40,6 @@
                         <select id="filter-academic-year" name="academicYear" required></select>
                     </label>
 
-                    <label class="filter-field" for="filter-exam">
-                        <span class="filter-label">Exam Name</span>
-                        <select id="filter-exam" name="examName" required>
-                            <option value="">Select Exam</option>
-                        </select>
-                    </label>
-
                     <label class="filter-field" for="filter-class">
                         <span class="filter-label">Class</span>
                         <select id="filter-class" name="class" required>
@@ -55,6 +48,13 @@
                             <option value="10">Class 10</option>
                             <option value="11">Class 11</option>
                             <option value="12">Class 12</option>
+                        </select>
+                    </label>
+
+                    <label class="filter-field" for="filter-exam">
+                        <span class="filter-label">Exam Name</span>
+                        <select id="filter-exam" name="examName" required disabled>
+                            <option value="">Select Class first</option>
                         </select>
                     </label>
 

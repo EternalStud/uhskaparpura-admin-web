@@ -41,18 +41,18 @@
 
                     <div class="filter-field filter-field-full">
                         <span class="filter-label">Classes</span>
-                        <div class="class-checkboxes" style="display: flex; justify-content: space-around; gap: 12px; align-items: center; height: 42px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
-                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--color-text);">
-                                <input type="checkbox" name="classes" value="9" style="width: 16px; height: 16px; accent-color: var(--color-primary);" checked> 9
+                        <div class="class-checkboxes" style="display: flex; justify-content: space-between; gap: 14px; align-items: center; height: 44px; min-width: 240px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); flex-wrap: nowrap;">
+                            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--color-text); white-space: nowrap;">
+                                <input type="checkbox" name="classes" value="9" style="width: 16px; height: 16px; accent-color: var(--color-primary); margin: 0;" checked> 9
                             </label>
-                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--color-text);">
-                                <input type="checkbox" name="classes" value="10" style="width: 16px; height: 16px; accent-color: var(--color-primary);"> 10
+                            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--color-text); white-space: nowrap;">
+                                <input type="checkbox" name="classes" value="10" style="width: 16px; height: 16px; accent-color: var(--color-primary); margin: 0;"> 10
                             </label>
-                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--color-text);">
-                                <input type="checkbox" name="classes" value="11" style="width: 16px; height: 16px; accent-color: var(--color-primary);"> 11
+                            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--color-text); white-space: nowrap;">
+                                <input type="checkbox" name="classes" value="11" style="width: 16px; height: 16px; accent-color: var(--color-primary); margin: 0;"> 11
                             </label>
-                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--color-text);">
-                                <input type="checkbox" name="classes" value="12" style="width: 16px; height: 16px; accent-color: var(--color-primary);"> 12
+                            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--color-text); white-space: nowrap;">
+                                <input type="checkbox" name="classes" value="12" style="width: 16px; height: 16px; accent-color: var(--color-primary); margin: 0;"> 12
                             </label>
                         </div>
                     </div>
@@ -168,3 +168,34 @@
         </div>
     </main>
 </div>
+
+<style>
+.res-div-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.res-div-1st { background: rgba(16, 185, 129, 0.14); color: #047857; border: 1px solid rgba(16, 185, 129, 0.3); }
+.res-div-2nd { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; border: 1px solid rgba(59, 130, 246, 0.3); }
+.res-div-3rd { background: rgba(245, 158, 11, 0.15); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35); }
+.res-div-fail { background: rgba(239, 68, 68, 0.14); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.3); }
+.res-div-comp { background: rgba(234, 88, 12, 0.14); color: #c2410c; border: 1px solid rgba(234, 88, 12, 0.3); }
+.res-div-other { background: rgba(100, 116, 139, 0.14); color: var(--color-muted); border: 1px solid var(--color-border); }
+
+:root[data-theme="dark"] .res-div-1st { color: #6ee7b7; background: rgba(16, 185, 129, 0.2); }
+:root[data-theme="dark"] .res-div-2nd { color: #93c5fd; background: rgba(59, 130, 246, 0.2); }
+:root[data-theme="dark"] .res-div-3rd { color: #fcd34d; background: rgba(245, 158, 11, 0.2); }
+:root[data-theme="dark"] .res-div-fail { color: #fca5a5; background: rgba(239, 68, 68, 0.2); }
+:root[data-theme="dark"] .res-div-comp { color: #fdba74; background: rgba(234, 88, 12, 0.2); }
+
+:root[data-theme="dark"] #toggle-view-table.active,
+:root[data-theme="dark"] #toggle-view-cards.active {
+    background: #1e293b !important;
+    color: #a5b4fc !important;
+}
+</style>
