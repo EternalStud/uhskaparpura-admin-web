@@ -114,11 +114,24 @@
                     </button>
                 </div>
 
+                <!-- Selection Bar (Visible on Mobile or when items checked) -->
+                <div id="regSelectionBar" class="batch-selection-bar" style="display: none;">
+                    <label class="batch-select-all-label">
+                        <input type="checkbox" id="chkRegSelectAllMobile" class="batch-chk">
+                        <span>Select All</span>
+                    </label>
+                    <span id="regSelectionCountText" class="batch-selection-count">0 selected</span>
+                    <button type="button" id="btnRegClearSelection" class="btn-selection-clear">Clear</button>
+                </div>
+
                 <!-- Desktop Table View (Submitted) -->
                 <div class="table-responsive desktop-only-view" id="regDesktopTableWrapper" style="overflow-x: auto;">
                     <table class="table" style="width: 100%; border-collapse: collapse; text-align: left;">
                         <thead>
                             <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.9rem;">
+                                <th style="padding: 12px 10px; width: 42px; text-align: center;">
+                                    <input type="checkbox" id="chkRegSelectAll" class="batch-chk" title="Select all visible registrations">
+                                </th>
                                 <th style="padding: 12px 15px;">Reg ID</th>
                                 <th style="padding: 12px 15px;">Roll No</th>
                                 <th style="padding: 12px 15px;">Student Name</th>
@@ -131,7 +144,7 @@
                         </thead>
                         <tbody id="regListTableBody">
                             <tr>
-                                <td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</td>
+                                <td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</td>
                             </tr>
                         </tbody>
                     </table>

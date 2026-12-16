@@ -62,7 +62,7 @@
                             <thead>
                                 <tr style="border-bottom: 2px solid var(--color-border); background: var(--color-background);">
                                     <th style="padding: 14px 16px; font-weight: 700; color: var(--color-text);">Exam Name</th>
-                                    <th style="padding: 14px 16px; font-weight: 700; color: var(--color-text); text-align: center;">Entry Lock Status</th>
+                                    <th style="padding: 14px 16px; font-weight: 700; color: var(--color-text); text-align: center;">Master &amp; Class-wise Lock (9–12)</th>
                                     <th style="padding: 14px 16px; font-weight: 700; color: var(--color-text); text-align: right;">Actions</th>
                                 </tr>
                             </thead>
@@ -381,5 +381,86 @@ input:checked + .slider:before {
 }
 .status-closed {
     color: var(--color-error);
+}
+
+/* Class-wise Exam Lock Pills (9, 10, 11, 12) */
+.exam-lock-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.class-lock-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.class-lock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+}
+
+.class-lock-pill:active {
+    transform: scale(0.95);
+}
+
+.class-lock-pill.is-open {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border-color: rgba(16, 185, 129, 0.38);
+}
+
+.class-lock-pill.is-closed {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+:root[data-theme="dark"] .class-lock-pill.is-open {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.42);
+}
+
+:root[data-theme="dark"] .class-lock-pill.is-closed {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.42);
+}
+
+@media (max-width: 680px) {
+    .exam-lock-stack {
+        width: 100%;
+        align-items: stretch;
+    }
+    .exam-lock-stack > div:first-child {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+    }
+    .class-lock-pills {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+    .class-lock-pill {
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 0.72rem;
+    }
 }
 </style>

@@ -131,9 +131,19 @@
                                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
                                 <rect x="6" y="14" width="12" height="8"/>
                             </svg>
-                            Print All Cards
+                            <span id="print-all-cards-label">Print All Cards</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Batch Selection Bar -->
+                <div id="result-selection-bar" class="batch-selection-bar" style="display: none; margin-bottom: 12px;">
+                    <label class="batch-select-all-label">
+                        <input type="checkbox" id="chk-result-select-all-bar" class="batch-chk">
+                        <span>Select All</span>
+                    </label>
+                    <span id="result-selection-count-text" class="batch-selection-count">0 selected</span>
+                    <button type="button" id="btn-result-clear-selection" class="btn-selection-clear">Clear</button>
                 </div>
 
                 <!-- Live Results Table Container (Desktop) -->

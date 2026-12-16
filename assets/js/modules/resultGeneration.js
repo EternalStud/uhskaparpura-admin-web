@@ -60,10 +60,10 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151600";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161400";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612151600";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161400";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -256,7 +256,86 @@ const syncReportCardAssetsFromApi = async ({ force = false } = {}) => {
 let currentResults = [];
 let activeClassVal = null;
 let searchQuery = "";
+let currentFilteredResultStudents = [];
+const selectedResultIds = new Set();
 let currentViewMode = window.innerWidth < 768 ? "cards" : "table";
+
+const updateResultSelectionUi = () => {
+    const visibleList = currentFilteredResultStudents || [];
+    const totalVisible = visibleList.length;
+    const visibleSelected = visibleList.filter(s => selectedResultIds.has(String(s.studentId))).length;
+    const allChecked = totalVisible > 0 && visibleSelected === totalVisible;
+    const someChecked = visibleSelected > 0 && visibleSelected < totalVisible;
+
+    const chkHead = document.querySelector("#chk-result-select-all");
+    const chkBar = document.querySelector("#chk-result-select-all-bar");
+    if (chkHead) {
+        chkHead.checked = allChecked;
+        chkHead.indeterminate = someChecked;
+    }
+    if (chkBar) {
+        chkBar.checked = allChecked;
+        chkBar.indeterminate = someChecked;
+    }
+
+    const selBar = document.querySelector("#result-selection-bar");
+    const selText = document.querySelector("#result-selection-count-text");
+    const clearBtn = document.querySelector("#btn-result-clear-selection");
+    if (selBar) {
+        selBar.style.display = totalVisible > 0 ? "flex" : "none";
+    }
+    if (selText) {
+        selText.textContent = visibleSelected > 0 ? `${visibleSelected} of ${totalVisible} selected` : `Select students to print HD cards`;
+    }
+    if (clearBtn) {
+        clearBtn.style.display = visibleSelected > 0 ? "inline-flex" : "none";
+    }
+
+    const printLabel = document.querySelector("#print-all-cards-label");
+    if (printLabel) {
+        const activeData = currentResults.find(r => r.classVal === activeClassVal);
+        const totalInClass = activeData?.studentResults?.length || totalVisible;
+        const selectedInClass = (activeData?.studentResults || visibleList).filter(s => selectedResultIds.has(String(s.studentId))).length;
+        printLabel.textContent = selectedInClass > 0
+            ? `Print Selected (${selectedInClass})`
+            : `Print All Cards (${totalInClass})`;
+    }
+};
+
+const toggleAllVisibleResultSelection = (checked) => {
+    const visibleList = currentFilteredResultStudents || [];
+    visibleList.forEach(s => {
+        const sid = String(s.studentId || "");
+        if (!sid) return;
+        if (checked) selectedResultIds.add(sid);
+        else selectedResultIds.delete(sid);
+    });
+    document.querySelectorAll(".result-row-chk").forEach(cb => {
+        cb.checked = !!checked;
+    });
+    updateResultSelectionUi();
+};
+
+const wireResultRowCheckboxes = () => {
+    const chkHead = document.querySelector("#chk-result-select-all");
+    if (chkHead) {
+        chkHead.onchange = (e) => toggleAllVisibleResultSelection(e.target.checked);
+    }
+    document.querySelectorAll(".result-row-chk").forEach(cb => {
+        cb.onclick = (e) => e.stopPropagation();
+        cb.onchange = (e) => {
+            const sid = String(e.target.dataset.studentId || "");
+            if (!sid) return;
+            if (e.target.checked) selectedResultIds.add(sid);
+            else selectedResultIds.delete(sid);
+            document.querySelectorAll(`.result-row-chk[data-student-id="${CSS.escape(sid)}"]`).forEach(other => {
+                other.checked = e.target.checked;
+            });
+            updateResultSelectionUi();
+        };
+    });
+    updateResultSelectionUi();
+};
 
 
 
@@ -1064,8 +1143,11 @@ const handlePrintAllReportCards = async () => {
 
     clearAssetRegistry();
 
+    const selectedInClass = activeData.studentResults.filter(s => selectedResultIds.has(String(s.studentId)));
+    const targetStudents = selectedInClass.length > 0 ? selectedInClass : activeData.studentResults;
+
     let allCardsHtml = "";
-    activeData.studentResults.forEach(student => {
+    targetStudents.forEach(student => {
         const studentStream = student.stream || streamName;
         const cardHtml = isSenior
             ? generateSeniorReportCardHtml(student, examName, year, activeClassVal, studentStream, BSEB_LOGO_B64, cachedAssets)
@@ -1073,7 +1155,8 @@ const handlePrintAllReportCards = async () => {
         allCardsHtml += cardHtml;
     });
 
-    await openPrintWindow(allCardsHtml, `All_ReportCards_Class_${activeClassVal}_${examName}`);
+    const docPrefix = selectedInClass.length > 0 ? `Selected_${selectedInClass.length}_ReportCards` : "All_ReportCards";
+    await openPrintWindow(allCardsHtml, `${docPrefix}_Class_${activeClassVal}_${examName}`);
 };
 
 
@@ -1185,6 +1268,7 @@ const renderTabs = () => {
 
         btn.addEventListener("click", () => {
             activeClassVal = classRes.classVal;
+            selectedResultIds.clear();
             renderTabs();
             renderTable();
         });
@@ -1375,13 +1459,16 @@ const renderCardsView = (container, activeSubjects, filteredStudents) => {
         cardsHtml += `
         <div class="mobile-student-card" style="background-color: var(--color-card); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 12px; transition: transform 0.2s, box-shadow 0.2s;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                <div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="background: rgba(99, 102, 241, 0.14); color: var(--color-primary); font-weight: 800; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem;">Roll #${stud.rollNo}</span>
-                        <span style="font-weight: 800; font-size: 1.05rem; color: var(--color-text);">${stud.studentName}</span>
-                    </div>
-                    <div style="font-size: 0.8rem; color: var(--color-muted); margin-top: 4px;">
-                        Father: ${stud.fatherName || '-'} | Gender: ${stud.gender || '-'}
+                <div style="display: flex; align-items: flex-start; gap: 10px;">
+                    <input type="checkbox" class="batch-chk result-row-chk" data-student-id="${stud.studentId}" ${selectedResultIds.has(String(stud.studentId)) ? "checked" : ""} style="margin-top: 4px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span style="background: rgba(99, 102, 241, 0.14); color: var(--color-primary); font-weight: 800; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem;">Roll #${stud.rollNo}</span>
+                            <span style="font-weight: 800; font-size: 1.05rem; color: var(--color-text);">${stud.studentName}</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--color-muted); margin-top: 4px;">
+                            Father: ${stud.fatherName || '-'} | Gender: ${stud.gender || '-'}
+                        </div>
                     </div>
                 </div>
                 <span style="background: ${divBg}; color: ${divColor}; font-weight: 800; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; white-space: nowrap;">
@@ -1488,6 +1575,7 @@ const renderTable = () => {
     if (statsSummary) {
         statsSummary.textContent = `${filteredStudents.length} Students Listed`;
     }
+    currentFilteredResultStudents = filteredStudents;
 
 // View Mode Toggle Display
     if (currentViewMode === "cards") {
@@ -1531,6 +1619,7 @@ const renderTable = () => {
             renderJuniorTable(thead, tbody, activeSubjects, filteredStudents);
         }
     }
+    wireResultRowCheckboxes();
 };
 
 
@@ -1572,6 +1661,7 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     if (hasPrac) {
         // ── Three-row header (for Practical/Internal exams) ──
         row1 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
+            <th rowspan="3" style="${TH_C} width: 32px;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
             <th rowspan="3" style="${TH_C} width: 3%;">SL NO</th>
             <th rowspan="3" style="${TH_C} width: 4%;">ROLL NO.</th>
             <th rowspan="3" style="${TH_C} width: 4%;">CLASS</th>
@@ -1608,6 +1698,7 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     } else {
         // ── Two-row header (for Theory-only exams) ──
         row1 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
+            <th rowspan="2" style="${TH_C} width: 32px;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
             <th rowspan="2" style="${TH_C} width: 3%;">SL NO</th>
             <th rowspan="2" style="${TH_C} width: 4%;">ROLL NO.</th>
             <th rowspan="2" style="${TH_C} width: 4%;">CLASS</th>
@@ -1668,6 +1759,7 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
         const engTheory = getScore(res.subjectScores, engId, "theoryObt");
 
         let rowHtml = `<tr style="border-bottom: 1px solid var(--color-border); ${index % 2 === 0 ? 'background: #FFFFFF;' : 'background: #F9FAFB;'}">
+            <td style="${TD_C}"><input type="checkbox" class="batch-chk result-row-chk" data-student-id="${res.studentId}" ${selectedResultIds.has(String(res.studentId)) ? "checked" : ""}></td>
             <td style="${TD_C} font-weight: 600;">${index + 1}</td>
             <td style="${TD_C} font-weight: 600;">${res.rollNo}</td>
             <td style="${TD_C} font-weight: 600;">${classNumeral}</td>
@@ -1746,6 +1838,7 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
 
     // ── Row 1 ──
     let headerRow = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
+        <th rowspan="2" style="${TH_C} width: 32px;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
         <th rowspan="2" style="${TH_C} width: 4%;">Roll no.</th>
         <th rowspan="2" style="${TH_C} width: 4%;">Class</th>
         <th rowspan="2" style="${TH} width: 18%;">Student's Name<br>Mother's Name<br>Father's Name</th>
@@ -1870,6 +1963,7 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
         }
 
         let rowHtml = `<tr style="border-bottom: 1px solid var(--color-border); ${index % 2 === 0 ? 'background: #FFFFFF;' : 'background: #F9FAFB;'}">
+            <td style="${TD_C}"><input type="checkbox" class="batch-chk result-row-chk" data-student-id="${res.studentId}" ${selectedResultIds.has(String(res.studentId)) ? "checked" : ""}></td>
             <td style="${TD_C} font-weight: 600; color: var(--color-primary);">${res.rollNo}</td>
             <td style="${TD_C} font-weight: 600; color: var(--color-primary);">${activeClassVal}</td>
             <td style="${TD} line-height: 1.3; max-width: 0;">${combinedName}</td>
@@ -1977,6 +2071,7 @@ const handleGenerateResults = async () => {
         });
 
         if (response.success && response.classesResults) {
+            selectedResultIds.clear();
             currentResults = response.classesResults;
 
             if (currentResults.length > 0) {
@@ -2664,6 +2759,8 @@ export async function initResultGenerationView() {
         if (printAllBtn) {
             printAllBtn.addEventListener("click", handlePrintAllReportCards);
         }
+        document.querySelector("#chk-result-select-all-bar")?.addEventListener("change", (e) => toggleAllVisibleResultSelection(e.target.checked));
+        document.querySelector("#btn-result-clear-selection")?.addEventListener("click", () => toggleAllVisibleResultSelection(false));
 
         // Setup view mode toggle listeners
         const btnTable = document.querySelector("#toggle-view-table");

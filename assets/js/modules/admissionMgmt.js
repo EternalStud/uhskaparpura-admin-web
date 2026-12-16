@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612151600";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161400";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612151600";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161400";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,10 +17,11 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612151600";
+} from "./adminMediaStudio.js?t=202612161400";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
+const selectedAdmIds = new Set();
 let classWiseStats = {};
 let currentModalIndex = -1;
 let currentItem = null;
@@ -64,7 +65,10 @@ export async function initAdmissionMgmtView() {
     if (filterSession) {
         sessionSyncPromise = populateSessionSelect(filterSession);
         initialSession = filterSession.value || "";
-        filterSession.addEventListener("change", () => loadAdmissions(false));
+        filterSession.addEventListener("change", () => {
+            selectedAdmIds.clear();
+            loadAdmissions(false);
+        });
     }
     if (filterClass) filterClass.addEventListener("change", () => { renderClassWiseStats(classWiseStats); applyFilters(); });
     if (filterStream) filterStream.addEventListener("change", applyFilters);
@@ -72,7 +76,11 @@ export async function initAdmissionMgmtView() {
     if (searchInput) searchInput.addEventListener("input", applyFilters);
     if (btnRefresh) btnRefresh.addEventListener("click", () => loadAdmissions(true));
     if (btnExportExcel) btnExportExcel.addEventListener("click", handleExportAdmissionsExcel);
-    if (btnPrintAll) btnPrintAll.addEventListener("click", () => handlePrintAllAdmissions(currentFilteredAdmissions));
+    if (btnPrintAll) btnPrintAll.addEventListener("click", () => handlePrintAllAdmissions(getSelectedOrFilteredAdmissions()));
+
+    document.getElementById("chkAdmSelectAll")?.addEventListener("change", (e) => toggleAllVisibleAdmSelection(e.target.checked));
+    document.getElementById("chkAdmSelectAllMobile")?.addEventListener("change", (e) => toggleAllVisibleAdmSelection(e.target.checked));
+    document.getElementById("btnAdmClearSelection")?.addEventListener("click", () => toggleAllVisibleAdmSelection(false));
 
     // Modal header & navigation listeners
     document.getElementById("btnCloseAdmModal")?.addEventListener("click", closeModal);
@@ -286,7 +294,7 @@ function renderAdmissionsSkeleton() {
     if (tbody) {
         tbody.innerHTML = Array.from({ length: 6 }, () => `
             <tr>
-                <td colspan="8" style="padding: 8px 12px;">
+                <td colspan="9" style="padding: 8px 12px;">
                     <div class="skeleton-row" style="height: 36px;"></div>
                 </td>
             </tr>
@@ -299,7 +307,66 @@ function renderAdmissionsSkeleton() {
     }
 }
 
+function getSelectedOrFilteredAdmissions() {
+    if (selectedAdmIds.size > 0) {
+        const picked = currentFilteredAdmissions.filter(a => selectedAdmIds.has(a.applicationId));
+        if (picked.length > 0) return picked;
+    }
+    return currentFilteredAdmissions;
+}
+
+function updateAdmSelectionUi() {
+    const visibleSelected = currentFilteredAdmissions.filter(a => selectedAdmIds.has(a.applicationId)).length;
+    const totalVisible = currentFilteredAdmissions.length;
+    const allChecked = totalVisible > 0 && visibleSelected === totalVisible;
+    const someChecked = visibleSelected > 0 && visibleSelected < totalVisible;
+
+    const chkDesk = document.getElementById("chkAdmSelectAll");
+    const chkMob = document.getElementById("chkAdmSelectAllMobile");
+    if (chkDesk) {
+        chkDesk.checked = allChecked;
+        chkDesk.indeterminate = someChecked;
+    }
+    if (chkMob) {
+        chkMob.checked = allChecked;
+        chkMob.indeterminate = someChecked;
+    }
+
+    const selBar = document.getElementById("admSelectionBar");
+    const selText = document.getElementById("admSelectionCountText");
+    const clearBtn = document.getElementById("btnAdmClearSelection");
+    if (selBar) {
+        selBar.style.display = (totalVisible > 0 || visibleSelected > 0) ? "flex" : "none";
+    }
+    if (selText) {
+        selText.textContent = visibleSelected > 0 ? `${visibleSelected} of ${totalVisible} selected` : `Select students to print`;
+    }
+    if (clearBtn) {
+        clearBtn.style.display = visibleSelected > 0 ? "inline-flex" : "none";
+    }
+
+    const printBtnText = document.getElementById("printAllAdmBtnText");
+    if (printBtnText) {
+        printBtnText.textContent = visibleSelected > 0
+            ? `Print Selected (${visibleSelected})`
+            : `Print All (${totalVisible})`;
+    }
+}
+
+function toggleAllVisibleAdmSelection(checked) {
+    if (checked) {
+        currentFilteredAdmissions.forEach(a => { if (a.applicationId) selectedAdmIds.add(a.applicationId); });
+    } else {
+        currentFilteredAdmissions.forEach(a => { selectedAdmIds.delete(a.applicationId); });
+    }
+    document.querySelectorAll(".adm-row-chk").forEach(cb => {
+        cb.checked = !!checked;
+    });
+    updateAdmSelectionUi();
+}
+
 async function loadAdmissions(forceRefresh = false) {
+    if (forceRefresh) selectedAdmIds.clear();
     renderAdmissionsSkeleton();
     const selectedSession = document.getElementById("filterAdmSession")?.value || "";
     const sessParam = selectedSession ? `?session=${encodeURIComponent(selectedSession)}` : "";
@@ -307,6 +374,8 @@ async function loadAdmissions(forceRefresh = false) {
         const response = await apiRequest(`admission.getAll${sessParam}`, { bypassCache: !!forceRefresh });
         if (response && response.success) {
             allAdmissions = response.list || [];
+            const validIds = new Set(allAdmissions.map(a => a.applicationId));
+            Array.from(selectedAdmIds).forEach(id => { if (!validIds.has(id)) selectedAdmIds.delete(id); });
             classWiseStats = response.byClass || {};
             recomputeTopStats();
             syncClassFilterOptions();
@@ -420,12 +489,8 @@ function applyFilters() {
     });
 
     currentFilteredAdmissions = filtered;
-    const printBtnText = document.getElementById("printAllAdmBtnText");
-    if (printBtnText) {
-        printBtnText.textContent = `Print All (${filtered.length})`;
-    }
-
     renderTable(filtered);
+    updateAdmSelectionUi();
 }
 
 function renderTable(list) {
@@ -436,10 +501,11 @@ function renderTable(list) {
     const isAdmin = isCurrentUserAdmin();
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">No admission records match your filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">No admission records match your filter.</td></tr>`;
         if (mobileContainer) {
             mobileContainer.innerHTML = `<div class="adm-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">No admission records match your filter.</div>`;
         }
+        updateAdmSelectionUi();
         return;
     }
 
@@ -447,6 +513,7 @@ function renderTable(list) {
     let mobileHtml = "";
 
     list.forEach((item) => {
+        const isChecked = selectedAdmIds.has(item.applicationId);
         const isVerified = (item.status || "").toLowerCase() === "verified";
         const statusBadge = isVerified
             ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">✓ Verified</span>`
@@ -456,6 +523,9 @@ function renderTable(list) {
 
         desktopHtml += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 12px 10px; text-align: center;">
+                    <input type="checkbox" class="batch-chk adm-row-chk" data-appid="${escapeHtml(item.applicationId || "")}" ${isChecked ? "checked" : ""}>
+                </td>
                 <td style="padding: 12px 15px; font-weight: 700; color: #0284c7;">${escapeHtml(item.applicationId || "-")}</td>
                 <td style="padding: 12px 15px; font-weight: 600;">
                     ${escapeHtml(item.studentNameEnglish)}
@@ -478,9 +548,12 @@ function renderTable(list) {
         mobileHtml += `
             <div class="adm-mobile-card">
                 <div class="adm-mobile-card-header">
-                    <div>
-                        <div class="adm-mobile-title">${escapeHtml(item.studentNameEnglish)}</div>
-                        <div class="adm-mobile-sub">Father: ${escapeHtml(item.fatherName || "-")} | Mother: ${escapeHtml(item.motherName || "-")}</div>
+                    <div style="display: flex; align-items: flex-start; gap: 10px;">
+                        <input type="checkbox" class="batch-chk adm-row-chk" data-appid="${escapeHtml(item.applicationId || "")}" ${isChecked ? "checked" : ""} style="margin-top: 3px;">
+                        <div>
+                            <div class="adm-mobile-title">${escapeHtml(item.studentNameEnglish)}</div>
+                            <div class="adm-mobile-sub">Father: ${escapeHtml(item.fatherName || "-")} | Mother: ${escapeHtml(item.motherName || "-")}</div>
+                        </div>
                     </div>
                     <div>${statusBadge}</div>
                 </div>
@@ -531,9 +604,24 @@ function renderTable(list) {
     document.querySelectorAll(".btn-delete-adm").forEach((btn) => {
         btn.addEventListener("click", () => handleDeleteAdmission(btn.dataset.appid, decodeURIComponent(btn.dataset.name || "")));
     });
+    document.querySelectorAll(".adm-row-chk").forEach((cb) => {
+        cb.addEventListener("click", (e) => e.stopPropagation());
+        cb.addEventListener("change", (e) => {
+            const appId = e.target.dataset.appid;
+            if (!appId) return;
+            if (e.target.checked) selectedAdmIds.add(appId);
+            else selectedAdmIds.delete(appId);
+            document.querySelectorAll(`.adm-row-chk[data-appid="${CSS.escape(appId)}"]`).forEach((other) => {
+                other.checked = e.target.checked;
+            });
+            updateAdmSelectionUi();
+        });
+    });
+
     document.querySelectorAll(".btn-quick-verify-adm").forEach((btn) => {
         btn.addEventListener("click", () => quickVerify(btn.dataset.appid));
     });
+    updateAdmSelectionUi();
 }
 
 function updateModalNavControls() {
@@ -891,6 +979,7 @@ function handlePrintAllAdmissions(list) {
             </div>
             <div class="rc-strip">
                 <span>App ID: <strong>${escapeHtml(d.applicationId || "-")}</strong></span>
+                <span>Session: <strong>${escapeHtml(d.academicSession || document.getElementById("filterAdmSession")?.value || "-")}</strong></span>
                 <span>Class: <strong>Class ${escapeHtml(d.admissionClass || "-")} ${d.stream ? "(" + escapeHtml(d.stream) + ")" : ""}</strong></span>
                 <span>Status: <strong>${escapeHtml(d.status || "Pending")}</strong></span>
             </div>

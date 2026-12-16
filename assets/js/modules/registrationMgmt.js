@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612151600";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161400";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612151600";
+import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612161400";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,10 +17,11 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612151600";
+} from "./adminMediaStudio.js?t=202612161400";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
+const selectedRegIds = new Set();
 let coverageData = null;
 let currentFilteredNotFilled = [];
 let regViewMode = "submitted"; // "submitted" | "not_filled"
@@ -79,7 +80,10 @@ export async function initRegistrationMgmtView() {
     if (filterSession) {
         sessionSyncPromise = populateSessionSelect(filterSession, { registrationFormat: true });
         initialSession = filterSession.value || "";
-        filterSession.addEventListener("change", () => loadRegistrations(false));
+        filterSession.addEventListener("change", () => {
+            selectedRegIds.clear();
+            loadRegistrations(false);
+        });
     }
     if (filterClass) filterClass.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
     if (filterStream) filterStream.addEventListener("change", () => { renderClassStreamSummary(); applyFilters(); });
@@ -108,9 +112,13 @@ export async function initRegistrationMgmtView() {
     }
     if (btnPrintAll) {
         btnPrintAll.addEventListener("click", () => {
-            handlePrintAllRegistrations(currentFilteredRegistrations);
+            handlePrintAllRegistrations(getSelectedOrFilteredRegistrations());
         });
     }
+
+    document.getElementById("chkRegSelectAll")?.addEventListener("change", (e) => toggleAllVisibleRegSelection(e.target.checked));
+    document.getElementById("chkRegSelectAllMobile")?.addEventListener("change", (e) => toggleAllVisibleRegSelection(e.target.checked));
+    document.getElementById("btnRegClearSelection")?.addEventListener("click", () => toggleAllVisibleRegSelection(false));
 
     // Modal listeners
     const btnCloseModal = document.getElementById("btnCloseRegModal");
@@ -464,6 +472,65 @@ function setRegViewMode(mode) {
         if (nfMob) nfMob.style.display = "flex";
         if (exportNfBtn) exportNfBtn.style.display = "inline-flex";
     }
+    updateRegSelectionUi();
+}
+
+function getSelectedOrFilteredRegistrations() {
+    if (selectedRegIds.size > 0) {
+        const picked = currentFilteredRegistrations.filter(r => selectedRegIds.has(r.regId));
+        if (picked.length > 0) return picked;
+    }
+    return currentFilteredRegistrations;
+}
+
+function updateRegSelectionUi() {
+    const visibleSelected = currentFilteredRegistrations.filter(r => selectedRegIds.has(r.regId)).length;
+    const totalVisible = currentFilteredRegistrations.length;
+    const allChecked = totalVisible > 0 && visibleSelected === totalVisible;
+    const someChecked = visibleSelected > 0 && visibleSelected < totalVisible;
+
+    const chkDesk = document.getElementById("chkRegSelectAll");
+    const chkMob = document.getElementById("chkRegSelectAllMobile");
+    if (chkDesk) {
+        chkDesk.checked = allChecked;
+        chkDesk.indeterminate = someChecked;
+    }
+    if (chkMob) {
+        chkMob.checked = allChecked;
+        chkMob.indeterminate = someChecked;
+    }
+
+    const selBar = document.getElementById("regSelectionBar");
+    const selText = document.getElementById("regSelectionCountText");
+    const clearBtn = document.getElementById("btnRegClearSelection");
+    if (selBar) {
+        selBar.style.display = (regViewMode === "submitted" && (totalVisible > 0 || visibleSelected > 0)) ? "flex" : "none";
+    }
+    if (selText) {
+        selText.textContent = visibleSelected > 0 ? `${visibleSelected} of ${totalVisible} selected` : `Select students to print`;
+    }
+    if (clearBtn) {
+        clearBtn.style.display = visibleSelected > 0 ? "inline-flex" : "none";
+    }
+
+    const printBtnText = document.getElementById("printAllBtnText");
+    if (printBtnText) {
+        printBtnText.textContent = visibleSelected > 0
+            ? `Print Selected (${visibleSelected})`
+            : `Print All (${totalVisible})`;
+    }
+}
+
+function toggleAllVisibleRegSelection(checked) {
+    if (checked) {
+        currentFilteredRegistrations.forEach(r => { if (r.regId) selectedRegIds.add(r.regId); });
+    } else {
+        currentFilteredRegistrations.forEach(r => { selectedRegIds.delete(r.regId); });
+    }
+    document.querySelectorAll(".reg-row-chk").forEach(cb => {
+        cb.checked = !!checked;
+    });
+    updateRegSelectionUi();
 }
 
 function renderRegistrationsSkeleton() {
@@ -480,7 +547,7 @@ function renderRegistrationsSkeleton() {
     if (tbody) {
         tbody.innerHTML = Array.from({ length: 6 }, () => `
             <tr>
-                <td colspan="8" style="padding: 8px 12px;">
+                <td colspan="9" style="padding: 8px 12px;">
                     <div class="skeleton-row" style="height: 36px;"></div>
                 </td>
             </tr>
@@ -494,21 +561,29 @@ function renderRegistrationsSkeleton() {
 }
 
 async function loadRegistrations(forceRefresh = false) {
+    if (forceRefresh) selectedRegIds.clear();
     renderRegistrationsSkeleton();
     const selectedSession = document.getElementById("filterRegSession")?.value || "";
     const sessParam = selectedSession ? `?session=${encodeURIComponent(selectedSession)}` : "";
+
+    // Decoupled parallel fetch: render submitted list immediately without waiting for heavy coverage scan
+    const covPromise = apiRequest(`registration.coverage${sessParam}`, { bypassCache: !!forceRefresh })
+        .then((covRes) => {
+            coverageData = (covRes && covRes.success) ? covRes : null;
+            if (allRegistrations.length || coverageData) {
+                renderClassStreamSummary();
+                applyNotFilledFilterOnly();
+            }
+        })
+        .catch(() => { coverageData = null; });
+
     try {
-        const [response, covRes] = await Promise.all([
-            apiRequest(`registration.getAll${sessParam}`, { bypassCache: !!forceRefresh }),
-            apiRequest(`registration.coverage${sessParam}`, { bypassCache: !!forceRefresh }).catch(() => null)
-        ]);
-        if (covRes && covRes.success) {
-            coverageData = covRes;
-        } else {
-            coverageData = null;
-        }
+        const response = await apiRequest(`registration.getAll${sessParam}`, { bypassCache: !!forceRefresh });
         if (response && response.success) {
             allRegistrations = response.list || [];
+            // Prune stale IDs no longer in dataset
+            const validIds = new Set(allRegistrations.map(r => r.regId));
+            Array.from(selectedRegIds).forEach(id => { if (!validIds.has(id)) selectedRegIds.delete(id); });
             recomputeTopStats();
             renderClassStreamSummary();
             applyFilters();
@@ -519,6 +594,27 @@ async function loadRegistrations(forceRefresh = false) {
         console.error(err);
         showToast("सर्वर त्रुटि।", "error");
     }
+    await covPromise;
+}
+
+function applyNotFilledFilterOnly() {
+    const classVal = document.getElementById("filterRegClass")?.value || "";
+    const streamVal = (document.getElementById("filterRegStream")?.value || "").toLowerCase();
+    const query = (document.getElementById("searchRegInput")?.value || "").toLowerCase().trim();
+    const nfRaw = coverageData?.notFilledStudents || [];
+    const filteredNotFilled = nfRaw.filter(item => {
+        if (classVal && String(item.className) !== String(classVal)) return false;
+        if (streamVal && String(item.stream || "").toLowerCase() !== streamVal) return false;
+        if (query) {
+            const searchStr = `${item.studentName} ${item.fatherName} ${item.rollNo} ${item.studentCode} ${item.mobile || ""}`.toLowerCase();
+            if (!searchStr.includes(query)) return false;
+        }
+        return true;
+    });
+    currentFilteredNotFilled = filteredNotFilled;
+    const tabNfEl = document.getElementById("tabNotFilledCount");
+    if (tabNfEl) tabNfEl.textContent = filteredNotFilled.length;
+    renderNotFilledTable(filteredNotFilled);
 }
 
 function applyFilters() {
@@ -539,10 +635,6 @@ function applyFilters() {
     });
 
     currentFilteredRegistrations = filtered;
-    const printBtnText = document.getElementById("printAllBtnText");
-    if (printBtnText) {
-        printBtnText.textContent = `Print All (${filtered.length})`;
-    }
 
     const nfRaw = coverageData?.notFilledStudents || [];
     const filteredNotFilled = nfRaw.filter(item => {
@@ -564,6 +656,7 @@ function applyFilters() {
     renderTable(filtered);
     renderNotFilledTable(filteredNotFilled);
     setRegViewMode(regViewMode);
+    updateRegSelectionUi();
 }
 
 function renderNotFilledTable(list) {
@@ -671,10 +764,11 @@ function renderTable(list) {
     const isAdmin = isCurrentUserAdmin();
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
         if (mobileContainer) {
             mobileContainer.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</div>`;
         }
+        updateRegSelectionUi();
         return;
     }
 
@@ -682,6 +776,7 @@ function renderTable(list) {
     let mobileHtml = "";
 
     list.forEach(item => {
+        const isChecked = selectedRegIds.has(item.regId);
         const isVerified = (item.status || "").toLowerCase() === "verified";
         const statusBadge = isVerified 
             ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">✓ Verified</span>`
@@ -692,6 +787,9 @@ function renderTable(list) {
         // Desktop Row HTML
         desktopHtml += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 12px 10px; text-align: center;">
+                    <input type="checkbox" class="batch-chk reg-row-chk" data-regid="${escapeHtml(item.regId || '')}" ${isChecked ? "checked" : ""}>
+                </td>
                 <td style="padding: 12px 15px; font-weight: 700; color: #d97706;">${escapeHtml(item.regId || '-')}</td>
                 <td style="padding: 12px 15px; font-weight: 600;">${escapeHtml(item.rollNo || '-')}</td>
                 <td style="padding: 12px 15px; font-weight: 600;">
@@ -715,9 +813,12 @@ function renderTable(list) {
         mobileHtml += `
             <div class="reg-mobile-card">
                 <div class="reg-mobile-card-header">
-                    <div>
-                        <div class="reg-mobile-title">${escapeHtml(item.studentName)}</div>
-                        <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName)} | Roll: <strong>${escapeHtml(item.rollNo || '-')}</strong></div>
+                    <div style="display: flex; align-items: flex-start; gap: 10px;">
+                        <input type="checkbox" class="batch-chk reg-row-chk" data-regid="${escapeHtml(item.regId || '')}" ${isChecked ? "checked" : ""} style="margin-top: 3px;">
+                        <div>
+                            <div class="reg-mobile-title">${escapeHtml(item.studentName)}</div>
+                            <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName)} | Roll: <strong>${escapeHtml(item.rollNo || '-')}</strong></div>
+                        </div>
                     </div>
                     <div>${statusBadge}</div>
                 </div>
@@ -784,9 +885,25 @@ function renderTable(list) {
         btn.addEventListener("click", () => handleDeleteRegistration(btn.dataset.regid, decodeURIComponent(btn.dataset.name || '')));
     });
 
+    document.querySelectorAll(".reg-row-chk").forEach(cb => {
+        cb.addEventListener("click", (e) => e.stopPropagation());
+        cb.addEventListener("change", (e) => {
+            const rid = e.target.dataset.regid;
+            if (!rid) return;
+            if (e.target.checked) selectedRegIds.add(rid);
+            else selectedRegIds.delete(rid);
+            // Sync duplicate checkbox (desktop <-> mobile)
+            document.querySelectorAll(`.reg-row-chk[data-regid="${CSS.escape(rid)}"]`).forEach(other => {
+                other.checked = e.target.checked;
+            });
+            updateRegSelectionUi();
+        });
+    });
+
     document.querySelectorAll(".btn-quick-verify").forEach(btn => {
         btn.addEventListener("click", () => quickVerify(btn.dataset.regid));
     });
+    updateRegSelectionUi();
 }
 
 function updateModalNavControls() {
@@ -826,8 +943,9 @@ function openModal(regId) {
 
     // Header Badges
     document.getElementById("modalStudentTitle").textContent = `${item.studentName} - पंजीयन सत्यापन`;
+    const fallbackRegSess = toRegistrationSession(document.getElementById("filterRegSession")?.value || "") || "-";
     document.getElementById("modalRegIdBadge").textContent = item.regId || "-";
-    document.getElementById("modalSessionBadge").textContent = item.academicSession || "2026-28";
+    document.getElementById("modalSessionBadge").textContent = item.academicSession || fallbackRegSess;
     
     const statusBadge = document.getElementById("modalStatusBadge");
     if (statusBadge) {
@@ -1512,7 +1630,7 @@ function generateRegistrationReceiptPageHtml(data) {
                     UDISE: <strong>10140616812</strong> | BSEB Code: <strong>${bsebCode}</strong>
                 </div>
                 <div class="rc-meta-item">
-                    सत्र (Session): <strong>${escapeHtml(data.academicSession || '2026-28')}</strong>
+                    सत्र (Session): <strong>${escapeHtml(data.academicSession || toRegistrationSession(document.getElementById("filterRegSession")?.value || "") || "-")}</strong>
                 </div>
                 <div class="rc-meta-item">
                     पंजीयन आईडी: <span class="reg-id-badge">${escapeHtml(data.regId || '-')}</span>
@@ -2057,4 +2175,4 @@ function handlePrintAllRegistrations(list) {
     printWindow.focus();
 }
 
-window.handlePrintAllRegistrationsDirect = () => handlePrintAllRegistrations(currentFilteredRegistrations);
+window.handlePrintAllRegistrationsDirect = () => handlePrintAllRegistrations(getSelectedOrFilteredRegistrations());

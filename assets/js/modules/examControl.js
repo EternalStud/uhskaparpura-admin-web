@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612151600";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161400";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
 
 // Local state
 let examsList = [];
@@ -211,6 +211,19 @@ export const init = async () => {
             const isOpen = exam.status === "OPEN";
             const statusText = isOpen ? "OPEN" : "CLOSED";
             const statusClass = isOpen ? "status-open" : "status-closed";
+            const locks = exam.classLocks || {
+                "9": isOpen ? "OPEN" : "CLOSED",
+                "10": isOpen ? "OPEN" : "CLOSED",
+                "11": isOpen ? "OPEN" : "CLOSED",
+                "12": isOpen ? "OPEN" : "CLOSED"
+            };
+            const classPillsHtml = ["9", "10", "11", "12"].map(cls => {
+                const cOpen = (locks[cls] || "OPEN") === "OPEN";
+                return `<button type="button" class="class-lock-pill ${cOpen ? "is-open" : "is-closed"}" data-class="${cls}" data-status="${cOpen ? "OPEN" : "CLOSED"}" title="Click to ${cOpen ? "close" : "open"} ${exam.name} for Class ${cls}">
+                    <span>${cOpen ? "🔓" : "🔒"}</span>
+                    <span>Cls ${cls}</span>
+                </button>`;
+            }).join("");
 
             return `
                 <tr style="border-bottom: 1px solid var(--color-border);" data-exam-name="${exam.name}">
@@ -218,12 +231,17 @@ export const init = async () => {
                         ${exam.name}
                     </td>
                     <td style="padding: 14px 16px; text-align: center;">
-                        <div style="display: inline-flex; align-items: center; justify-content: center; min-width: 130px;">
-                            <span class="status-indicator-text ${statusClass}" style="width: 60px; text-align: right;">${statusText}</span>
-                            <label class="switch" style="transform: scale(0.85); margin-left: 8px;">
-                                <input type="checkbox" class="exam-toggle" ${isOpen ? "checked" : ""}>
-                                <span class="slider round"></span>
-                            </label>
+                        <div class="exam-lock-stack">
+                            <div style="display: inline-flex; align-items: center; justify-content: center; min-width: 130px;">
+                                <span class="status-indicator-text ${statusClass}" style="width: 60px; text-align: right;">${statusText}</span>
+                                <label class="switch" style="transform: scale(0.85); margin-left: 8px;" title="Master toggle for all classes (9–12)">
+                                    <input type="checkbox" class="exam-toggle" ${isOpen ? "checked" : ""}>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            <div class="class-lock-pills" role="group" aria-label="Per-class marks lock for ${exam.name}">
+                                ${classPillsHtml}
+                            </div>
                         </div>
                     </td>
                     <td style="padding: 14px 16px; text-align: right;">
@@ -242,7 +260,33 @@ export const init = async () => {
             `;
         }).join("");
 
-        // Setup toggles listeners
+        const syncRowLockUi = (tr, examName, masterStatus, classLocks) => {
+            const isMasterOpen = masterStatus === "OPEN";
+            const toggleEl = tr.querySelector(".exam-toggle");
+            const statusTextEl = tr.querySelector(".status-indicator-text");
+            if (toggleEl) toggleEl.checked = isMasterOpen;
+            if (statusTextEl) {
+                statusTextEl.textContent = isMasterOpen ? "OPEN" : "CLOSED";
+                statusTextEl.className = `status-indicator-text ${isMasterOpen ? "status-open" : "status-closed"}`;
+            }
+            tr.querySelectorAll(".class-lock-pill").forEach(pill => {
+                const cls = pill.dataset.class;
+                const cOpen = (classLocks?.[cls] || (isMasterOpen ? "OPEN" : "CLOSED")) === "OPEN";
+                pill.dataset.status = cOpen ? "OPEN" : "CLOSED";
+                pill.classList.toggle("is-open", cOpen);
+                pill.classList.toggle("is-closed", !cOpen);
+                pill.title = `Click to ${cOpen ? "close" : "open"} ${examName} for Class ${cls}`;
+                const iconSpan = pill.querySelector("span:first-child");
+                if (iconSpan) iconSpan.textContent = cOpen ? "🔓" : "🔒";
+            });
+            const found = examsList.find(ex => ex.name === examName);
+            if (found) {
+                found.status = isMasterOpen ? "OPEN" : "CLOSED";
+                if (classLocks) found.classLocks = { ...classLocks };
+            }
+        };
+
+        // Setup master toggles listeners
         const toggles = examsListTbody.querySelectorAll(".exam-toggle");
         toggles.forEach(toggle => {
             toggle.addEventListener("change", async (e) => {
@@ -250,10 +294,12 @@ export const init = async () => {
                 const examName = tr.dataset.examName;
                 const checked = e.target.checked;
                 const status = checked ? "OPEN" : "CLOSED";
+                const prevFound = examsList.find(ex => ex.name === examName);
+                const prevMaster = prevFound?.status || (!checked ? "OPEN" : "CLOSED");
+                const prevLocks = { ...(prevFound?.classLocks || { "9": prevMaster, "10": prevMaster, "11": prevMaster, "12": prevMaster }) };
+                const optimisticLocks = { "9": status, "10": status, "11": status, "12": status };
 
-                const statusTextEl = tr.querySelector(".status-indicator-text");
-                statusTextEl.textContent = status;
-                statusTextEl.className = `status-indicator-text ${checked ? "status-open" : "status-closed"}`;
+                syncRowLockUi(tr, examName, status, optimisticLocks);
 
                 try {
                     const res = await apiRequest("exam.status.toggle", {
@@ -261,21 +307,54 @@ export const init = async () => {
                         body: JSON.stringify({ examName, status })
                     });
                     if (res.success) {
-                        showToast(`Exam "${examName}" status set to ${status}.`, "success");
+                        syncRowLockUi(tr, examName, res.status || status, res.classLocks || optimisticLocks);
+                        showToast(`Exam "${examName}" (All Classes) set to ${status}.`, "success");
                     } else {
                         showToast(res.error || "Failed to update status.", "error");
-                        // Revert checkbox state
-                        toggle.checked = !checked;
-                        statusTextEl.textContent = !checked ? "OPEN" : "CLOSED";
-                        statusTextEl.className = `status-indicator-text ${!checked ? "status-open" : "status-closed"}`;
+                        syncRowLockUi(tr, examName, prevMaster, prevLocks);
                     }
                 } catch (err) {
                     console.error(err);
                     showToast("Error updating exam status.", "error");
-                    // Revert checkbox state
-                    toggle.checked = !checked;
-                    statusTextEl.textContent = !checked ? "OPEN" : "CLOSED";
-                    statusTextEl.className = `status-indicator-text ${!checked ? "status-open" : "status-closed"}`;
+                    syncRowLockUi(tr, examName, prevMaster, prevLocks);
+                }
+            });
+        });
+
+        // Setup per-class pill toggles listeners (9, 10, 11, 12)
+        examsListTbody.querySelectorAll(".class-lock-pill").forEach(pill => {
+            pill.addEventListener("click", async () => {
+                const tr = pill.closest("tr");
+                const examName = tr.dataset.examName;
+                const classNum = pill.dataset.class;
+                const prevFound = examsList.find(ex => ex.name === examName);
+                const prevMaster = prevFound?.status || "OPEN";
+                const prevLocks = { ...(prevFound?.classLocks || { "9": prevMaster, "10": prevMaster, "11": prevMaster, "12": prevMaster }) };
+                const nextStatus = (pill.dataset.status === "OPEN") ? "CLOSED" : "OPEN";
+
+                const optimisticLocks = { ...prevLocks, [classNum]: nextStatus };
+                const optimisticMaster = Object.values(optimisticLocks).some(v => v === "OPEN") ? "OPEN" : "CLOSED";
+                syncRowLockUi(tr, examName, optimisticMaster, optimisticLocks);
+                pill.disabled = true;
+
+                try {
+                    const res = await apiRequest("exam.status.toggle", {
+                        method: "POST",
+                        body: JSON.stringify({ examName, classNum, status: nextStatus })
+                    });
+                    if (res.success) {
+                        syncRowLockUi(tr, examName, res.status || optimisticMaster, res.classLocks || optimisticLocks);
+                        showToast(`${examName} — Class ${classNum} set to ${nextStatus}.`, "success");
+                    } else {
+                        showToast(res.error || "Failed to update class lock.", "error");
+                        syncRowLockUi(tr, examName, prevMaster, prevLocks);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast("Error updating class exam lock.", "error");
+                    syncRowLockUi(tr, examName, prevMaster, prevLocks);
+                } finally {
+                    pill.disabled = false;
                 }
             });
         });

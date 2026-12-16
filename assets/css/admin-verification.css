@@ -70,6 +70,81 @@
     box-shadow: 0 6px 16px rgba(217, 119, 6, 0.32);
 }
 
+/* Batch Checkbox & Selection Bar */
+.batch-chk {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    border-radius: 5px;
+    vertical-align: middle;
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.batch-chk:active {
+    transform: scale(0.9);
+}
+
+.batch-selection-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: rgba(79, 70, 229, 0.07);
+    border: 1px solid rgba(79, 70, 229, 0.22);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.batch-select-all-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    margin: 0;
+}
+
+.batch-selection-count {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+}
+
+.btn-selection-clear {
+    background: transparent;
+    border: 1px solid var(--color-border);
+    color: var(--color-muted);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-selection-clear:hover {
+    background: var(--color-surface-strong);
+    color: var(--color-text);
+}
+
+:root[data-theme="dark"] .batch-selection-bar {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(129, 140, 248, 0.3);
+    color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .batch-selection-count {
+    color: #a5b4fc;
+}
+
 /* Smooth Shimmer Skeletons (Light + Dark) */
 @keyframes verifShimmer {
     0%   { background-position: -400px 0; }

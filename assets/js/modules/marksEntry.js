@@ -1,11 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612151600";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161400";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612151600";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161400";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612151600";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161400";
 
 // Local state variables
 let dropdownSubjects = [];  // Available subjects for selected class & stream
@@ -16,6 +16,7 @@ let isExamLockedForTeacher = false; // Lock flag based on system settings or pre
 let sessionLockReason = "";
 let activeSessionState = null;
 let activeExamConfigs = []; // Active configurations for the loaded exam (theory/practical/internal max marks)
+let cachedExamsList = []; // Exam master + per-class locks (9-12)
 
 // Cache to eliminate latency on filter changes
 const metadataCache = {
@@ -147,7 +148,40 @@ const deriveMaxMarks = (classNum, subjectId) => {
 };
 
 /**
- * Checks and updates the visibility of the Stream filter.
+ * Filters #filter-exam dynamically for the selected class (Teachers only see OPEN exams for that class).
+ */
+const populateExamsForSelectedClass = (classVal = "") => {
+    const examSelect = document.querySelector("#filter-exam");
+    if (!examSelect || !Array.isArray(cachedExamsList) || !cachedExamsList.length) return;
+
+    const sessionObj = getSession();
+    const role = (sessionObj?.user?.role || "").toUpperCase();
+    const isTeacher = role === "TEACHER";
+    const cleanClass = String(classVal || "").replace(/[^\d]/g, "");
+    const previousValue = examSelect.value;
+
+    const visibleExams = cachedExamsList.filter(exam => {
+        if (!isTeacher) return true;
+        if (cleanClass && exam.classLocks && exam.classLocks[cleanClass]) {
+            return exam.classLocks[cleanClass] === "OPEN";
+        }
+        return exam.status === "OPEN";
+    });
+
+    const opts = visibleExams.map(exam => {
+        const clsStatus = (cleanClass && exam.classLocks && exam.classLocks[cleanClass]) ? exam.classLocks[cleanClass] : exam.status;
+        const suffix = (!isTeacher && clsStatus === "CLOSED") ? " (Locked)" : "";
+        return `<option value="${exam.name}">${exam.name}${suffix}</option>`;
+    }).join("");
+
+    examSelect.innerHTML = '<option value="">Select Exam</option>' + opts;
+    if (previousValue && visibleExams.some(ex => ex.name === previousValue)) {
+        examSelect.value = previousValue;
+    }
+};
+
+/**
+ * Checks and updates the visibility of the Stream filter (Class 11/12 default to Arts; omit ALL).
  */
 const updateStreamFilterVisibility = (classVal) => {
     const streamContainer = document.querySelector("#stream-filter-container");
@@ -156,6 +190,9 @@ const updateStreamFilterVisibility = (classVal) => {
     if (classVal === "11" || classVal === "12") {
         streamContainer.style.display = "flex";
         streamSelect.setAttribute("required", "required");
+        if (!streamSelect.value) {
+            streamSelect.value = "Arts";
+        }
     } else {
         streamContainer.style.display = "none";
         streamSelect.removeAttribute("required");
@@ -846,10 +883,14 @@ const loadStudentMarks = async () => {
         if (!activeSessionState) activeSessionState = await loadSessionState();
         const isPrevSessionRO = isPreviousSessionReadOnly(filters.academicYear, activeSessionState, role);
 
+        const classKey = String(filters.classNum || "").replace(/[^\d]/g, "");
         let isExamClosed = false;
         if (examsRes && examsRes.success && examsRes.exams) {
+            cachedExamsList = examsRes.exams;
             const foundExam = examsRes.exams.find(e => e.name.normalize("NFC").toLowerCase() === filters.examName.toLowerCase());
-            const status = foundExam ? foundExam.status : "OPEN";
+            const status = (foundExam && foundExam.classLocks && classKey && foundExam.classLocks[classKey])
+                ? foundExam.classLocks[classKey]
+                : (foundExam ? foundExam.status : "OPEN");
             isExamClosed = (role === "TEACHER" && status === "CLOSED");
         }
 
@@ -857,7 +898,7 @@ const loadStudentMarks = async () => {
         if (isPrevSessionRO) {
             sessionLockReason = `Previous academic session (${filters.academicYear}) is read-only for teachers. Only Admin/HM can modify past session marks.`;
         } else {
-            sessionLockReason = "Marks entry for this exam is currently locked by the Administrator. You have read-only access.";
+            sessionLockReason = `Marks entry for ${filters.examName} (Class ${classKey || "selected"}) is currently locked by the Administrator. You have read-only access.`;
         }
 
         if (configRes && configRes.success && configRes.configs) {
@@ -1004,9 +1045,8 @@ export async function initMarksEntryView() {
                 try {
                     const res = await apiRequest("exam.list");
                     if (res.success && res.exams) {
-                        const openExams = res.exams.filter(exam => exam.status === "OPEN");
-                        const opts = openExams.map(exam => `<option value="${exam.name}">${exam.name}</option>`).join("");
-                        examSelect.innerHTML = '<option value="">Select Exam</option>' + opts;
+                        cachedExamsList = res.exams;
+                        populateExamsForSelectedClass(classSelect ? classSelect.value : "");
                     }
                 } catch (err) {
                     console.error("Failed to load exams list:", err);
@@ -1019,14 +1059,12 @@ export async function initMarksEntryView() {
             classSelect.addEventListener("change", async () => {
                 const val = classSelect.value;
                 updateStreamFilterVisibility(val);
+                populateExamsForSelectedClass(val);
                 if (val === "11" || val === "12") {
-                    if (streamSelect) streamSelect.value = "";
-                    if (sectionSelect) sectionSelect.innerHTML = '<option value="">Select Section</option>';
-                    if (subjectSelect) subjectSelect.innerHTML = '<option value="">Select Subject</option>';
-                } else {
-                    await updateAvailableSections();
-                    await updateSubjectsDropdown();
+                    if (streamSelect && !streamSelect.value) streamSelect.value = "Arts";
                 }
+                await updateAvailableSections();
+                await updateSubjectsDropdown();
             });
         }
 
@@ -1057,14 +1095,11 @@ export async function initMarksEntryView() {
             clearTimeout(yearInputTimeout);
             yearInputTimeout = setTimeout(async () => {
                 const classVal = classSelect ? classSelect.value : "";
-                if (classVal === "11" || classVal === "12") {
-                    if (streamSelect) streamSelect.value = "";
-                    if (sectionSelect) sectionSelect.innerHTML = '<option value="">Select Section</option>';
-                    if (subjectSelect) subjectSelect.innerHTML = '<option value="">Select Subject</option>';
-                } else {
-                    await updateAvailableSections();
-                    await updateSubjectsDropdown();
+                if ((classVal === "11" || classVal === "12") && streamSelect && !streamSelect.value) {
+                    streamSelect.value = "Arts";
                 }
+                await updateAvailableSections();
+                await updateSubjectsDropdown();
             }, 150);
         };
         let yearInputTimeout;

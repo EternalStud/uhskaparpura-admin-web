@@ -71,15 +71,23 @@ a {
     font-weight: 600;
     font-size: 0.9rem;
     letter-spacing: -0.1px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .btn:hover {
-    transform: translateY(-1.5px);
+    transform: translateY(-1px);
 }
 
 .btn:active {
-    transform: translateY(0.5px);
+    transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 .btn-primary {
