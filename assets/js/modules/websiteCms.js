@@ -2,7 +2,7 @@
 
 import { apiRequest } from "../../../services/api.js";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161430";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161450";
 
 const DEFAULT_GALLERY_URL = "https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing";
 
@@ -89,7 +89,7 @@ const openPhotoPreviewModal = (src, caption = "Photo Preview") => {
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "Close photo preview");
-    closeBtn.textContent = "✕ Close";
+    closeBtn.textContent = "âœ• Close";
     closeBtn.style.cssText = [
         "align-self:flex-end",
         "padding:8px 14px",
@@ -219,7 +219,7 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
     const resetNoticeEditor = (notice = null) => {
         q("#cms-notice-id").value = notice?.id || "";
         q("#cms-notice-title").value = notice?.title || "";
-        q("#cms-notice-category").value = notice?.category || "🔵 General";
+        q("#cms-notice-category").value = notice?.category || "ðŸ”µ General";
         q("#cms-notice-priority").value = notice?.priority || "Normal";
         q("#cms-notice-details").value = notice?.details || "";
         q("#cms-notice-docs").value = notice?.documents || "";
@@ -260,14 +260,14 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
             const priPill = isHigh ? `<span class="cms-pill red">High Priority</span>` : "";
             const pdfHref = safeHttpUrl(n.pdf);
             const dateParts = [];
-            if (n.lastDate) dateParts.push(`📅 Last: ${escHtml(n.lastDate)}`);
-            if (n.expiryDate) dateParts.push(`⏳ Hide after: ${escHtml(n.expiryDate)}`);
+            if (n.lastDate) dateParts.push(`ðŸ“… Last: ${escHtml(n.lastDate)}`);
+            if (n.expiryDate) dateParts.push(`â³ Hide after: ${escHtml(n.expiryDate)}`);
 
             return `
                 <article class="cms-item-card ${isHigh ? "is-high" : ""} ${(!n.active || n.expired) ? "is-inactive" : ""}">
                     <div>
                         <div class="cms-badges-row" style="margin-bottom: 8px;">
-                            <span class="cms-pill">${escHtml(n.category || "🔵 General")}</span>
+                            <span class="cms-pill">${escHtml(n.category || "ðŸ”µ General")}</span>
                             ${priPill}
                             ${statusPill}
                         </div>
@@ -276,7 +276,7 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
                         ${dateParts.length ? `<div class="cms-meta-row" style="margin-top: 8px;"><span>${dateParts.join(" &bull; ")}</span></div>` : ""}
                     </div>
                     <div class="cms-card-footer">
-                        ${pdfHref ? `<a href="${escHtml(pdfHref)}" target="_blank" rel="noopener noreferrer" class="cms-pill" style="text-decoration: none;">📎 Attachment</a>` : `<span style="font-size: 0.75rem; color: var(--color-text-muted);">${escHtml(n.teacher || "")}</span>`}
+                        ${pdfHref ? `<a href="${escHtml(pdfHref)}" target="_blank" rel="noopener noreferrer" class="cms-pill" style="text-decoration: none;">ðŸ“Ž Attachment</a>` : `<span style="font-size: 0.75rem; color: var(--color-text-muted);">${escHtml(n.teacher || "")}</span>`}
                         <div class="cms-card-actions cms-write-control">
                             <button type="button" class="btn btn-ghost cms-btn-sm btn-edit-notice" data-id="${escHtml(n.id)}">Edit</button>
                             <button type="button" class="btn cms-btn-sm cms-btn-danger-soft btn-del-notice" data-id="${escHtml(n.id)}">Delete</button>
@@ -445,9 +445,9 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
     const renderPrincipal = () => {
         const d = state.principalData || {};
         const p = d.principal || {};
-        q("#cms-hm-title").value = p.title || "प्रधानाध्यापक का संदेश";
+        q("#cms-hm-title").value = p.title || "à¤ªà¥à¤°à¤§à¤¾à¤¨à¤¾à¤§à¥à¤¯à¤¾à¤ªà¤• à¤•à¤¾ à¤¸à¤‚à¤¦à¥‡à¤¶";
         q("#cms-hm-name").value = p.name || "";
-        q("#cms-hm-designation").value = p.designation || "प्रधानाध्यापक";
+        q("#cms-hm-designation").value = p.designation || "à¤ªà¥à¤°à¤§à¤¾à¤¨à¤¾à¤§à¥à¤¯à¤¾à¤ªà¤•";
         q("#cms-hm-subtitle").value = p.subtitle || "";
         q("#cms-hm-mobile").value = p.mobile || "";
         q("#cms-hm-message").value = p.message || "";
@@ -458,7 +458,7 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
             hmPrev.innerHTML = d.principalPhoto
                 ? `<img src="${escHtml(d.principalPhoto)}" referrerpolicy="no-referrer" alt="HM Photo">`
                 : `<span style="font-size: 0.8rem; color: var(--color-text-muted);">No photo uploaded</span>`;
-            wirePreviewImageClick(hmPrev, p.name ? `${p.name} — Headmaster` : "Headmaster Photo");
+            wirePreviewImageClick(hmPrev, p.name ? `${p.name} â€” Headmaster` : "Headmaster Photo");
         }
         if (staffPrev) {
             staffPrev.innerHTML = d.staffPhoto
@@ -583,10 +583,10 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
         if (sourceBadge) {
             if (d.studentStatsSource === "MANUAL") {
                 sourceBadge.className = "cms-pill amber";
-                sourceBadge.textContent = `✏️ Manual Mode (Session ${d.activeSession || ""})`;
+                sourceBadge.textContent = `âœï¸ Manual Mode (Session ${d.activeSession || ""})`;
             } else {
                 sourceBadge.className = "cms-pill green";
-                sourceBadge.textContent = `⚡ Auto-Synced from SchoolDB (${d.activeSession || ""})`;
+                sourceBadge.textContent = `âš¡ Auto-Synced from SchoolDB (${d.activeSession || ""})`;
             }
         }
 
@@ -608,8 +608,8 @@ export async function initWebsiteCms({ userRole = "", portalLinks = {} } = {}) {
                                 <span class="cms-pill green">${total}</span>
                             </div>
                             <div class="cms-stu-chip-sub">
-                                <span>👦 Boys: <strong>${boys}</strong></span>
-                                <span>👧 Girls: <strong>${girls}</strong></span>
+                                <span>ðŸ‘¦ Boys: <strong>${boys}</strong></span>
+                                <span>ðŸ‘§ Girls: <strong>${girls}</strong></span>
                             </div>
                         </div>
                     `;

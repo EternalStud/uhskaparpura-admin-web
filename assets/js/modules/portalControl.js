@@ -1,12 +1,12 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161430";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161450";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612161430";
-import { initWebsiteCms } from "./websiteCms.js?t=202612161430";
+import { populateSessionSelect, clearCachedSessionState } from "../../../services/academicYear.js?t=202612161450";
+import { initWebsiteCms } from "./websiteCms.js?t=202612161450";
 
 const safeLocalSet = (key, val) => {
     try {
@@ -276,7 +276,7 @@ export const initPortalControlView = async () => {
         if (inputIssueDate) {
             const currentDateKey = getEffectiveKey("report_card_issue_date");
             let dateVal = localStorage.getItem(currentDateKey);
-            // Do not inherit stale bare/global dates — blank means "today on print"
+            // Do not inherit stale bare/global dates â€” blank means "today on print"
             if (dateVal === null || dateVal === undefined) dateVal = "";
             inputIssueDate.value = dateVal;
         }
@@ -294,7 +294,7 @@ export const initPortalControlView = async () => {
             const exam = assetExamSelect ? assetExamSelect.value : "";
             const payload = {};
 
-            // 1. Signatures & Stamp — only send newly staged uploads/removals (avoid re-POSTing huge base64 every save)
+            // 1. Signatures & Stamp â€” only send newly staged uploads/removals (avoid re-POSTing huge base64 every save)
             for (const ctrl of assetControls) {
                 if (!ctrl) continue;
                 const data = ctrl.getPendingChange();
@@ -310,7 +310,7 @@ export const initPortalControlView = async () => {
                 }
             }
 
-            // 2. Issue Place & Date per session, exam & class (optional — blank date = use today on print)
+            // 2. Issue Place & Date per session, exam & class (optional â€” blank date = use today on print)
             if (inputIssuePlace) {
                 const placeVal = (inputIssuePlace.value || "MUZAFFARPUR").trim().toUpperCase();
                 const placeKey = getEffectiveKey("report_card_issue_place");
@@ -321,7 +321,7 @@ export const initPortalControlView = async () => {
             if (inputIssueDate) {
                 const dateVal = (inputIssueDate.value || "").trim();
                 const dateKey = getEffectiveKey("report_card_issue_date");
-                // Empty means "use today's date when printing" — clear any previous class-scoped date
+                // Empty means "use today's date when printing" â€” clear any previous class-scoped date
                 safeLocalSet(dateKey, dateVal);
                 payload[dateKey] = dateVal;
             }
@@ -347,7 +347,7 @@ export const initPortalControlView = async () => {
                         }
                     } catch (_) {}
 
-                    const clsLabel = assetClassSelect && assetClassSelect.value ? ` · Class ${assetClassSelect.value}` : "";
+                    const clsLabel = assetClassSelect && assetClassSelect.value ? ` Â· Class ${assetClassSelect.value}` : "";
                     const sessionExamLabel = (year && exam) ? ` for ${year} (${exam})${clsLabel}` : clsLabel;
                     showToast(`Report Card details saved & synced successfully${sessionExamLabel}!`, "success");
                 } catch (err) {
@@ -607,7 +607,7 @@ async function initSessionArchiveManager() {
         if (healthBadge) {
             const pct = data.cellUsagePercent ?? 0;
             const cellsFmt = Number(data.totalCells || 0).toLocaleString("en-IN");
-            healthBadge.textContent = `Cells: ${cellsFmt} (${pct}% of 10M free quota) • Logs: ${data.logsCount || 0}`;
+            healthBadge.textContent = `Cells: ${cellsFmt} (${pct}% of 10M free quota) â€¢ Logs: ${data.logsCount || 0}`;
         }
 
         if (activeSel) {
@@ -639,7 +639,7 @@ async function initSessionArchiveManager() {
                 tbody.innerHTML = rows.map((r) => {
                     const badgeHtml = getStatusBadge(r.status);
                     const actionHtml = r.status === "ARCHIVABLE"
-                        ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="min-height: 32px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">📦 Archive Session</button>`
+                        ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="min-height: 32px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">ðŸ“¦ Archive Session</button>`
                         : `<span style="font-size: 0.78rem; color: var(--color-muted);">Kept Live</span>`;
 
                     return `
@@ -665,7 +665,7 @@ async function initSessionArchiveManager() {
                 mobileCards.innerHTML = rows.map((r) => {
                     const badgeHtml = getStatusBadge(r.status);
                     const actionHtml = r.status === "ARCHIVABLE"
-                        ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="width: 100%; min-height: 40px; font-size: 0.84rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">📦 Archive ${r.session} to Drive</button>`
+                        ? `<button type="button" class="btn btn-secondary btn-archive-sess" data-sess="${r.session}" style="width: 100%; min-height: 40px; font-size: 0.84rem; font-weight: 700; background: #d97706; border-color: #d97706; color: #fff;">ðŸ“¦ Archive ${r.session} to Drive</button>`
                         : `<span style="font-size: 0.78rem; color: var(--color-muted); font-weight: 600;">Kept Live in Active Sheets</span>`;
 
                     return `
@@ -731,7 +731,7 @@ async function initSessionArchiveManager() {
         btnSetActive.addEventListener("click", async () => {
             const newSess = activeSel.value;
             if (!newSess) return;
-            if (!confirm(`Set "${newSess}" as the Current Active Academic Session? Promoted Class 9→10 and Class 11→12 subject tags will also be carried forward automatically.`)) return;
+            if (!confirm(`Set "${newSess}" as the Current Active Academic Session? Promoted Class 9â†’10 and Class 11â†’12 subject tags will also be carried forward automatically.`)) return;
             showLoader();
             try {
                 const res = await apiRequest("session.setActive", {

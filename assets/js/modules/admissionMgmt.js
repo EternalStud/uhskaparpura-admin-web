@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161430";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161450";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161430";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161450";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612161430";
+} from "./adminMediaStudio.js?t=202612161450";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
@@ -177,13 +177,13 @@ function wireMediaControls() {
     document.getElementById("modalAdmPhotoPreview")?.addEventListener("click", () => {
         const src = pendingPhotoDataUrl || currentItem?.photoUrl;
         if (isValidMediaUrl(src)) {
-            openImageLightbox(src, `${currentItem?.studentNameEnglish || "Student"} — Photo`);
+            openImageLightbox(src, `${currentItem?.studentNameEnglish || "Student"} â€” Photo`);
         }
     });
     document.getElementById("modalAdmSignaturePreview")?.addEventListener("click", () => {
         const src = pendingSignDataUrl || currentItem?.signatureUrl;
         if (isValidMediaUrl(src)) {
-            openImageLightbox(src, `${currentItem?.studentNameEnglish || "Student"} — Signature`);
+            openImageLightbox(src, `${currentItem?.studentNameEnglish || "Student"} â€” Signature`);
         }
     });
 
@@ -232,7 +232,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             if (photoLink) photoLink.style.display = "none";
             if (photoStatus) {
                 photoStatus.className = "modal-media-status changed";
-                photoStatus.textContent = meta.photoKB ? `✓ Ready to upload (${meta.photoKB.toFixed(1)} KB)` : "✓ New photo staged";
+                photoStatus.textContent = meta.photoKB ? `âœ“ Ready to upload (${meta.photoKB.toFixed(1)} KB)` : "âœ“ New photo staged";
             }
         } else {
             photoBox.innerHTML = renderDriveImgHtml(item?.photoUrl, "Photo", "width:100%;height:100%;object-fit:cover;", "No Photo");
@@ -259,7 +259,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             if (signLink) signLink.style.display = "none";
             if (signStatus) {
                 signStatus.className = "modal-media-status changed";
-                signStatus.textContent = meta.signKB ? `✓ Ready to upload (${meta.signKB.toFixed(1)} KB)` : "✓ New signature staged";
+                signStatus.textContent = meta.signKB ? `âœ“ Ready to upload (${meta.signKB.toFixed(1)} KB)` : "âœ“ New signature staged";
             }
         } else {
             sigBox.innerHTML = renderDriveImgHtml(item?.signatureUrl, "Signature", "max-width:100%;max-height:100%;object-fit:contain;", "No Sig");
@@ -283,7 +283,7 @@ function renderModalMediaPreviews(item, meta = {}) {
 function renderAdmissionsSkeleton() {
     ["adm-total-count", "adm-verified-count", "adm-pending-count"].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.textContent = "—";
+        if (el) el.textContent = "â€”";
     });
     const summaryBar = document.getElementById("classWiseStatsContainer");
     if (summaryBar) {
@@ -421,7 +421,7 @@ function syncClassFilterOptions() {
     const current = select.value;
     const classSet = new Set(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", ...Object.keys(classWiseStats || {})]);
     const sorted = Array.from(classSet).filter(Boolean).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-    select.innerHTML = `<option value="">सभी कक्षाएं (All Classes)</option>` +
+    select.innerHTML = `<option value="">à¤¸à¤­à¥€ à¤•à¤•à¥à¤·à¤¾à¤à¤‚ (All Classes)</option>` +
         sorted.map((c) => `<option value="${escapeHtml(c)}">Class ${escapeHtml(c)}</option>`).join("");
     if (current && sorted.includes(current)) {
         select.value = current;
@@ -451,8 +451,8 @@ function renderClassWiseStats(byClass) {
             <button type="button" class="summary-chip ${activeClass === String(cls) ? "active" : ""}" data-filter-class="${escapeHtml(cls)}">
                 <strong>Class ${escapeHtml(cls)}:</strong>
                 <span>Total: <strong>${stat.total}</strong></span>
-                <span style="color: #059669; font-weight: 700;">✓ ${stat.verified}</span>
-                <span style="color: #d97706; font-weight: 700;">⏳ ${stat.pending}</span>
+                <span style="color: #059669; font-weight: 700;">âœ“ ${stat.verified}</span>
+                <span style="color: #d97706; font-weight: 700;">â³ ${stat.pending}</span>
             </button>
         `;
     });
@@ -516,8 +516,8 @@ function renderTable(list) {
         const isChecked = selectedAdmIds.has(item.applicationId);
         const isVerified = (item.status || "").toLowerCase() === "verified";
         const statusBadge = isVerified
-            ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">✓ Verified</span>`
-            : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">⏳ Pending</span>`;
+            ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">âœ“ Verified</span>`
+            : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">â³ Pending</span>`;
 
         const formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
 
@@ -533,14 +533,14 @@ function renderTable(list) {
                 </td>
                 <td style="padding: 12px 15px; font-weight: 600;">${escapeHtml(item.fatherName || "-")}</td>
                 <td style="padding: 12px 15px;">Class ${escapeHtml(item.admissionClass)} ${item.stream ? "(" + escapeHtml(item.stream) + ")" : ""}</td>
-                <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</td>
+                <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">ðŸ“ž ${escapeHtml(item.mobile)}</a>` : "-"}</td>
                 <td style="padding: 12px 15px; font-size: 0.85rem; color: #64748b;">${escapeHtml(formattedDate)}</td>
                 <td style="padding: 12px 15px;">${statusBadge}</td>
                 <td style="padding: 12px 15px; text-align: center; white-space: nowrap;">
-                    <button type="button" class="btn btn-sm btn-open-adm-detail" data-appid="${escapeHtml(item.applicationId)}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;">👁️ Verify / Edit</button>
-                    <button type="button" class="btn btn-sm btn-print-adm-direct" data-appid="${escapeHtml(item.applicationId)}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Print Form">🖨️</button>
-                    ${isAdmin ? `<button type="button" class="btn btn-sm btn-delete-adm" data-appid="${escapeHtml(item.applicationId)}" data-name="${encodeURIComponent(item.studentNameEnglish || "")}" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Delete Application (Admin Only)">🗑️</button>` : ""}
-                    ${!isVerified ? `<button type="button" class="btn btn-sm btn-quick-verify-adm" data-appid="${escapeHtml(item.applicationId)}" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer;">✅ Verify</button>` : ""}
+                    <button type="button" class="btn btn-sm btn-open-adm-detail" data-appid="${escapeHtml(item.applicationId)}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;">ðŸ‘ï¸ Verify / Edit</button>
+                    <button type="button" class="btn btn-sm btn-print-adm-direct" data-appid="${escapeHtml(item.applicationId)}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Print Form">ðŸ–¨ï¸</button>
+                    ${isAdmin ? `<button type="button" class="btn btn-sm btn-delete-adm" data-appid="${escapeHtml(item.applicationId)}" data-name="${encodeURIComponent(item.studentNameEnglish || "")}" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Delete Application (Admin Only)">ðŸ—‘ï¸</button>` : ""}
+                    ${!isVerified ? `<button type="button" class="btn btn-sm btn-quick-verify-adm" data-appid="${escapeHtml(item.applicationId)}" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer;">âœ… Verify</button>` : ""}
                 </td>
             </tr>
         `;
@@ -568,7 +568,7 @@ function renderTable(list) {
                     </div>
                     <div>
                         <div class="adm-mobile-label">Mobile</div>
-                        <div class="adm-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</div>
+                        <div class="adm-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">ðŸ“ž ${escapeHtml(item.mobile)}</a>` : "-"}</div>
                     </div>
                     <div>
                         <div class="adm-mobile-label">Date</div>
@@ -576,10 +576,10 @@ function renderTable(list) {
                     </div>
                 </div>
                 <div class="adm-mobile-actions">
-                    <button type="button" class="btn-open-adm-detail" data-appid="${escapeHtml(item.applicationId)}" style="background: #e0f2fe; color: #0369a1;">👁️ Verify / Edit</button>
-                    <button type="button" class="btn-print-adm-direct" data-appid="${escapeHtml(item.applicationId)}" style="background: #e2e8f0; color: #1e293b; max-width: 48px;" title="Print">🖨️</button>
-                    ${isAdmin ? `<button type="button" class="btn-delete-adm" data-appid="${escapeHtml(item.applicationId)}" data-name="${encodeURIComponent(item.studentNameEnglish || "")}" style="background: #fee2e2; color: #dc2626; max-width: 48px;" title="Delete">🗑️</button>` : ""}
-                    ${!isVerified ? `<button type="button" class="btn-quick-verify-adm" data-appid="${escapeHtml(item.applicationId)}" style="background: #10b981; color: white;">✅ Verify</button>` : ""}
+                    <button type="button" class="btn-open-adm-detail" data-appid="${escapeHtml(item.applicationId)}" style="background: #e0f2fe; color: #0369a1;">ðŸ‘ï¸ Verify / Edit</button>
+                    <button type="button" class="btn-print-adm-direct" data-appid="${escapeHtml(item.applicationId)}" style="background: #e2e8f0; color: #1e293b; max-width: 48px;" title="Print">ðŸ–¨ï¸</button>
+                    ${isAdmin ? `<button type="button" class="btn-delete-adm" data-appid="${escapeHtml(item.applicationId)}" data-name="${encodeURIComponent(item.studentNameEnglish || "")}" style="background: #fee2e2; color: #dc2626; max-width: 48px;" title="Delete">ðŸ—‘ï¸</button>` : ""}
+                    ${!isVerified ? `<button type="button" class="btn-quick-verify-adm" data-appid="${escapeHtml(item.applicationId)}" style="background: #10b981; color: white;">âœ… Verify</button>` : ""}
                 </div>
             </div>
         `;
@@ -659,13 +659,13 @@ function openModal(appId) {
 
     const isVerified = (item.status || "").toLowerCase() === "verified";
 
-    document.getElementById("modalAdmStudentTitle").textContent = `${item.studentNameEnglish} - नामांकन सत्यापन`;
+    document.getElementById("modalAdmStudentTitle").textContent = `${item.studentNameEnglish} - à¤¨à¤¾à¤®à¤¾à¤‚à¤•à¤¨ à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¨`;
     document.getElementById("modalAdmAppIdBadge").textContent = item.applicationId || "-";
     document.getElementById("modalAdmClassBadge").textContent = `Class ${item.admissionClass}${item.stream ? " (" + item.stream + ")" : ""}`;
 
     const statusBadge = document.getElementById("modalAdmStatusBadge");
     if (statusBadge) {
-        statusBadge.textContent = isVerified ? "Verified (सत्यापित)" : "Pending (लंबित)";
+        statusBadge.textContent = isVerified ? "Verified (à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¿à¤¤)" : "Pending (à¤²à¤‚à¤¬à¤¿à¤¤)";
         statusBadge.style.background = isVerified ? "#d1fae5" : "#fef3c7";
         statusBadge.style.color = isVerified ? "#047857" : "#92400e";
     }
@@ -929,7 +929,7 @@ async function handleExportAdmissionsExcel() {
         }));
 
         await exportStyledRegisterXlsx({
-            title: `U.H.S. KAPARPURA, KANTI, MUZAFFARPUR — ADMISSION REGISTER (${sessVal})`,
+            title: `U.H.S. KAPARPURA, KANTI, MUZAFFARPUR â€” ADMISSION REGISTER (${sessVal})`,
             subtitle: `Session: ${sessVal} | Class: ${classVal} | Stream: ${streamVal} | Status: ${statusVal} | Total Records: ${rows.length} | Exported on ${dateStr}`,
             sheetName: "Admissions",
             fileName: `Admission_Register_${sessVal}_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
@@ -974,7 +974,7 @@ function handlePrintAllAdmissions(list) {
         return `
         <div class="page-wrap">
             <div class="rc-head">
-                <div class="rc-school">उच्च माध्यमिक विद्यालय कपरपुरा, काँटी, मुजफ्फरपुर</div>
+                <div class="rc-school">à¤‰à¤šà¥à¤š à¤®à¤¾à¤§à¥à¤¯à¤®à¤¿à¤• à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤•à¤ªà¤°à¤ªà¥à¤°à¤¾, à¤•à¤¾à¤à¤Ÿà¥€, à¤®à¥à¤œà¤«à¥à¤«à¤°à¤ªà¥à¤°</div>
                 <div class="rc-sub">ONLINE ADMISSION VERIFICATION FORM &bull; UDISE: 10140616812</div>
             </div>
             <div class="rc-strip">
@@ -1028,7 +1028,7 @@ function handlePrintAllAdmissions(list) {
         .sig-row div{width:22%;border-top:1px solid #0f172a;padding-top:4px;}
         @media print{body{background:#fff;padding:0;}.bar{display:none;}.page-wrap{margin:0;box-shadow:none;width:100%;}}
     </style></head><body>
-        <div class="bar"><span>Admission Forms Batch Print (${sorted.length})</span><button onclick="window.print()">🖨️ Print All</button></div>
+        <div class="bar"><span>Admission Forms Batch Print (${sorted.length})</span><button onclick="window.print()">ðŸ–¨ï¸ Print All</button></div>
         ${pagesHtml}
     </body></html>`);
     w.document.close();

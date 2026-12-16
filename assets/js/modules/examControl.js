@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161430";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161450";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
 
 // Local state
 let examsList = [];
@@ -220,7 +220,7 @@ export const init = async () => {
             const classPillsHtml = ["9", "10", "11", "12"].map(cls => {
                 const cOpen = (locks[cls] || "OPEN") === "OPEN";
                 return `<button type="button" class="class-lock-pill ${cOpen ? "is-open" : "is-closed"}" data-class="${cls}" data-status="${cOpen ? "OPEN" : "CLOSED"}" title="Click to ${cOpen ? "close" : "open"} ${exam.name} for Class ${cls}">
-                    <span>${cOpen ? "🔓" : "🔒"}</span>
+                    <span>${cOpen ? "ðŸ”“" : "ðŸ”’"}</span>
                     <span>Cls ${cls}</span>
                 </button>`;
             }).join("");
@@ -234,7 +234,7 @@ export const init = async () => {
                         <div class="exam-lock-stack">
                             <div style="display: inline-flex; align-items: center; justify-content: center; min-width: 130px;">
                                 <span class="status-indicator-text ${statusClass}" style="width: 60px; text-align: right;">${statusText}</span>
-                                <label class="switch" style="transform: scale(0.85); margin-left: 8px;" title="Master toggle for all classes (9–12)">
+                                <label class="switch" style="transform: scale(0.85); margin-left: 8px;" title="Master toggle for all classes (9â€“12)">
                                     <input type="checkbox" class="exam-toggle" ${isOpen ? "checked" : ""}>
                                     <span class="slider round"></span>
                                 </label>
@@ -277,7 +277,7 @@ export const init = async () => {
                 pill.classList.toggle("is-closed", !cOpen);
                 pill.title = `Click to ${cOpen ? "close" : "open"} ${examName} for Class ${cls}`;
                 const iconSpan = pill.querySelector("span:first-child");
-                if (iconSpan) iconSpan.textContent = cOpen ? "🔓" : "🔒";
+                if (iconSpan) iconSpan.textContent = cOpen ? "ðŸ”“" : "ðŸ”’";
             });
             const found = examsList.find(ex => ex.name === examName);
             if (found) {
@@ -344,7 +344,7 @@ export const init = async () => {
                     });
                     if (res.success) {
                         syncRowLockUi(tr, examName, res.status || optimisticMaster, res.classLocks || optimisticLocks);
-                        showToast(`${examName} — Class ${classNum} set to ${nextStatus}.`, "success");
+                        showToast(`${examName} â€” Class ${classNum} set to ${nextStatus}.`, "success");
                     } else {
                         showToast(res.error || "Failed to update class lock.", "error");
                         syncRowLockUi(tr, examName, prevMaster, prevLocks);
@@ -376,7 +376,7 @@ export const init = async () => {
                 const tr = e.target.closest("tr");
                 const examName = tr.dataset.examName;
 
-                const confirmed = confirm(`⚠️ Danger: Are you sure you want to delete the exam "${examName}"?\n\nThis will remove all marks entry rules and settings associated with this exam. Existing marks sheets for this exam will no longer be openable by teachers.`);
+                const confirmed = confirm(`âš ï¸ Danger: Are you sure you want to delete the exam "${examName}"?\n\nThis will remove all marks entry rules and settings associated with this exam. Existing marks sheets for this exam will no longer be openable by teachers.`);
                 if (!confirmed) return;
 
                 showLoader();

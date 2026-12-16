@@ -1,11 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161430";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161450";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161430";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161430";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161450";
 
 // Local state variables
 let dropdownSubjects = [];  // All available subjects for selected class & stream
@@ -240,13 +240,13 @@ const updateStatsAndProgress = () => {
 
     if (saveBtn) {
         if (changedCount > 0) {
-            if (saveBtn.textContent !== "Saving..." && saveBtn.textContent !== "Saved ✓") {
+            if (saveBtn.textContent !== "Saving..." && saveBtn.textContent !== "Saved âœ“") {
                 saveBtn.textContent = `Save (${changedCount})`;
             }
             saveBtn.removeAttribute("disabled");
             if (unsavedIndicator) unsavedIndicator.style.display = "inline-flex";
         } else {
-            if (saveBtn.textContent !== "Saving..." && saveBtn.textContent !== "Saved ✓") {
+            if (saveBtn.textContent !== "Saving..." && saveBtn.textContent !== "Saved âœ“") {
                 saveBtn.textContent = "Save";
             }
             saveBtn.setAttribute("disabled", "disabled");
@@ -626,7 +626,7 @@ const renderWorkspaceData = () => {
         let rowHtml = `
             <td class="col-sticky col-roll"><strong>${student.rollNo}</strong></td>
             <td class="col-sticky col-name">${student.studentName}${inheritedNote}</td>
-            <td><div style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${student.fatherName || "—"}</div></td>
+            <td><div style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${student.fatherName || "â€”"}</div></td>
             <td class="td-l1"><div class="custom-select-container"></div></td>
             <td class="td-l2"><div class="custom-select-container"></div></td>
         `;
@@ -668,7 +668,7 @@ const renderWorkspaceData = () => {
                 <div class="mobile-card-meta">
                     <span class="mobile-card-roll">Roll No: ${student.rollNo}</span>
                     <span class="mobile-card-name">${student.studentName}</span>
-                    <span class="mobile-card-father">Father: ${student.fatherName || "—"}</span>
+                    <span class="mobile-card-father">Father: ${student.fatherName || "â€”"}</span>
                     ${inheritedNote}
                 </div>
                 <span class="row-status">Pending</span>
@@ -791,7 +791,7 @@ const handleLoadStudents = async () => {
     try {
         currentFilters = { academicYear, classNum, section, stream };
 
-        // Parallel: subject dropdown metadata + student roster (was sequential ~2× wait)
+        // Parallel: subject dropdown metadata + student roster (was sequential ~2Ã— wait)
         const cacheKey = `${classNum}_${stream}`;
         const dropPromise = metadataCache[cacheKey]
             ? Promise.resolve({ success: true, subjects: metadataCache[cacheKey] })
@@ -941,13 +941,13 @@ const handleSaveAll = async () => {
             throw new Error(response.error || "Failed to save subject assignments.");
         }
 
-        saveBtn.textContent = "Saved ✓";
+        saveBtn.textContent = "Saved âœ“";
         
         // Reload student records to refresh originally loaded values state
         await handleLoadStudents();
 
         setTimeout(() => {
-            if (saveBtn.textContent === "Saved ✓") {
+            if (saveBtn.textContent === "Saved âœ“") {
                 saveBtn.textContent = "Save";
             }
         }, 2000);
@@ -1059,7 +1059,7 @@ export async function initSubjectTagView() {
             }
         });
 
-        // No initial section lookup — wait for Class (and Stream for 11/12)
+        // No initial section lookup â€” wait for Class (and Stream for 11/12)
 
         // SPA Navigation cleanup to prevent memory leaks from global click listeners
         window.addEventListener("hashchange", () => {
