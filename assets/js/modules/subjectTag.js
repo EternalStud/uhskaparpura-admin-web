@@ -1,11 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161455";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161600";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161600";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161455";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161600";
 
 // Local state variables
 let dropdownSubjects = [];  // All available subjects for selected class & stream

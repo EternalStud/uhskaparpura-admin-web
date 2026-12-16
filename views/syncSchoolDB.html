@@ -42,7 +42,7 @@
 
                 <!-- Drag and Drop Zone -->
                 <section class="filters-card" style="padding: 32px; text-align: center;">
-                    <div id="drop-zone" style="border: 2px dashed var(--color-border); border-radius: var(--radius-lg); padding: 48px 24px; cursor: pointer; transition: all 0.2s; background: rgba(249, 250, 251, 0.3);">
+                    <div id="drop-zone" class="sync-drop-zone" style="border: 2px dashed var(--color-border); border-radius: var(--radius-lg); padding: 48px 24px; cursor: pointer; transition: all 0.2s;">
                         <span class="material-symbols-rounded" style="font-size: 4rem; color: var(--color-primary); margin-bottom: 16px; display: block;">cloud_upload</span>
                         <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 8px;">Upload Scraper Excel File</h3>
                         <p style="color: var(--color-muted); font-size: 0.9rem; margin-bottom: 16px;">Drag and drop the Excel file here, or click to browse</p>
@@ -110,6 +110,22 @@
 </div>
 
 <style>
+#drop-zone.sync-drop-zone {
+    background: rgba(248, 250, 252, 0.75);
+}
+#drop-zone.sync-drop-zone:hover {
+    border-color: var(--color-primary) !important;
+    background: rgba(79, 70, 229, 0.04);
+}
+:root[data-theme="dark"] #drop-zone.sync-drop-zone {
+    background: rgba(15, 23, 42, 0.6) !important;
+    border-color: rgba(148, 163, 184, 0.35) !important;
+}
+:root[data-theme="dark"] #drop-zone.sync-drop-zone:hover {
+    background: rgba(30, 41, 59, 0.78) !important;
+    border-color: #818cf8 !important;
+}
+
 @media (max-width: 768px) {
     .sync-grid {
         gap: 16px !important;

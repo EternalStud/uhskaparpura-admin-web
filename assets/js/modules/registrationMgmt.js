@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161600";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161455";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161600";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612161455";
+import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612161600";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612161455";
+} from "./adminMediaStudio.js?t=202612161600";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -505,6 +505,7 @@ function updateRegSelectionUi() {
     const clearBtn = document.getElementById("btnRegClearSelection");
     if (selBar) {
         selBar.style.display = (regViewMode === "submitted" && (totalVisible > 0 || visibleSelected > 0)) ? "flex" : "none";
+        selBar.classList.toggle("has-selection", visibleSelected > 0);
     }
     if (selText) {
         selText.textContent = visibleSelected > 0 ? `${visibleSelected} of ${totalVisible} selected` : `Select students to print`;
@@ -779,8 +780,8 @@ function renderTable(list) {
         const isChecked = selectedRegIds.has(item.regId);
         const isVerified = (item.status || "").toLowerCase() === "verified";
         const statusBadge = isVerified 
-            ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">✓ Verified</span>`
-            : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">⏳ Pending</span>`;
+            ? `<span class="verif-status-badge verif-status-verified" style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">✓ Verified</span>`
+            : `<span class="verif-status-badge verif-status-pending" style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">⏳ Pending</span>`;
 
         let formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
 
@@ -820,7 +821,7 @@ function renderTable(list) {
                             <div class="reg-mobile-sub">Father: ${escapeHtml(item.fatherName)} | Roll: <strong>${escapeHtml(item.rollNo || '-')}</strong></div>
                         </div>
                     </div>
-                    <div>${statusBadge}</div>
+                    <div style="flex-shrink: 0;">${statusBadge}</div>
                 </div>
 
                 <div class="reg-mobile-grid">

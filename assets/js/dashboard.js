@@ -1,6 +1,6 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612161455";
+import { renderNavbar } from "../../components/navbar.js?t=202612161600";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612161455";
+import { navigateTo } from "./router.js?t=202612161600";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
 import { apiRequest } from "../../services/api.js";

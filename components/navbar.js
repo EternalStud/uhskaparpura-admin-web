@@ -7,7 +7,7 @@ const THEME_STORAGE_KEY = "uhs_admin_theme";
 const QUICK_ROUTES = [
     { hash: "#/dashboard", label: "Dashboard", icon: "dashboard", roles: ["ADMIN", "HM", "TEACHER"] },
     { hash: "#/student-master", label: "Student Master", icon: "group", roles: ["ADMIN", "HM", "TEACHER"] },
-    { hash: "#/subject-tag", label: "Students-Subject Tag", icon: "bookmarks", roles: ["ADMIN", "HM", "TEACHER"] },
+    { hash: "#/subject-tag", label: "Subject Tagging", icon: "bookmarks", roles: ["ADMIN", "HM", "TEACHER"] },
     { hash: "#/marks-entry", label: "Marks Entry", icon: "edit_note", roles: ["ADMIN", "HM", "TEACHER"] },
     { hash: "#/result-generation", label: "Result Generation", icon: "workspace_premium", roles: ["ADMIN", "HM"] },
     { hash: "#/admission-mgmt", label: "Admission Verification", icon: "how_to_reg", roles: ["ADMIN", "HM", "TEACHER"] },

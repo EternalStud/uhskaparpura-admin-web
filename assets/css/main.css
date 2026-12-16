@@ -1256,6 +1256,12 @@ textarea:focus-visible {
     }
 }
 
+@media (min-width: 769px) {
+    .mobile-table-toggle-container {
+        display: none !important;
+    }
+}
+
 /* Clean mark input cell styling */
 .mark-input {
     width: 100%;

@@ -1,11 +1,11 @@
 "use strict";
 
 import { getSession, clearSession } from "../../services/session.js";
-import { hideLoader, showLoader } from "../../components/loader.js?t=202612161455";
+import { hideLoader, showLoader } from "../../components/loader.js?t=202612161600";
 import { showToast } from "../../components/toast.js";
 
 /** Cache-bust for lazy-loaded feature modules (keep in sync with index.html). */
-const MODULE_T = "202612161455";
+const MODULE_T = "202612161600";
 
 /**
  * Route table — modules are dynamically imported so login/dashboard
@@ -76,6 +76,17 @@ const getCurrentPath = () => {
     const hashPath = window.location.hash.replace("#", "");
     return routes.has(hashPath) ? hashPath : "/login";
 };
+
+/**
+ * Resolves initial route on startup while preserving deep-linked module hashes.
+ * @param {boolean} hasSession Whether user session is active.
+ * @returns {string} Route path.
+ */
+export function getInitialRoute(hasSession) {
+    if (!hasSession) return "/login";
+    const hashPath = window.location.hash.replace(/^#/, "");
+    return (routes.has(hashPath) && hashPath !== "/login") ? hashPath : "/dashboard";
+}
 
 /**
  * Initializes browser navigation handling for the SPA.

@@ -1236,3 +1236,67 @@
     border-color: rgba(248, 113, 113, 0.45) !important;
     color: #fca5a5 !important;
 }
+
+.verif-status-badge {
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.modal-id-grid .id-span-full {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 769px) {
+    #regSelectionBar:not(.has-selection),
+    #admSelectionBar:not(.has-selection) {
+        display: none !important;
+    }
+    #regSelectionBar .batch-select-all-label,
+    #admSelectionBar .batch-select-all-label {
+        display: none !important;
+    }
+}
+
+:root[data-theme="dark"] .verif-status-verified {
+    background: rgba(16, 185, 129, 0.18) !important;
+    color: #6ee7b7 !important;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+:root[data-theme="dark"] .verif-status-pending {
+    background: rgba(245, 158, 11, 0.18) !important;
+    color: #fcd34d !important;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+:root[data-theme="dark"] .btn-open-detail,
+:root[data-theme="dark"] .btn-open-adm-detail {
+    background: rgba(56, 189, 248, 0.18) !important;
+    color: #7dd3fc !important;
+    border: 1px solid rgba(56, 189, 248, 0.32) !important;
+}
+
+:root[data-theme="dark"] .btn-print-reg-direct,
+:root[data-theme="dark"] .btn-print-adm-direct {
+    background: rgba(148, 163, 184, 0.16) !important;
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+}
+
+:root[data-theme="dark"] .btn-delete-reg,
+:root[data-theme="dark"] .btn-delete-adm {
+    background: rgba(239, 68, 68, 0.18) !important;
+    color: #fca5a5 !important;
+    border: 1px solid rgba(248, 113, 113, 0.36) !important;
+}
+
+:root[data-theme="dark"] #regListTableBody a[href^="tel:"],
+:root[data-theme="dark"] #admListTableBody a[href^="tel:"],
+:root[data-theme="dark"] #regNotFilledTableBody a[href^="tel:"],
+:root[data-theme="dark"] .reg-mobile-val a[href^="tel:"],
+:root[data-theme="dark"] .adm-mobile-val a[href^="tel:"] {
+    color: #60a5fa !important;
+}

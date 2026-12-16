@@ -60,10 +60,10 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161455";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161600";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161455";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161600";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161600";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -1431,19 +1431,7 @@ const renderCardsView = (container, activeSubjects, filteredStudents) => {
 
     let cardsHtml = "";
     filteredStudents.forEach(stud => {
-        let divBg = "#f1f5f9";
-        let divColor = "#475569";
-        const divText = String(stud.division || "Incomplete").trim();
-
-        if (divText.includes("1st")) {
-            divBg = "#dcfce7"; divColor = "#15803d";
-        } else if (divText.includes("2nd")) {
-            divBg = "#dbeafe"; divColor = "#1d4ed8";
-        } else if (divText.includes("3rd")) {
-            divBg = "#fef3c7"; divColor = "#b45309";
-        } else if (divText.includes("Fail")) {
-            divBg = "#fee2e2"; divColor = "#b91c1c";
-        }
+        const divPillHtml = getDivisionPillHtml(stud.division, stud.result);
 
         const scoreRows = getStudentSubjectScoreRows(stud, activeClassVal);
         let subRowsHtml = "";
@@ -1471,9 +1459,7 @@ const renderCardsView = (container, activeSubjects, filteredStudents) => {
                         </div>
                     </div>
                 </div>
-                <span style="background: ${divBg}; color: ${divColor}; font-weight: 800; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; white-space: nowrap;">
-                    ${divText}
-                </span>
+                <div style="flex-shrink: 0;">${divPillHtml}</div>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--color-background); padding: 10px; border-radius: 8px; text-align: center;">

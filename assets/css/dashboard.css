@@ -186,6 +186,11 @@
     margin-bottom: 18px;
 }
 
+.dashboard-head .status-pill {
+    justify-self: start;
+    width: fit-content;
+}
+
 .dashboard-head h1 {
     margin: 0;
     font-size: clamp(1.55rem, 6vw, 2.5rem);

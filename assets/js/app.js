@@ -1,6 +1,6 @@
 "use strict";
 
-import { initRouter, navigateTo } from "./router.js?t=202612161455";
+import { initRouter, navigateTo, getInitialRoute } from "./router.js?t=202612161600";
 import { restoreSession } from "../../services/session.js";
 import { showToast } from "../../components/toast.js";
 
@@ -20,7 +20,7 @@ const startApp = async () => {
             }).catch(() => {});
         }
         initRouter();
-        navigateTo(session ? "/dashboard" : "/login", { replace: true });
+        navigateTo(getInitialRoute(Boolean(session)), { replace: true });
     } catch (error) {
         showToast("Unable to start the portal. Please refresh the page.", "error");
         console.error(error);
