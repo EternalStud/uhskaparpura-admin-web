@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161450";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161455";
 import { apiRequest } from "../../../services/api.js";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612161450";
+import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612161455";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612161450";
+} from "./adminMediaStudio.js?t=202612161455";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -160,7 +160,7 @@ export async function initRegistrationMgmtView() {
                 const rtParam = matched?.receiptToken ? `&rt=${encodeURIComponent(matched.receiptToken)}` : "";
                 window.open(`${getPublicSiteBaseUrl()}/registration-receipt.html?id=${encodeURIComponent(regId)}${rtParam}`, '_blank');
             } else {
-                showToast("à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤†à¤ˆà¤¡à¥€ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¥€à¥¤", "error");
+                showToast("रजिस्ट्रेशन आईडी नहीं मिली।", "error");
             }
         });
     }
@@ -226,13 +226,13 @@ function wireMediaControls() {
     document.getElementById("modalPhotoPreview")?.addEventListener("click", () => {
         const src = pendingPhotoDataUrl || currentItem?.photoUrl;
         if (isValidMediaUrl(src)) {
-            openImageLightbox(src, `${currentItem?.studentName || "Student"} â€” Photo`);
+            openImageLightbox(src, `${currentItem?.studentName || "Student"} — Photo`);
         }
     });
     document.getElementById("modalSignaturePreview")?.addEventListener("click", () => {
         const src = pendingSignDataUrl || currentItem?.signatureUrl;
         if (isValidMediaUrl(src)) {
-            openImageLightbox(src, `${currentItem?.studentName || "Student"} â€” Signature`);
+            openImageLightbox(src, `${currentItem?.studentName || "Student"} — Signature`);
         }
     });
 
@@ -281,7 +281,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             if (photoLink) photoLink.style.display = "none";
             if (photoStatus) {
                 photoStatus.className = "modal-media-status changed";
-                photoStatus.textContent = meta.photoKB ? `âœ“ Ready to upload (${meta.photoKB.toFixed(1)} KB)` : "âœ“ New photo staged";
+                photoStatus.textContent = meta.photoKB ? `✓ Ready to upload (${meta.photoKB.toFixed(1)} KB)` : "✓ New photo staged";
             }
         } else {
             photoBox.innerHTML = renderDriveImgHtml(item?.photoUrl, "Photo", "width:100%;height:100%;object-fit:cover;", "No Photo");
@@ -308,7 +308,7 @@ function renderModalMediaPreviews(item, meta = {}) {
             if (signLink) signLink.style.display = "none";
             if (signStatus) {
                 signStatus.className = "modal-media-status changed";
-                signStatus.textContent = meta.signKB ? `âœ“ Ready to upload (${meta.signKB.toFixed(1)} KB)` : "âœ“ New signature staged";
+                signStatus.textContent = meta.signKB ? `✓ Ready to upload (${meta.signKB.toFixed(1)} KB)` : "✓ New signature staged";
             }
         } else {
             sigBox.innerHTML = renderDriveImgHtml(item?.signatureUrl, "Signature", "max-width:100%;max-height:100%;object-fit:contain;", "No Sig");
@@ -415,7 +415,7 @@ function renderClassStreamSummary() {
     let html = `
         <button type="button" class="summary-chip ${activeClass === "" && activeStream === "" ? "active" : ""}" data-cls="" data-strm="">
             <strong>All</strong> <span>(${allRegistrations.length}${totalEnrolled ? ` / ${totalEnrolled}` : ""})</span>
-            ${totalNotFilled > 0 ? `<span style="color: #dc2626; font-weight: 700;">â€¢ ${totalNotFilled} Not Filled</span>` : ""}
+            ${totalNotFilled > 0 ? `<span style="color: #dc2626; font-weight: 700;">• ${totalNotFilled} Not Filled</span>` : ""}
         </button>
     `;
     sorted.forEach((g) => {
@@ -424,8 +424,8 @@ function renderClassStreamSummary() {
             <button type="button" class="summary-chip ${isActive ? "active" : ""}" data-cls="${escapeHtml(g.cls)}" data-strm="${escapeHtml(g.stream)}">
                 <strong>${escapeHtml(g.label)}:</strong>
                 <span>${g.enrolled ? `${g.total}/${g.enrolled} Filled` : `Filled: <strong>${g.total}</strong>`}</span>
-                <span style="color: #059669; font-weight: 700;">âœ“ ${g.verified}</span>
-                ${g.notFilled > 0 ? `<span style="color: #dc2626; font-weight: 700;">âš ï¸ ${g.notFilled} Left</span>` : ""}
+                <span style="color: #059669; font-weight: 700;">✓ ${g.verified}</span>
+                ${g.notFilled > 0 ? `<span style="color: #dc2626; font-weight: 700;">⚠️ ${g.notFilled} Left</span>` : ""}
             </button>
         `;
     });
@@ -536,7 +536,7 @@ function toggleAllVisibleRegSelection(checked) {
 function renderRegistrationsSkeleton() {
     ["stat-total-count", "stat-verified-count", "stat-pending-count"].forEach((id) => {
         const el = document.getElementById(id);
-        if (el) el.textContent = "â€”";
+        if (el) el.textContent = "—";
     });
     const summaryBar = document.getElementById("regClassStreamSummary");
     if (summaryBar) {
@@ -588,11 +588,11 @@ async function loadRegistrations(forceRefresh = false) {
             renderClassStreamSummary();
             applyFilters();
         } else {
-            showToast(response?.error || "à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤¸à¥‚à¤šà¥€ à¤²à¥‹à¤¡ à¤•à¤°à¤¨à¥‡ à¤®à¥‡à¤‚ à¤µà¤¿à¤«à¤²à¤¤à¤¾à¥¤", "error");
+            showToast(response?.error || "पंजीयन सूची लोड करने में विफलता।", "error");
         }
     } catch(err) {
         console.error(err);
-        showToast("à¤¸à¤°à¥à¤µà¤° à¤¤à¥à¤°à¥à¤Ÿà¤¿à¥¤", "error");
+        showToast("सर्वर त्रुटि।", "error");
     }
     await covPromise;
 }
@@ -665,9 +665,9 @@ function renderNotFilledTable(list) {
     if (!tbody) return;
 
     if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 30px; color: #059669; font-weight: 700;">ðŸŽ‰ All enrolled students in this filter have submitted their registration form!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 30px; color: #059669; font-weight: 700;">🎉 All enrolled students in this filter have submitted their registration form!</td></tr>`;
         if (mobile) {
-            mobile.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 24px; color: #059669; font-weight: 700;">ðŸŽ‰ All enrolled students in this filter have submitted their registration form!</div>`;
+            mobile.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 24px; color: #059669; font-weight: 700;">🎉 All enrolled students in this filter have submitted their registration form!</div>`;
         }
         return;
     }
@@ -680,7 +680,7 @@ function renderNotFilledTable(list) {
             <td style="padding: 12px 15px;">${escapeHtml(item.fatherName || "-")}</td>
             <td style="padding: 12px 15px;">Class ${escapeHtml(item.className)}${item.stream ? " (" + escapeHtml(item.stream) + ")" : ""}</td>
             <td style="padding: 12px 15px;">${escapeHtml(item.section || "A")}</td>
-            <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; font-weight: 700; text-decoration: none;">ðŸ“ž ${escapeHtml(item.mobile)}</a>` : "-"}</td>
+            <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; font-weight: 700; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</td>
         </tr>
     `).join("");
 
@@ -707,7 +707,7 @@ function renderNotFilledTable(list) {
                 ${item.mobile ? `
                 <div class="reg-mobile-actions">
                     <a href="tel:${escapeHtml(item.mobile)}" class="btn btn-primary" style="width: 100%; justify-content: center; text-decoration: none;">
-                        ðŸ“ž Call ${escapeHtml(item.mobile)}
+                        📞 Call ${escapeHtml(item.mobile)}
                     </a>
                 </div>` : ""}
             </div>
@@ -740,7 +740,7 @@ async function handleExportNotFilledExcel() {
             { header: "Mobile No", key: "mobile", text: true, width: 14, align: "center" }
         ];
         await exportStyledRegisterXlsx({
-            title: `U.H.S. KAPARPURA â€” REGISTRATION NOT FILLED REPORT (${regSessLabel})`,
+            title: `U.H.S. KAPARPURA — REGISTRATION NOT FILLED REPORT (${regSessLabel})`,
             subtitle: `Class: ${classVal} | Stream: ${streamVal} | Pending Students: ${list.length}`,
             sheetName: "Not Filled Students",
             fileName: `Registration_Not_Filled_${regSessLabel}_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
@@ -764,9 +764,9 @@ function renderTable(list) {
     const isAdmin = isCurrentUserAdmin();
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">à¤•à¥‹à¤ˆ à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤°à¤¿à¤•à¥‰à¤°à¥à¤¡ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¤¾à¥¤ (No registrations found.)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</td></tr>`;
         if (mobileContainer) {
-            mobileContainer.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">à¤•à¥‹à¤ˆ à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤°à¤¿à¤•à¥‰à¤°à¥à¤¡ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¤¾à¥¤ (No registrations found.)</div>`;
+            mobileContainer.innerHTML = `<div class="reg-mobile-card" style="text-align: center; padding: 30px; color: #94a3b8;">कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations found.)</div>`;
         }
         updateRegSelectionUi();
         return;
@@ -779,8 +779,8 @@ function renderTable(list) {
         const isChecked = selectedRegIds.has(item.regId);
         const isVerified = (item.status || "").toLowerCase() === "verified";
         const statusBadge = isVerified 
-            ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">âœ“ Verified</span>`
-            : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">â³ Pending</span>`;
+            ? `<span style="background: #d1fae5; color: #047857; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">✓ Verified</span>`
+            : `<span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem;">⏳ Pending</span>`;
 
         let formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
 
@@ -801,10 +801,10 @@ function renderTable(list) {
                 <td style="padding: 12px 15px; font-size: 0.85rem; color: #64748b;">${escapeHtml(formattedDate)}</td>
                 <td style="padding: 12px 15px;">${statusBadge}</td>
                 <td style="padding: 12px 15px; text-align: center; white-space: nowrap;">
-                    <button type="button" class="btn btn-sm btn-open-detail" data-regid="${escapeHtml(item.regId)}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;">ðŸ‘ï¸ Verify / Edit</button>
-                    <button type="button" class="btn btn-sm btn-print-reg-direct" data-regid="${escapeHtml(item.regId)}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Print Form">ðŸ–¨ï¸</button>
-                    ${isAdmin ? `<button type="button" class="btn btn-sm btn-delete-reg" data-regid="${escapeHtml(item.regId)}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Delete Registration & Drive Files (Admin Only)">ðŸ—‘ï¸</button>` : ''}
-                    ${!isVerified ? `<button type="button" class="btn btn-sm btn-quick-verify" data-regid="${escapeHtml(item.regId)}" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer;">âœ… Verify</button>` : ''}
+                    <button type="button" class="btn btn-sm btn-open-detail" data-regid="${escapeHtml(item.regId)}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;">👁️ Verify / Edit</button>
+                    <button type="button" class="btn btn-sm btn-print-reg-direct" data-regid="${escapeHtml(item.regId)}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Print Form">🖨️</button>
+                    ${isAdmin ? `<button type="button" class="btn btn-sm btn-delete-reg" data-regid="${escapeHtml(item.regId)}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Delete Registration & Drive Files (Admin Only)">🗑️</button>` : ''}
+                    ${!isVerified ? `<button type="button" class="btn btn-sm btn-quick-verify" data-regid="${escapeHtml(item.regId)}" style="background: #10b981; color: white; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer;">✅ Verify</button>` : ''}
                 </td>
             </tr>
         `;
@@ -834,7 +834,7 @@ function renderTable(list) {
                     </div>
                     <div>
                         <div class="reg-mobile-label">Mobile</div>
-                        <div class="reg-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">ðŸ“ž ${escapeHtml(item.mobile)}</a>` : '-'}</div>
+                        <div class="reg-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : '-'}</div>
                     </div>
                     <div>
                         <div class="reg-mobile-label">Date</div>
@@ -844,18 +844,18 @@ function renderTable(list) {
 
                 <div class="reg-mobile-actions">
                     <button type="button" class="btn-open-detail" data-regid="${escapeHtml(item.regId)}" style="background: #e0f2fe; color: #0369a1;">
-                        ðŸ‘ï¸ Verify / Edit
+                        👁️ Verify / Edit
                     </button>
                     <button type="button" class="btn-print-reg-direct" data-regid="${escapeHtml(item.regId)}" style="background: #e2e8f0; color: #1e293b; max-width: 48px;" title="Print">
-                        ðŸ–¨ï¸
+                        🖨️
                     </button>
                     ${isAdmin ? `
                     <button type="button" class="btn-delete-reg" data-regid="${escapeHtml(item.regId)}" data-name="${encodeURIComponent(item.studentName)}" style="background: #fee2e2; color: #dc2626; max-width: 48px;" title="Delete">
-                        ðŸ—‘ï¸
+                        🗑️
                     </button>` : ''}
                     ${!isVerified ? `
                     <button type="button" class="btn-quick-verify" data-regid="${escapeHtml(item.regId)}" style="background: #10b981; color: white;">
-                        âœ… Verify
+                        ✅ Verify
                     </button>` : ''}
                 </div>
             </div>
@@ -942,14 +942,14 @@ function openModal(regId) {
     const isVerified = (item.status || "").toLowerCase() === "verified";
 
     // Header Badges
-    document.getElementById("modalStudentTitle").textContent = `${item.studentName} - à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¨`;
+    document.getElementById("modalStudentTitle").textContent = `${item.studentName} - पंजीयन सत्यापन`;
     const fallbackRegSess = toRegistrationSession(document.getElementById("filterRegSession")?.value || "") || "-";
     document.getElementById("modalRegIdBadge").textContent = item.regId || "-";
     document.getElementById("modalSessionBadge").textContent = item.academicSession || fallbackRegSess;
     
     const statusBadge = document.getElementById("modalStatusBadge");
     if (statusBadge) {
-        statusBadge.textContent = isVerified ? "Verified (à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¿à¤¤)" : "Pending (à¤²à¤‚à¤¬à¤¿à¤¤)";
+        statusBadge.textContent = isVerified ? "Verified (सत्यापित)" : "Pending (लंबित)";
         statusBadge.style.background = isVerified ? "#d1fae5" : "#fef3c7";
         statusBadge.style.color = isVerified ? "#047857" : "#92400e";
     }
@@ -1016,9 +1016,9 @@ function openModal(regId) {
 
     let g = String(item.gender || "").trim().toLowerCase();
     let gVal = "";
-    if (g === "m" || g === "male" || g === "à¤ªà¥à¤°à¥à¤·" || g === "à¤ªà¥.") gVal = "Male";
-    else if (g === "f" || g === "female" || g === "à¤®à¤¹à¤¿à¤²à¤¾" || g === "à¤®.") gVal = "Female";
-    else if (g === "transgender" || g === "other" || g === "à¤¤à¥ƒà¤¤à¥€à¤¯ à¤²à¤¿à¤‚à¤—") gVal = "Transgender";
+    if (g === "m" || g === "male" || g === "पुरुष" || g === "पु.") gVal = "Male";
+    else if (g === "f" || g === "female" || g === "महिला" || g === "म.") gVal = "Female";
+    else if (g === "transgender" || g === "other" || g === "तृतीय लिंग") gVal = "Transgender";
     else gVal = item.gender || "";
     if (document.getElementById("modalGender")) {
         document.getElementById("modalGender").value = gVal;
@@ -1093,7 +1093,7 @@ function renderModalSubjectDropdowns(className, stream, currentSubjectsStr) {
 
         html = `
             <div class="modal-compulsory-banner" style="grid-column: 1 / -1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; color: #0369a1;">
-                <strong>à¤…à¤¨à¤¿à¤µà¤¾à¤°à¥à¤¯ à¤µà¤¿à¤·à¤¯ (Compulsory Subjects):</strong> Mathematics, Science, Social Science, English (Fixed)
+                <strong>अनिवार्य विषय (Compulsory Subjects):</strong> Mathematics, Science, Social Science, English (Fixed)
             </div>
             <div>
                 <label style="font-size: 0.8rem; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">Language 1 (MIL) <span style="color:red">*</span></label>
@@ -1108,7 +1108,7 @@ function renderModalSubjectDropdowns(className, stream, currentSubjectsStr) {
                 </select>
             </div>
             <div>
-                <label style="font-size: 0.8rem; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">à¤à¤šà¥à¤›à¤¿à¤• à¤µà¤¿à¤·à¤¯ (Optional Subject)</label>
+                <label style="font-size: 0.8rem; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">ऐच्छिक विषय (Optional Subject)</label>
                 <select class="modal-sub-select" id="modalSubOpt" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600;">
                     ${optOptions.map(opt => `<option value="${opt}" ${opt === curOpt ? 'selected' : ''}>${opt}</option>`).join('')}
                 </select>
@@ -1177,7 +1177,7 @@ function renderModalSubjectDropdowns(className, stream, currentSubjectsStr) {
                 </select>
             </div>
             <div>
-                <label style="font-size: 0.8rem; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">à¤…à¤¤à¤¿à¤°à¤¿à¤•à¥à¤¤ à¤µà¤¿à¤·à¤¯ (Additional Subject)</label>
+                <label style="font-size: 0.8rem; font-weight: 700; color: #334155; display: block; margin-bottom: 5px;">अतिरिक्त विषय (Additional Subject)</label>
                 <select class="modal-sub-select" id="modalSubAdd" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600;">
                     ${addOptions.map(opt => `<option value="${opt}" ${opt === curAdd ? 'selected' : ''}>${opt}</option>`).join('')}
                 </select>
@@ -1233,21 +1233,21 @@ function closeModal() {
 }
 
 async function quickVerify(regId) {
-    if (!confirm(`à¤•à¥à¤¯à¤¾ à¤†à¤ª à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤†à¤ˆà¤¡à¥€ ${regId} à¤•à¥‹ à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¿à¤¤ (Verify) à¤•à¤°à¤¨à¤¾ à¤šà¤¾à¤¹à¤¤à¥‡ à¤¹à¥ˆà¤‚?`)) return;
+    if (!confirm(`क्या आप रजिस्ट्रेशन आईडी ${regId} को सत्यापित (Verify) करना चाहते हैं?`)) return;
 
-    showLoader("à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¿à¤¤ à¤•à¤¿à¤¯à¤¾ à¤œà¤¾ à¤°à¤¹à¤¾ à¤¹à¥ˆ...");
+    showLoader("सत्यापित किया जा रहा है...");
     try {
         const response = await apiRequest("registration.verify", {
             body: { regId: regId, status: "Verified" }
         });
         if (response && response.success) {
-            showToast("à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤¸à¤«à¤²à¤¤à¤¾à¤ªà¥‚à¤°à¥à¤µà¤• à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¿à¤¤ à¤¹à¥à¤†!", "success");
+            showToast("रजिस्ट्रेशन सफलतापूर्वक सत्यापित हुआ!", "success");
             await loadRegistrations();
         } else {
-            showToast(response?.error || "à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¨ à¤®à¥‡à¤‚ à¤µà¤¿à¤«à¤²à¤¤à¤¾à¥¤", "error");
+            showToast(response?.error || "सत्यापन में विफलता।", "error");
         }
     } catch(err) {
-        showToast("à¤¸à¤°à¥à¤µà¤° à¤¤à¥à¤°à¥à¤Ÿà¤¿à¥¤", "error");
+        showToast("सर्वर त्रुटि।", "error");
     } finally {
         hideLoader();
     }
@@ -1255,29 +1255,29 @@ async function quickVerify(regId) {
 
 async function handleDeleteRegistration(regId, studentName, isFromModal = false) {
     if (!isCurrentUserAdmin()) {
-        showToast("à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤¹à¤Ÿà¤¾à¤¨à¥‡ à¤•à¥€ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤•à¥‡à¤µà¤² à¤à¤¡à¤®à¤¿à¤¨ (Admin) à¤•à¥‹ à¤¹à¥ˆà¥¤", "error");
+        showToast("रजिस्ट्रेशन हटाने की अनुमति केवल एडमिन (Admin) को है।", "error");
         return;
     }
     if (!regId) return;
     const displayName = studentName || regId;
-    const confirmMsg = `à¤•à¥à¤¯à¤¾ à¤†à¤ª à¤µà¤¾à¤•à¤ˆ à¤›à¤¾à¤¤à¥à¤° "${displayName}" (ID: ${regId}) à¤•à¤¾ à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤¹à¤Ÿà¤¾à¤¨à¤¾ à¤šà¤¾à¤¹à¤¤à¥‡ à¤¹à¥ˆà¤‚?\n\nâš ï¸ à¤‡à¤¸ à¤•à¥à¤°à¤¿à¤¯à¤¾ à¤¸à¥‡:\n1. à¤›à¤¾à¤¤à¥à¤° à¤•à¤¾ à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤°à¤¿à¤•à¥‰à¤°à¥à¤¡ à¤¹à¤Ÿ à¤œà¤¾à¤à¤—à¤¾à¥¤\n2. Google Drive à¤¸à¥‡ à¤›à¤¾à¤¤à¥à¤° à¤•à¤¾ à¤«à¥‹à¤Ÿà¥‹ à¤à¤µà¤‚ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° Trashed/à¤¹à¤Ÿà¤¾ à¤¦à¤¿à¤¯à¤¾ à¤œà¤¾à¤à¤—à¤¾à¥¤\n3. à¤›à¤¾à¤¤à¥à¤° à¤¨à¤ à¤¸à¤¿à¤°à¥‡ à¤¸à¥‡ à¤¬à¤¿à¤¨à¤¾ à¤•à¤¿à¤¸à¥€ à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤¸à¤®à¤¸à¥à¤¯à¤¾ à¤•à¥‡ à¤«à¥‰à¤°à¥à¤® à¤ªà¥à¤¨à¤ƒ à¤­à¤° à¤¸à¤•à¥‡à¤—à¤¾à¥¤`;
+    const confirmMsg = `क्या आप वाकई छात्र "${displayName}" (ID: ${regId}) का रजिस्ट्रेशन हटाना चाहते हैं?\n\n⚠️ इस क्रिया से:\n1. छात्र का रजिस्ट्रेशन रिकॉर्ड हट जाएगा।\n2. Google Drive से छात्र का फोटो एवं हस्ताक्षर Trashed/हटा दिया जाएगा।\n3. छात्र नए सिरे से बिना किसी डुप्लिकेट समस्या के फॉर्म पुनः भर सकेगा।`;
     if (!confirm(confirmMsg)) return;
 
-    showLoader("à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤à¤µà¤‚ à¤¸à¤‚à¤¬à¤‚à¤§à¤¿à¤¤ à¤¡à¥à¤°à¤¾à¤‡à¤µ à¤«à¤¾à¤‡à¤²à¥‡à¤‚ à¤¹à¤Ÿà¤¾à¤ˆ à¤œà¤¾ à¤°à¤¹à¥€ à¤¹à¥ˆà¤‚...");
+    showLoader("रजिस्ट्रेशन एवं संबंधित ड्राइव फाइलें हटाई जा रही हैं...");
     try {
         const response = await apiRequest("registration.delete", {
             body: { regId: regId }
         });
         if (response && response.success) {
-            showToast(response.message || "à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¥à¤°à¥‡à¤¶à¤¨ à¤¸à¤«à¤²à¤¤à¤¾à¤ªà¥‚à¤°à¥à¤µà¤• à¤¹à¤Ÿà¤¾à¤¯à¤¾ à¤—à¤¯à¤¾!", "success");
+            showToast(response.message || "रजिस्ट्रेशन सफलतापूर्वक हटाया गया!", "success");
             if (isFromModal) closeModal();
             await loadRegistrations();
         } else {
-            showToast(response?.error || "à¤¹à¤Ÿà¤¾à¤¨à¥‡ à¤®à¥‡à¤‚ à¤µà¤¿à¤«à¤²à¤¤à¤¾à¥¤", "error");
+            showToast(response?.error || "हटाने में विफलता।", "error");
         }
     } catch(err) {
         console.error(err);
-        showToast("à¤¸à¤°à¥à¤µà¤° à¤¤à¥à¤°à¥à¤Ÿà¤¿: " + (err.message || "à¤¹à¤Ÿà¤¾à¤¨à¥‡ à¤®à¥‡à¤‚ à¤¤à¥à¤°à¥à¤Ÿà¤¿à¥¤"), "error");
+        showToast("सर्वर त्रुटि: " + (err.message || "हटाने में त्रुटि।"), "error");
     } finally {
         hideLoader();
     }
@@ -1285,18 +1285,18 @@ async function handleDeleteRegistration(regId, studentName, isFromModal = false)
 
 async function handleCleanupDuplicates() {
     if (!isCurrentUserAdmin()) {
-        showToast("à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤«à¤¾à¤‡à¤²à¥‹à¤‚ à¤•à¥€ à¤¸à¤«à¤¾à¤ˆ à¤•à¥€ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤•à¥‡à¤µà¤² à¤à¤¡à¤®à¤¿à¤¨ (Admin) à¤•à¥‹ à¤¹à¥ˆà¥¤", "error");
+        showToast("डुप्लिकेट फाइलों की सफाई की अनुमति केवल एडमिन (Admin) को है।", "error");
         return;
     }
-    const confirmMsg = `à¤•à¥à¤¯à¤¾ à¤†à¤ª Google Drive à¤•à¥‡ Registration à¤«à¥‹à¤²à¥à¤¡à¤° à¤®à¥‡à¤‚ à¤®à¥Œà¤œà¥‚à¤¦ à¤¸à¤­à¥€ à¤›à¤¾à¤¤à¥à¤°à¥‹à¤‚ à¤•à¥‡ à¤ªà¥à¤°à¤¾à¤¨à¥‡/à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤«à¥‹à¤Ÿà¥‹ à¤à¤µà¤‚ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤•à¥‹ à¤¸à¤¾à¤«à¤¼ (Clean) à¤•à¤°à¤¨à¤¾ à¤šà¤¾à¤¹à¤¤à¥‡ à¤¹à¥ˆà¤‚?\n\nâœ“ à¤ªà¥à¤°à¤¤à¥à¤¯à¥‡à¤• à¤›à¤¾à¤¤à¥à¤° à¤•à¤¾ à¤•à¥‡à¤µà¤² à¤¨à¤µà¥€à¤¨à¤¤à¤® (latest) à¤«à¥‹à¤Ÿà¥‹ à¤à¤µà¤‚ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤¸à¥à¤°à¤•à¥à¤·à¤¿à¤¤ à¤°à¤¹à¥‡à¤—à¤¾à¥¤\nâœ“ à¤ªà¥à¤°à¤¾à¤¨à¥‡ à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤«à¤¾à¤‡à¤²à¥‹à¤‚ à¤•à¥‹ à¤¸à¥à¤µà¤¤à¤ƒ Trash à¤•à¤° à¤¦à¤¿à¤¯à¤¾ à¤œà¤¾à¤à¤—à¤¾à¥¤`;
+    const confirmMsg = `क्या आप Google Drive के Registration फोल्डर में मौजूद सभी छात्रों के पुराने/डुप्लिकेट फोटो एवं हस्ताक्षर को साफ़ (Clean) करना चाहते हैं?\n\n✓ प्रत्येक छात्र का केवल नवीनतम (latest) फोटो एवं हस्ताक्षर सुरक्षित रहेगा।\n✓ पुराने डुप्लिकेट फाइलों को स्वतः Trash कर दिया जाएगा।`;
     if (!confirm(confirmMsg)) return;
 
     const cleanupBtn = document.getElementById("btnCleanupDuplicates");
     const cleanupBtnText = document.getElementById("cleanupBtnText");
-    if (cleanupBtnText) cleanupBtnText.textContent = "à¤¸à¤«à¤¼à¤¾à¤ˆ à¤œà¤¾à¤°à¥€ à¤¹à¥ˆ...";
+    if (cleanupBtnText) cleanupBtnText.textContent = "सफ़ाई जारी है...";
     if (cleanupBtn) cleanupBtn.disabled = true;
 
-    showLoader("Google Drive à¤®à¥‡à¤‚ à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤«à¥‹à¤Ÿà¥‹/à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤•à¥€ à¤œà¤¾à¤‚à¤š à¤à¤µà¤‚ à¤¸à¤«à¤¼à¤¾à¤ˆ à¤•à¥€ à¤œà¤¾ à¤°à¤¹à¥€ à¤¹à¥ˆ...");
+    showLoader("Google Drive में डुप्लिकेट फोटो/हस्ताक्षर की जांच एवं सफ़ाई की जा रही है...");
     try {
         const response = await apiRequest("registration.cleanupDriveDuplicates", {
             body: {}
@@ -1304,16 +1304,16 @@ async function handleCleanupDuplicates() {
         if (response && response.success) {
             const count = response.trashedCount || 0;
             if (count > 0) {
-                showToast(`à¤¸à¤«à¤¼à¤¾à¤ˆ à¤ªà¥‚à¤°à¥à¤£: ${count} à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤«à¤¾à¤‡à¤²à¥‡à¤‚ Trash à¤®à¥‡à¤‚ à¤¸à¥à¤¥à¤¾à¤¨à¤¾à¤‚à¤¤à¤°à¤¿à¤¤ à¤•à¤° à¤¦à¥€ à¤—à¤ˆà¤‚à¥¤`, "success");
+                showToast(`सफ़ाई पूर्ण: ${count} डुप्लिकेट फाइलें Trash में स्थानांतरित कर दी गईं।`, "success");
             } else {
-                showToast("à¤¸à¤­à¥€ à¤›à¤¾à¤¤à¥à¤°à¥‹à¤‚ à¤•à¥‡ à¤«à¥‹à¤Ÿà¥‹ à¤à¤µà¤‚ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤ªà¤¹à¤²à¥‡ à¤¸à¥‡ à¤¹à¥€ à¤…à¤¦à¥à¤µà¤¿à¤¤à¥€à¤¯ (Unique) à¤¹à¥ˆà¤‚à¥¤ à¤•à¥‹à¤ˆ à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¤¾à¥¤", "info");
+                showToast("सभी छात्रों के फोटो एवं हस्ताक्षर पहले से ही अद्वितीय (Unique) हैं। कोई डुप्लिकेट नहीं मिला।", "info");
             }
         } else {
-            showToast(response?.error || response?.message || "à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤¸à¤«à¤¼à¤¾à¤ˆ à¤®à¥‡à¤‚ à¤¤à¥à¤°à¥à¤Ÿà¤¿ à¤†à¤ˆà¥¤", "error");
+            showToast(response?.error || response?.message || "डुप्लिकेट सफ़ाई में त्रुटि आई।", "error");
         }
     } catch(err) {
         console.error(err);
-        showToast("à¤¸à¤°à¥à¤µà¤° à¤¤à¥à¤°à¥à¤Ÿà¤¿: " + (err.message || "à¤¡à¥à¤ªà¥à¤²à¤¿à¤•à¥‡à¤Ÿ à¤¸à¤«à¤¼à¤¾à¤ˆ à¤µà¤¿à¤«à¤²à¥¤"), "error");
+        showToast("सर्वर त्रुटि: " + (err.message || "डुप्लिकेट सफ़ाई विफल।"), "error");
     } finally {
         if (cleanupBtnText) cleanupBtnText.textContent = "Clean Duplicates";
         if (cleanupBtn) cleanupBtn.disabled = false;
@@ -1339,7 +1339,7 @@ async function handleRepairBrokenMedia() {
         const res = await apiRequest("registration.repairMedia", { body: {} });
         if (res && res.success) {
             const missingList = Array.isArray(res.stillMissing) ? res.stillMissing : [];
-            const summary = `Checked ${res.checkedRows} records:\nâ€¢ Restored from Trash: ${res.restoredCount}\nâ€¢ Relinked: ${res.relinkedCount}\nâ€¢ Permissions Fixed: ${res.permissionsFixed}\nâ€¢ Still Permanently Missing: ${missingList.length}`;
+            const summary = `Checked ${res.checkedRows} records:\n• Restored from Trash: ${res.restoredCount}\n• Relinked: ${res.relinkedCount}\n• Permissions Fixed: ${res.permissionsFixed}\n• Still Permanently Missing: ${missingList.length}`;
             showToast(res.message || "Media repair complete.", missingList.length ? "warning" : "success");
             if (missingList.length > 0) {
                 const sample = missingList.slice(0, 12).map(m => `${m.regId} (${m.studentName} - ${m.missing})`).join("\n");
@@ -1504,7 +1504,7 @@ async function handleExportRegistrationsExcel() {
         }));
 
         await exportStyledRegisterXlsx({
-            title: "U.H.S. KAPARPURA, KANTI, MUZAFFARPUR â€” BSEB REGISTRATION REGISTER",
+            title: "U.H.S. KAPARPURA, KANTI, MUZAFFARPUR — BSEB REGISTRATION REGISTER",
             subtitle: `Class: ${classVal} | Stream: ${streamVal} | Status: ${statusVal} | Total Records: ${rows.length} | Exported on ${dateStr}`,
             sheetName: "Registrations",
             fileName: `Registration_Register_Class_${classVal}_${new Date().toISOString().slice(0, 10)}.xlsx`,
@@ -1520,7 +1520,7 @@ async function handleExportRegistrationsExcel() {
     }
 }
 
-// â”€â”€ Batch Print Engine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Batch Print Engine ────────────────────────────────────────────────────────
 
 function resolveDirectCdnUrl(url) {
     if (!url) return '';
@@ -1560,9 +1560,9 @@ function formatReceiptDate(dobStr) {
 function formatReceiptGender(g) {
     let raw = String(g || '').trim();
     let lower = raw.toLowerCase();
-    if (lower === 'm' || lower.startsWith('male') || lower.startsWith('boy') || raw === 'à¤ªà¥à¤°à¥à¤·' || raw === 'à¤ªà¥.') return 'Male (à¤ªà¥à¤°à¥à¤·)';
-    if (lower === 'f' || lower.startsWith('female') || lower.startsWith('girl') || raw === 'à¤®à¤¹à¤¿à¤²à¤¾' || raw === 'à¤®.') return 'Female (à¤®à¤¹à¤¿à¤²à¤¾)';
-    if (lower === 'transgender' || lower === 'other' || raw === 'à¤¤à¥ƒà¤¤à¥€à¤¯ à¤²à¤¿à¤‚à¤—') return 'Transgender (à¤¤à¥ƒà¤¤à¥€à¤¯ à¤²à¤¿à¤‚à¤—)';
+    if (lower === 'm' || lower.startsWith('male') || lower.startsWith('boy') || raw === 'पुरुष' || raw === 'पु.') return 'Male (पुरुष)';
+    if (lower === 'f' || lower.startsWith('female') || lower.startsWith('girl') || raw === 'महिला' || raw === 'म.') return 'Female (महिला)';
+    if (lower === 'transgender' || lower === 'other' || raw === 'तृतीय लिंग') return 'Transgender (तृतीय लिंग)';
     return raw || 'Not Specified';
 }
 
@@ -1576,26 +1576,26 @@ function renderReceiptSubjectsHtml(subjects, className) {
     if (classNum === 9 || classNum === 10) {
         const compulsory = ["Mathematics", "Science", "Social Science", "English"];
         compulsory.forEach(sub => {
-            html += `<tr><td>à¤…à¤¨à¤¿à¤µà¤¾à¤°à¥à¤¯ (Compulsory)</td><td style="text-align:left; padding-left:12px;">${escapeHtml(sub)}</td><td>100</td></tr>`;
+            html += `<tr><td>अनिवार्य (Compulsory)</td><td style="text-align:left; padding-left:12px;">${escapeHtml(sub)}</td><td>100</td></tr>`;
         });
 
         subjectsList.forEach(sub => {
             if (!compulsory.includes(sub)) {
-                html += `<tr><td>à¤­à¤¾à¤·à¤¾ / à¤à¤šà¥à¤›à¤¿à¤• (Language/Opt)</td><td style="text-align:left; padding-left:12px;">${escapeHtml(sub)}</td><td>100</td></tr>`;
+                html += `<tr><td>भाषा / ऐच्छिक (Language/Opt)</td><td style="text-align:left; padding-left:12px;">${escapeHtml(sub)}</td><td>100</td></tr>`;
             }
         });
     } else {
         subjectsList.forEach((sub, idx) => {
-            let grp = 'à¤à¤šà¥à¤›à¤¿à¤• (Elective)';
-            if (idx === 0) grp = 'à¤…à¤¨à¤¿à¤µà¤¾à¤°à¥à¤¯ à¤­à¤¾à¤·à¤¾ 1 (MIL)';
-            else if (idx === 1) grp = 'à¤…à¤¨à¤¿à¤µà¤¾à¤°à¥à¤¯ à¤­à¤¾à¤·à¤¾ 2 (SIL)';
-            else if (idx >= 5) grp = 'à¤…à¤¤à¤¿à¤°à¤¿à¤•à¥à¤¤ à¤µà¤¿à¤·à¤¯ (Additional)';
+            let grp = 'ऐच्छिक (Elective)';
+            if (idx === 0) grp = 'अनिवार्य भाषा 1 (MIL)';
+            else if (idx === 1) grp = 'अनिवार्य भाषा 2 (SIL)';
+            else if (idx >= 5) grp = 'अतिरिक्त विषय (Additional)';
             html += `<tr><td>${grp}</td><td style="text-align:left; padding-left:12px;">${escapeHtml(sub)}</td><td>100</td></tr>`;
         });
     }
 
     if (!html) {
-        html = `<tr><td colspan="3" style="color:#64748b; padding:10px;">à¤•à¥‹à¤ˆ à¤µà¤¿à¤·à¤¯ à¤¦à¤°à¥à¤œ à¤¨à¤¹à¥€à¤‚ à¤¹à¥ˆà¥¤</td></tr>`;
+        html = `<tr><td colspan="3" style="color:#64748b; padding:10px;">कोई विषय दर्ज नहीं है।</td></tr>`;
     }
     return html;
 }
@@ -1618,10 +1618,10 @@ function generateRegistrationReceiptPageHtml(data) {
         <div class="receipt-body">
             <!-- Board Header -->
             <div class="rc-header">
-                <div class="rc-board-hi">à¤¬à¤¿à¤¹à¤¾à¤° à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤ªà¤°à¥€à¤•à¥à¤·à¤¾ à¤¸à¤®à¤¿à¤¤à¤¿, à¤ªà¤Ÿà¤¨à¤¾</div>
+                <div class="rc-board-hi">बिहार विद्यालय परीक्षा समिति, पटना</div>
                 <div class="rc-board-en">BIHAR SCHOOL EXAMINATION BOARD, PATNA</div>
-                <div class="rc-school-name">à¤‰à¤šà¥à¤š à¤®à¤¾à¤§à¥à¤¯à¤®à¤¿à¤• à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤•à¤ªà¤°à¤ªà¥à¤°à¤¾, à¤•à¤¾à¤à¤Ÿà¥€, à¤®à¥à¤œà¤«à¥à¤«à¤°à¤ªà¥à¤°</div>
-                <div class="rc-doc-title">à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤…à¤¨à¥à¤®à¤¤à¤¿-à¤¸à¤¹-à¤†à¤µà¥‡à¤¦à¤¨ à¤ªà¥à¤°à¤ªà¤¤à¥à¤° à¤°à¤¸à¥€à¤¦ (Registration Application Receipt)</div>
+                <div class="rc-school-name">उच्च माध्यमिक विद्यालय कपरपुरा, काँटी, मुजफ्फरपुर</div>
+                <div class="rc-doc-title">पंजीयन अनुमति-सह-आवेदन प्रपत्र रसीद (Registration Application Receipt)</div>
             </div>
 
             <!-- Meta Strip -->
@@ -1630,52 +1630,52 @@ function generateRegistrationReceiptPageHtml(data) {
                     UDISE: <strong>10140616812</strong> | BSEB Code: <strong>${bsebCode}</strong>
                 </div>
                 <div class="rc-meta-item">
-                    à¤¸à¤¤à¥à¤° (Session): <strong>${escapeHtml(data.academicSession || toRegistrationSession(document.getElementById("filterRegSession")?.value || "") || "-")}</strong>
+                    सत्र (Session): <strong>${escapeHtml(data.academicSession || toRegistrationSession(document.getElementById("filterRegSession")?.value || "") || "-")}</strong>
                 </div>
                 <div class="rc-meta-item">
-                    à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤†à¤ˆà¤¡à¥€: <span class="reg-id-badge">${escapeHtml(data.regId || '-')}</span>
+                    पंजीयन आईडी: <span class="reg-id-badge">${escapeHtml(data.regId || '-')}</span>
                 </div>
             </div>
 
             <!-- Top Profile Grid (Info + Photo Corner) -->
             <div style="display: flex; gap: 10px; align-items: stretch; margin-bottom: 4px;">
                 <div style="flex: 1;">
-                    <div class="sec-title">1. à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤°à¥à¤¥à¥€ à¤•à¤¾ à¤µà¥à¤¯à¤•à¥à¤¤à¤¿à¤—à¤¤ à¤µà¤¿à¤µà¤°à¤£ (Personal Details)</div>
+                    <div class="sec-title">1. विद्यार्थी का व्यक्तिगत विवरण (Personal Details)</div>
                     <table class="data-table">
                         <tr>
-                            <td class="lbl">à¤›à¤¾à¤¤à¥à¤° à¤•à¥‹à¤¡ (Student Code)</td>
+                            <td class="lbl">छात्र कोड (Student Code)</td>
                             <td class="val-bold">${escapeHtml(data.studentCode || '-')}</td>
-                            <td class="lbl">à¤•à¥à¤°à¤®à¤¾à¤‚à¤• (Roll No.)</td>
+                            <td class="lbl">क्रमांक (Roll No.)</td>
                             <td class="val-bold">${escapeHtml(data.rollNo || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤•à¤•à¥à¤·à¤¾ (Class)</td>
+                            <td class="lbl">कक्षा (Class)</td>
                             <td class="val-bold">${escapeHtml(classDisplay)}</td>
-                            <td class="lbl">à¤¸à¤‚à¤•à¤¾à¤¯ (Stream/Faculty)</td>
+                            <td class="lbl">संकाय (Stream/Faculty)</td>
                             <td class="val-bold">${escapeHtml(streamDisplay)}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤°à¥à¤¥à¥€ à¤•à¤¾ à¤¨à¤¾à¤® (Name)</td>
+                            <td class="lbl">विद्यार्थी का नाम (Name)</td>
                             <td class="val-bold" colspan="3" style="text-transform: uppercase;">${escapeHtml(data.studentName || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤ªà¤¿à¤¤à¤¾ à¤•à¤¾ à¤¨à¤¾à¤® (Father's Name)</td>
+                            <td class="lbl">पिता का नाम (Father's Name)</td>
                             <td class="val" colspan="3" style="text-transform: uppercase;">${escapeHtml(data.fatherName || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤®à¤¾à¤¤à¤¾ à¤•à¤¾ à¤¨à¤¾à¤® (Mother's Name)</td>
+                            <td class="lbl">माता का नाम (Mother's Name)</td>
                             <td class="val" colspan="3" style="text-transform: uppercase;">${escapeHtml(data.motherName || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤œà¤¨à¥à¤® à¤¤à¤¿à¤¥à¤¿ (DOB)</td>
+                            <td class="lbl">जन्म तिथि (DOB)</td>
                             <td class="val-bold">${escapeHtml(formattedDob)}</td>
-                            <td class="lbl">à¤²à¤¿à¤‚à¤— (Gender)</td>
+                            <td class="lbl">लिंग (Gender)</td>
                             <td class="val">${escapeHtml(genderDisplay)}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤†à¤§à¤¾à¤° à¤¸à¤‚à¤–à¥à¤¯à¤¾ (Aadhaar No.)</td>
+                            <td class="lbl">आधार संख्या (Aadhaar No.)</td>
                             <td class="val-bold">${escapeHtml(data.aadhaar || '-')}</td>
-                            <td class="lbl">à¤®à¥‹à¤¬à¤¾à¤‡à¤² (Mobile No.)</td>
+                            <td class="lbl">मोबाइल (Mobile No.)</td>
                             <td class="val-bold">${escapeHtml(data.mobile || '-')}</td>
                         </tr>
                     </table>
@@ -1686,30 +1686,30 @@ function generateRegistrationReceiptPageHtml(data) {
                     <div class="photo-frame">
                         ${photoSrc ? `<img src="${photoSrc}" referrerpolicy="no-referrer" alt="Photo" onerror="this.style.display='none'">` : `<div style="color: #94a3b8; font-size: 6pt;">No Photo</div>`}
                     </div>
-                    <div style="font-size: 6.5pt; color: #64748b; font-weight: 700; text-align: center;">PHOTO (3cm Ã— 3.5cm)</div>
+                    <div style="font-size: 6.5pt; color: #64748b; font-weight: 700; text-align: center;">PHOTO (3cm × 3.5cm)</div>
                     
                     <div class="sign-frame" style="margin-top: 4px;">
                         ${signSrc ? `<img src="${signSrc}" referrerpolicy="no-referrer" alt="Signature" onerror="this.style.display='none'">` : `<div style="color: #94a3b8; font-size: 6pt;">No Sign</div>`}
                     </div>
-                    <div style="font-size: 6.5pt; color: #64748b; font-weight: 700; text-align: center;">SIGNATURE (3.5cm Ã— 1cm)</div>
+                    <div style="font-size: 6.5pt; color: #64748b; font-weight: 700; text-align: center;">SIGNATURE (3.5cm × 1cm)</div>
                 </div>
             </div>
 
             <!-- Contact & Additional Details -->
             <div class="cols-2">
                 <div>
-                    <div class="sec-title">2. à¤¬à¥ˆà¤‚à¤• à¤à¤µà¤‚ à¤…à¤¤à¤¿à¤°à¤¿à¤•à¥à¤¤ à¤µà¤¿à¤µà¤°à¤£ (Bank & Identifiers)</div>
+                    <div class="sec-title">2. बैंक एवं अतिरिक्त विवरण (Bank & Identifiers)</div>
                     <table class="data-table">
                         <tr>
-                            <td class="lbl">à¤¬à¥ˆà¤‚à¤• à¤•à¤¾ à¤¨à¤¾à¤® (Bank)</td>
+                            <td class="lbl">बैंक का नाम (Bank)</td>
                             <td class="val">${escapeHtml(data.bankName || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤–à¤¾à¤¤à¤¾ à¤¸à¤‚à¤–à¥à¤¯à¤¾ (A/C No.)</td>
+                            <td class="lbl">खाता संख्या (A/C No.)</td>
                             <td class="val-bold">${escapeHtml(data.bankAccount || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">IFSC à¤•à¥‹à¤¡</td>
+                            <td class="lbl">IFSC कोड</td>
                             <td class="val-bold">${escapeHtml(data.bankIFSC || '-')}</td>
                         </tr>
                         <tr>
@@ -1717,33 +1717,33 @@ function generateRegistrationReceiptPageHtml(data) {
                             <td class="val">${escapeHtml(data.apaarId || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤ˆà¤®à¥‡à¤² (Email)</td>
+                            <td class="lbl">ईमेल (Email)</td>
                             <td class="val">${escapeHtml(data.email || '-')}</td>
                         </tr>
                     </table>
                 </div>
 
                 <div>
-                    <div class="sec-title">3. à¤¸à¤¾à¤®à¤¾à¤œà¤¿à¤• à¤à¤µà¤‚ à¤…à¤¨à¥à¤¯ à¤µà¤¿à¤µà¤°à¤£ (Social & Address)</div>
+                    <div class="sec-title">3. सामाजिक एवं अन्य विवरण (Social & Address)</div>
                     <table class="data-table">
                         <tr>
-                            <td class="lbl">à¤•à¥‹à¤Ÿà¤¿ / à¤§à¤°à¥à¤® (Category/Rel.)</td>
+                            <td class="lbl">कोटि / धर्म (Category/Rel.)</td>
                             <td class="val">${escapeHtml(data.caste || '-')} / ${escapeHtml(data.religion || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤®à¤¾à¤§à¥à¤¯à¤® / à¤µà¥ˆà¤µà¤¾à¤¹à¤¿à¤• à¤¸à¥à¤¥à¤¿à¤¤à¤¿</td>
+                            <td class="lbl">माध्यम / वैवाहिक स्थिति</td>
                             <td class="val">${escapeHtml(data.medium || 'Hindi')} / ${escapeHtml(data.maritalStatus || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤ªà¤¹à¤šà¤¾à¤¨ à¤šà¤¿à¤¹à¥à¤¨ 1 (Mark 1)</td>
+                            <td class="lbl">पहचान चिह्न 1 (Mark 1)</td>
                             <td class="val">${escapeHtml(data.mark1 || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤ªà¤¹à¤šà¤¾à¤¨ à¤šà¤¿à¤¹à¥à¤¨ 2 (Mark 2)</td>
+                            <td class="lbl">पहचान चिह्न 2 (Mark 2)</td>
                             <td class="val">${escapeHtml(data.mark2 || '-')}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">à¤¸à¥à¤¥à¤¾à¤¯à¥€ à¤ªà¤¤à¤¾ (Address)</td>
+                            <td class="lbl">स्थायी पता (Address)</td>
                             <td class="val">${escapeHtml(fullAddress)}</td>
                         </tr>
                     </table>
@@ -1751,13 +1751,13 @@ function generateRegistrationReceiptPageHtml(data) {
             </div>
 
             <!-- Subjects Offered Section -->
-            <div class="sec-title">4. à¤šà¤¯à¤¨à¤¿à¤¤ à¤µà¤¿à¤·à¤¯ à¤¸à¤®à¥‚à¤¹ (Subjects Offered for Board Examination)</div>
+            <div class="sec-title">4. चयनित विषय समूह (Subjects Offered for Board Examination)</div>
             <table class="sub-table">
                 <thead>
                     <tr>
-                        <th style="width: 25%;">à¤µà¤¿à¤·à¤¯ à¤µà¤°à¥à¤— (Subject Group)</th>
-                        <th style="width: 50%; text-align: left; padding-left: 12px;">à¤µà¤¿à¤·à¤¯ à¤•à¤¾ à¤¨à¤¾à¤® (Subject Name)</th>
-                        <th style="width: 25%;">à¤ªà¥‚à¤°à¥à¤£à¤¾à¤‚à¤• (Total Marks)</th>
+                        <th style="width: 25%;">विषय वर्ग (Subject Group)</th>
+                        <th style="width: 50%; text-align: left; padding-left: 12px;">विषय का नाम (Subject Name)</th>
+                        <th style="width: 25%;">पूर्णांक (Total Marks)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1767,28 +1767,28 @@ function generateRegistrationReceiptPageHtml(data) {
 
             <!-- Notice & Instructions -->
             <div class="decl-box">
-                <strong>ðŸ“¢ à¤˜à¥‹à¤·à¤£à¤¾ à¤à¤µà¤‚ à¤®à¤¹à¤¤à¥à¤µà¤ªà¥‚à¤°à¥à¤£ à¤¨à¤¿à¤°à¥à¤¦à¥‡à¤¶:</strong><br>
-                1. à¤ªà¥à¤°à¤®à¤¾à¤£à¤¿à¤¤ à¤•à¤¿à¤¯à¤¾ à¤œà¤¾à¤¤à¤¾ à¤¹à¥ˆ à¤•à¤¿ à¤‰à¤ªà¤°à¥à¤¯à¥à¤•à¥à¤¤ à¤¸à¤­à¥€ à¤µà¤¿à¤µà¤°à¤£ à¤®à¥‡à¤°à¥‡ à¤¦à¥à¤µà¤¾à¤°à¤¾ à¤¦à¤¿à¤ à¤—à¤ à¤®à¥‚à¤² à¤…à¤­à¤¿à¤²à¥‡à¤–à¥‹à¤‚ à¤•à¥‡ à¤…à¤¨à¥à¤¸à¤¾à¤° à¤¸à¤¤à¥à¤¯ à¤à¤µà¤‚ à¤¸à¤¹à¥€ à¤¹à¥ˆà¤‚à¥¤<br>
-                2. à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤°à¥à¤¥à¥€ à¤‡à¤¸ à¤°à¤¸à¥€à¤¦ à¤•à¥€ <strong>à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤°à¤¿à¤¤ à¤ªà¥à¤°à¤¤à¤¿</strong> à¤†à¤§à¤¾à¤° à¤•à¤¾à¤°à¥à¤¡ à¤à¤µà¤‚ à¤¬à¥ˆà¤‚à¤• à¤ªà¤¾à¤¸à¤¬à¥à¤• à¤•à¥€ à¤›à¤¾à¤¯à¤¾à¤ªà¥à¤°à¤¤à¤¿ à¤•à¥‡ à¤¸à¤¾à¤¥ <strong>à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤ªà¥à¤°à¤­à¤¾à¤°à¥€ à¤¶à¤¿à¤•à¥à¤·à¤•</strong> à¤•à¥‡ à¤ªà¤¾à¤¸ à¤œà¤®à¤¾ à¤•à¤°à¥‡à¤‚à¥¤
+                <strong>📢 घोषणा एवं महत्वपूर्ण निर्देश:</strong><br>
+                1. प्रमाणित किया जाता है कि उपर्युक्त सभी विवरण मेरे द्वारा दिए गए मूल अभिलेखों के अनुसार सत्य एवं सही हैं।<br>
+                2. विद्यार्थी इस रसीद की <strong>हस्ताक्षरित प्रति</strong> आधार कार्ड एवं बैंक पासबुक की छायाप्रति के साथ <strong>पंजीयन प्रभारी शिक्षक</strong> के पास जमा करें।
             </div>
 
             <!-- Signature Row with Handsome 52px clearance -->
             <div class="sig-row">
                 <div class="sig-item">
                     <div class="sig-space"></div>
-                    <div class="sig-line">à¤›à¤¾à¤¤à¥à¤° / à¤›à¤¾à¤¤à¥à¤°à¤¾ à¤•à¤¾ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤°<br>(Student Signature)</div>
+                    <div class="sig-line">छात्र / छात्रा का हस्ताक्षर<br>(Student Signature)</div>
                 </div>
                 <div class="sig-item">
                     <div class="sig-space"></div>
-                    <div class="sig-line">à¤®à¤¾à¤¤à¤¾ / à¤ªà¤¿à¤¤à¤¾ à¤•à¤¾ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤°<br>(Parent Signature)</div>
+                    <div class="sig-line">माता / पिता का हस्ताक्षर<br>(Parent Signature)</div>
                 </div>
                 <div class="sig-item">
                     <div class="sig-space"></div>
-                    <div class="sig-line">à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤ªà¥à¤°à¤­à¤¾à¤°à¥€ à¤•à¥‡ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤°<br>(Registration In-Charge)</div>
+                    <div class="sig-line">पंजीयन प्रभारी के हस्ताक्षर<br>(Registration In-Charge)</div>
                 </div>
                 <div class="sig-item">
                     <div class="sig-space"></div>
-                    <div class="sig-line">à¤ªà¥à¤°à¤§à¤¾à¤¨à¤¾à¤§à¥à¤¯à¤¾à¤ªà¤• à¤•à¥‡ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤à¤µà¤‚ à¤®à¥à¤¹à¤°<br>(Principal Seal & Signature)</div>
+                    <div class="sig-line">प्रधानाध्यापक के हस्ताक्षर एवं मुहर<br>(Principal Seal & Signature)</div>
                 </div>
             </div>
         </div>
@@ -1799,7 +1799,7 @@ function generateRegistrationReceiptPageHtml(data) {
 function handlePrintAllRegistrations(list) {
     const targets = (list && list.length > 0) ? list : allRegistrations;
     if (!targets || targets.length === 0) {
-        showToast("à¤ªà¥à¤°à¤¿à¤‚à¤Ÿ à¤•à¤°à¤¨à¥‡ à¤•à¥‡ à¤²à¤¿à¤ à¤•à¥‹à¤ˆ à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤°à¤¿à¤•à¥‰à¤°à¥à¤¡ à¤¨à¤¹à¥€à¤‚ à¤®à¤¿à¤²à¤¾à¥¤ (No registrations available to print.)", "warning");
+        showToast("प्रिंट करने के लिए कोई पंजीयन रिकॉर्ड नहीं मिला। (No registrations available to print.)", "warning");
         return;
     }
 
@@ -1821,7 +1821,7 @@ function handlePrintAllRegistrations(list) {
 
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-        showToast("à¤ªà¥‰à¤ª-à¤…à¤ª à¤¬à¥à¤²à¥‰à¤• à¤¹à¥‹ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¬à¥à¤°à¤¾à¤‰à¤œà¤¼à¤° à¤®à¥‡à¤‚ à¤ªà¥‰à¤ª-à¤…à¤ª à¤•à¥€ à¤…à¤¨à¥à¤®à¤¤à¤¿ à¤¦à¥‡à¤‚à¥¤ (Pop-up blocked.)", "error");
+        showToast("पॉप-अप ब्लॉक हो गया है। कृपया ब्राउज़र में पॉप-अप की अनुमति दें। (Pop-up blocked.)", "error");
         return;
     }
 
@@ -1912,7 +1912,7 @@ function handlePrintAllRegistrations(list) {
                     padding: 5mm 8mm 3mm 8mm;
                     position: relative;
                     background-color: #fff;
-                    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='130' viewBox='0 0 280 130'><text x='50%' y='50%' fill='rgba(0,0,0,0.026)' font-size='12' font-family='sans-serif' font-weight='bold' text-anchor='middle' transform='rotate(-22 140 65)'>à¤‰.à¤®à¤¾.à¤µà¤¿. à¤•à¤ªà¤°à¤ªà¥à¤°à¤¾, à¤•à¤¾à¤à¤Ÿà¥€, à¤®à¥à¤œà¤«à¥à¤«à¤°à¤ªà¥à¤°</text></svg>");
+                    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='130' viewBox='0 0 280 130'><text x='50%' y='50%' fill='rgba(0,0,0,0.026)' font-size='12' font-family='sans-serif' font-weight='bold' text-anchor='middle' transform='rotate(-22 140 65)'>उ.मा.वि. कपरपुरा, काँटी, मुजफ्फरपुर</text></svg>");
                     background-repeat: repeat;
                 }
 
@@ -2158,12 +2158,12 @@ function handlePrintAllRegistrations(list) {
         <body>
             <div class="action-bar">
                 <div class="action-bar-title">
-                    <span>ðŸ“„</span>
-                    <span>à¤›à¤¾à¤¤à¥à¤° à¤ªà¤‚à¤œà¥€à¤¯à¤¨ à¤ªà¥à¤°à¤ªà¤¤à¥à¤° à¤¬à¥ˆà¤š à¤ªà¥à¤°à¤¿à¤‚à¤Ÿ (Batch Registration Print) &bull; <strong>${sorted.length} à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤°à¥à¤¥à¥€</strong></span>
+                    <span>📄</span>
+                    <span>छात्र पंजीयन प्रपत्र बैच प्रिंट (Batch Registration Print) &bull; <strong>${sorted.length} विद्यार्थी</strong></span>
                 </div>
                 <div style="display: flex; gap: 10px;">
-                    <button class="btn-print" onclick="window.print()">ðŸ–¨ï¸ à¤¸à¤­à¥€ à¤ªà¥à¤°à¤¿à¤‚à¤Ÿ à¤•à¤°à¥‡à¤‚ (Print All ${sorted.length})</button>
-                    <button class="btn-close" onclick="window.close()">âœ• à¤¬à¤‚à¤¦ à¤•à¤°à¥‡à¤‚ (Close)</button>
+                    <button class="btn-print" onclick="window.print()">🖨️ सभी प्रिंट करें (Print All ${sorted.length})</button>
+                    <button class="btn-close" onclick="window.close()">✕ बंद करें (Close)</button>
                 </div>
             </div>
             ${pagesHtml}

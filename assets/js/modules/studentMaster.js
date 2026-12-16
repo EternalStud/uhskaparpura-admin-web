@@ -2,8 +2,8 @@
 
 import { showToast } from "../../../components/toast.js";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161450";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161455";
 
 let rawStudents = [];
 let isLoaded = false;
@@ -260,7 +260,7 @@ function applyFiltersAndRender() {
                 const rawMob = String(student.mobile || "").trim();
                 const cleanDigits = rawMob.replace(/[^\d+]/g, "");
                 const mobileHtml = cleanDigits.length >= 10
-                    ? `<a href="tel:${cleanDigits}" style="color: var(--color-primary); font-family: monospace; font-weight: 700; text-decoration: none;">ðŸ“ž ${rawMob}</a>`
+                    ? `<a href="tel:${cleanDigits}" style="color: var(--color-primary); font-family: monospace; font-weight: 700; text-decoration: none;">📞 ${rawMob}</a>`
                     : `<span style="font-family: monospace;">${rawMob || "Not Provided"}</span>`;
                 return `
                     <div class="student-mobile-card">

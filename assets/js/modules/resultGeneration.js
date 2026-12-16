@@ -60,10 +60,10 @@ const compressImage = (base64Str, maxWidth, maxHeight) => {
 import { QrCode } from "./qrcodegen.js";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161450";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161455";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161450";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161455";
 
 const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 
@@ -73,9 +73,9 @@ const BSEB_LOGO_B64 = '/assets/images/bseb_logo_hd_transparent2.png';
 const formatFacultyLabel = (raw) => {
     const t = String(raw || "").trim().toLowerCase();
     if (!t) return "";
-    if (t.startsWith("sci") || t.includes("à¤µà¤¿à¤œà¥à¤žà¤¾à¤¨")) return "SCIENCE";
-    if (t.startsWith("art") || t.includes("à¤•à¤²à¤¾")) return "ARTS";
-    if (t.startsWith("com") || t.includes("à¤µà¤¾à¤£à¤¿à¤œà¥à¤¯")) return "COMMERCE";
+    if (t.startsWith("sci") || t.includes("विज्ञान")) return "SCIENCE";
+    if (t.startsWith("art") || t.includes("कला")) return "ARTS";
+    if (t.startsWith("com") || t.includes("वाणिज्य")) return "COMMERCE";
     return String(raw).trim().toUpperCase();
 };
 
@@ -162,7 +162,7 @@ const resolveReportAsset = (baseKey, academicYear, examName, activeClassVal, str
         return bare.found ? bare.value : "";
     }
 
-    // Issue date: class-scoped only â€” missing means "use today's date" at print time
+    // Issue date: class-scoped only — missing means "use today's date" at print time
     if (baseKey === "report_card_issue_date" && academicYear && cleanExamKey && activeClassVal != null && activeClassVal !== "") {
         const classScoped = peek(`${baseKey}_${academicYear}_${cleanExamKey}_${activeClassVal}`);
         if (classScoped.found) return classScoped.value;
@@ -186,8 +186,8 @@ const resolveReportAsset = (baseKey, academicYear, examName, activeClassVal, str
 };
 
 /**
- * Format stored issue date (YYYY-MM-DD / Date / DD/MM/YYYY) â†’ DD/MM/YYYY.
- * Empty / missing â†’ today's date.
+ * Format stored issue date (YYYY-MM-DD / Date / DD/MM/YYYY) → DD/MM/YYYY.
+ * Empty / missing → today's date.
  */
 const formatIssueDateDisplay = (savedDate) => {
     const today = new Date();
@@ -354,7 +354,7 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
         return val || fallback || "";
     };
 
-    // Missing issue date â†’ today; missing signatures/stamp â†’ blank spacer
+    // Missing issue date → today; missing signatures/stamp → blank spacer
     const issueDate = formatIssueDateDisplay(getAsset("report_card_issue_date", ""));
     const issuePlace = (getAsset("report_card_issue_place", "MUZAFFARPUR") || "MUZAFFARPUR").toUpperCase();
 
@@ -469,9 +469,9 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
                     <img src="${fullLogoUrl}" style="width: 110px; height: 110px; object-fit: contain;">
                 </div>
                 <div style="flex: 1; text-align: center; padding: 0 10px;">
-                    <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #1e3a8a; letter-spacing: 0.5px; text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);">à¤¬à¤¿à¤¹à¤¾à¤° à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤ªà¤°à¥€à¤•à¥à¤·à¤¾ à¤¸à¤®à¤¿à¤¤à¤¿, à¤ªà¤Ÿà¤¨à¤¾</h1>
+                    <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #1e3a8a; letter-spacing: 0.5px; text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);">बिहार विद्यालय परीक्षा समिति, पटना</h1>
                     <h2 style="font-size: 16px; font-weight: 600; margin: 3px 0; color: #dc2626;">Bihar School Examination Board, Patna</h2>
-                    <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 4px;">à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯: U.H.S. KAPARPURA, KANTI, MUZAFFARPUR</div>
+                    <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 4px;">विद्यालय: U.H.S. KAPARPURA, KANTI, MUZAFFARPUR</div>
                     
                     <!-- Pill Container for Exam Name -->
                     <div style="display: inline-block; background: linear-gradient(135deg, #f8fafc, #e2e8f0); box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 20px; margin-top: 8px;">
@@ -488,22 +488,22 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
             <div style="display: flex; justify-content: space-between; font-size: 12.5px; line-height: 1.65; margin-bottom: 14px; color: #0f172a;">
                 <table style="border-collapse: collapse;">
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤¨à¤¾à¤® Name</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">नाम Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${res.studentName}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤ªà¤¿à¤¤à¤¾ à¤•à¤¾ à¤¨à¤¾à¤® Father's Name</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">पिता का नाम Father's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; text-transform: uppercase;">${res.fatherName || '-'}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤®à¤¾à¤¤à¤¾ à¤•à¤¾ à¤¨à¤¾à¤® Mother's Name</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">माता का नाम Mother's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; text-transform: uppercase;">${res.motherName || '-'}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤°à¥‹à¤² à¤¨à¤‚. Roll No.</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">रोल नं. Roll No.</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; font-weight: 700;">${res.rollNo}</td>
                     </tr>
@@ -516,7 +516,7 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
                         <td style="padding: 2px 0; font-weight: 700;">10140616812</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤¸à¤¤à¥à¤° Session</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">सत्र Session</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; font-weight: 700;">${academicYear}</td>
                     </tr>
@@ -663,7 +663,7 @@ const generateJuniorReportCardHtml = (res, examName, academicYear, activeClassVa
 
             <!-- Disclaimer Note at Very Bottom -->
             <div style="text-align: center; font-size: 10px; color: #475569; margin-top: 12px; font-weight: 600;">
-                à¤¨à¥‹à¤Ÿ: à¤¯à¤¹ à¤…à¤‚à¤• à¤µà¤¿à¤µà¤°à¤£ à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤¦à¥à¤µà¤¾à¤°à¤¾ à¤œà¤¾à¤°à¥€ à¤•à¤¿à¤¯à¤¾ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤ / Note: This statement of marks is issued by the school.
+                नोट: यह अंक विवरण विद्यालय द्वारा जारी किया गया है। / Note: This statement of marks is issued by the school.
             </div>
         </div>
     </div>`;
@@ -804,9 +804,9 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
                     <img src="${fullLogoUrl}" style="width: 110px; height: 110px; object-fit: contain;">
                 </div>
                 <div style="flex: 1; text-align: center; padding: 0 10px;">
-                    <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #1e3a8a; letter-spacing: 0.5px; text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);">à¤¬à¤¿à¤¹à¤¾à¤° à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤ªà¤°à¥€à¤•à¥à¤·à¤¾ à¤¸à¤®à¤¿à¤¤à¤¿, à¤ªà¤Ÿà¤¨à¤¾</h1>
+                    <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #1e3a8a; letter-spacing: 0.5px; text-shadow: 0.5px 0.5px 0px rgba(0,0,0,0.1);">बिहार विद्यालय परीक्षा समिति, पटना</h1>
                     <h2 style="font-size: 16px; font-weight: 600; margin: 3px 0; color: #dc2626;">Bihar School Examination Board, Patna</h2>
-                    <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 4px;">à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯: U.H.S. KAPARPURA, KANTI, MUZAFFARPUR</div>
+                    <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 4px;">विद्यालय: U.H.S. KAPARPURA, KANTI, MUZAFFARPUR</div>
                     
                     <!-- Pill Container for Exam Name -->
                     <div style="display: inline-block; background: linear-gradient(135deg, #f8fafc, #e2e8f0); box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 20px; margin-top: 8px;">
@@ -823,22 +823,22 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
             <div style="display: flex; justify-content: space-between; font-size: 12.5px; line-height: 1.65; margin-bottom: 14px; color: #0f172a;">
                 <table style="border-collapse: collapse;">
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤¨à¤¾à¤® Name</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">नाम Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${res.studentName}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤ªà¤¿à¤¤à¤¾ à¤•à¤¾ à¤¨à¤¾à¤® Father's Name</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">पिता का नाम Father's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; text-transform: uppercase;">${res.fatherName || '-'}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤®à¤¾à¤¤à¤¾ à¤•à¤¾ à¤¨à¤¾à¤® Mother's Name</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">माता का नाम Mother's Name</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; text-transform: uppercase;">${res.motherName || '-'}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤°à¥‹à¤² à¤¨à¤‚. Roll No.</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">रोल नं. Roll No.</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; font-weight: 700;">${res.rollNo}</td>
                     </tr>
@@ -851,7 +851,7 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
                         <td style="padding: 2px 0; font-weight: 700;">10140616812</td>
                     </tr>
                     <tr>
-                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">à¤¸à¤¤à¥à¤° Session</td>
+                        <td style="padding: 2px 8px 2px 0; white-space: nowrap;">सत्र Session</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
                         <td style="padding: 2px 0; font-weight: 700;">${academicYear}</td>
                     </tr>
@@ -863,7 +863,7 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
                     <tr>
                         <td style="padding: 2px 8px 2px 0; white-space: nowrap;">FACULTY</td>
                         <td style="padding: 2px 8px; font-weight: 700;">:</td>
-                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${facultyLabel || 'â€”'}</td>
+                        <td style="padding: 2px 0; font-weight: 700; text-transform: uppercase;">${facultyLabel || '—'}</td>
                     </tr>
                 </table>
             </div>
@@ -886,19 +886,19 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
                 </thead>
                 <tbody>
                     <tr style="background: #f8fafc; font-weight: 700; text-align: left; height: 28px;">
-                        <td colspan="7" style="border: 1px solid #0f172a; padding: 4px 10px; color: #0f172a;">1. à¤…à¤¨à¤¿à¤µà¤¾à¤°à¥à¤¯ (Compulsory)</td>
+                        <td colspan="7" style="border: 1px solid #0f172a; padding: 4px 10px; color: #0f172a;">1. अनिवार्य (Compulsory)</td>
                     </tr>
                     ${renderSubRow(sdL1)}
                     ${renderSubRow(sdL2)}
                     
                     <tr style="background: #f8fafc; font-weight: 700; text-align: left; height: 28px;">
-                        <td colspan="7" style="border: 1px solid #0f172a; padding: 4px 10px; color: #0f172a;">2. à¤à¤šà¥à¤›à¤¿à¤• (Elective)</td>
+                        <td colspan="7" style="border: 1px solid #0f172a; padding: 4px 10px; color: #0f172a;">2. ऐच्छिक (Elective)</td>
                     </tr>
                     ${renderSubRow(sdE1)}
                     ${renderSubRow(sdE2)}
                     ${renderSubRow(sdE3)}
                     
-                    ${sdAdd.name ? `<tr style="background: #f8fafc; font-weight: 700; text-align: left; height: 28px;"><td colspan="7" style="border: 1px solid #0f172a; padding: 4px 10px; color: #0f172a;">3. à¤…à¤¤à¤¿à¤°à¤¿à¤•à¥à¤¤ (Additional)</td></tr>` + renderSubRow(sdAdd) : ''}
+                    ${sdAdd.name ? `<tr style="background: #f8fafc; font-weight: 700; text-align: left; height: 28px;"><td colspan="7" style="border: 1px solid #0f172a; padding: 4px 10px; color: #0f172a;">3. अतिरिक्त (Additional)</td></tr>` + renderSubRow(sdAdd) : ''}
                 </tbody>
             </table>
 
@@ -959,7 +959,7 @@ const generateSeniorReportCardHtml = (res, examName, academicYear, activeClassVa
 
             <!-- Disclaimer Note at Very Bottom -->
             <div style="text-align: center; font-size: 10px; color: #475569; margin-top: 12px; font-weight: 600;">
-                à¤¨à¥‹à¤Ÿ: à¤¯à¤¹ à¤…à¤‚à¤• à¤µà¤¿à¤µà¤°à¤£ à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤¦à¥à¤µà¤¾à¤°à¤¾ à¤œà¤¾à¤°à¥€ à¤•à¤¿à¤¯à¤¾ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤ / Note: This statement of marks is issued by the school.
+                नोट: यह अंक विवरण विद्यालय द्वारा जारी किया गया है। / Note: This statement of marks is issued by the school.
             </div>
         </div>
     </div>`;
@@ -1040,14 +1040,14 @@ const openPrintWindow = async (htmlContent, documentTitle) => {
         <body>
             <div class="no-print-bar" style="position: sticky; top: 0; left: 0; right: 0; background: #0f172a; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 999999; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-family: Arial, sans-serif;">
                 <span style="font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
-                    ðŸ“„ ${documentTitle}
+                    📄 ${documentTitle}
                 </span>
                 <div style="display: flex; gap: 10px;">
                     <button onclick="window.print()" style="background: #2563eb; color: #fff; border: none; padding: 8px 16px; font-weight: 700; border-radius: 6px; cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
-                        ðŸ–¨ï¸ Save PDF / Print
+                        🖨️ Save PDF / Print
                     </button>
                     <button onclick="window.close()" style="background: #475569; color: #fff; border: none; padding: 8px 14px; font-weight: 600; border-radius: 6px; cursor: pointer; font-size: 0.88rem;">
-                        âœ• Close
+                        ✕ Close
                     </button>
                 </div>
             </div>
@@ -1314,7 +1314,7 @@ const hasPracticalExam = (activeSubjects) => {
     return activeSubjects.some(sub => (sub.pMax || 0) > 0);
 };
 
-// â”€â”€ Shared style constants â”€â”€
+// ── Shared style constants ──
 const TH = "padding: 8px 10px; font-weight: 700; color: var(--color-text); font-size: 0.85rem; line-height: 1.2;";
 const TH_C = TH + " text-align: center;";
 const TD = "padding: 8px 10px; font-size: 0.85rem; line-height: 1.2;";
@@ -1623,9 +1623,9 @@ const renderTable = () => {
 };
 
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═══════════════════════════════════════════
 //  CLASS 9-10 (Junior) BSEB Layout
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═══════════════════════════════════════════
 const getDivisionPillHtml = (division, result) => {
     const label = String(division || result || "-").trim();
     const low = label.toLowerCase();
@@ -1671,7 +1671,7 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     let row3 = "";
 
     if (hasPrac) {
-        // â”€â”€ Three-row header (for Practical/Internal exams) â”€â”€
+        // ── Three-row header (for Practical/Internal exams) ──
         row1 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
             <th rowspan="3" style="${TH_C} width: 34px; white-space: nowrap;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
             <th rowspan="3" style="${TH_C} white-space: nowrap;">SL NO</th>
@@ -1708,7 +1708,7 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
         </tr>`;
 
     } else {
-        // â”€â”€ Two-row header (for Theory-only exams) â”€â”€
+        // ── Two-row header (for Theory-only exams) ──
         row1 = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
             <th rowspan="2" style="${TH_C} width: 34px; white-space: nowrap;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
             <th rowspan="2" style="${TH_C} white-space: nowrap;">SL NO</th>
@@ -1821,9 +1821,9 @@ const renderJuniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
 };
 
 
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═══════════════════════════════════════════
 //  CLASS 11-12 (Senior) BSEB Layout
-// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// ═══════════════════════════════════════════
 const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     // Helper to check if ANY student in the list takes a subject with practicals in this slot
     const slotHasPractical = (slotId) => {
@@ -1848,7 +1848,7 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
     const electiveColSpan = e1ColSpan + e2ColSpan + e3ColSpan;
     const additionalColSpan = addColSpan;
 
-    // â”€â”€ Row 1 â”€â”€
+    // ── Row 1 ──
     let headerRow = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">
         <th rowspan="2" style="${TH_C} width: 34px; white-space: nowrap;"><input type="checkbox" id="chk-result-select-all" class="batch-chk" title="Select all visible"></th>
         <th rowspan="2" style="${TH_C} white-space: nowrap;">Roll no.</th>
@@ -1863,7 +1863,7 @@ const renderSeniorTable = (thead, tbody, activeSubjects, filteredStudents) => {
         <th rowspan="2" style="${TH_C} white-space: nowrap;">Action</th>
     </tr>`;
 
-    // â”€â”€ Row 2: Sub-headers â”€â”€
+    // ── Row 2: Sub-headers ──
     let subRow = `<tr style="border-bottom: 2px solid var(--color-border); background-color: var(--color-surface-hover);">`;
     // Compulsory languages: always Subject | Marks
     subRow += `<th style="padding: 8px; font-weight: 600; text-align: center; ${BL} width: 5%;">Subject - 1</th>`;
@@ -2114,26 +2114,26 @@ const handleGenerateResults = async () => {
  * Maps any exam code or English name to standard official Hindi exam name.
  */
 const formatExamNameHindi = (raw) => {
-    if (!raw) return "à¤¤à¥à¤°à¥ˆà¤®à¤¾à¤¸à¤¿à¤• à¤ªà¤°à¥€à¤•à¥à¤·à¤¾";
+    if (!raw) return "त्रैमासिक परीक्षा";
     const str = String(raw).trim();
     const lower = str.toLowerCase();
     
-    if (lower.includes("quarterly") || lower.includes("trimasik") || lower.includes("à¤¤à¥à¤°à¥ˆà¤®à¤¾à¤¸à¤¿à¤•") || lower.includes("1st terminal") || lower.includes("first terminal")) {
-        return "à¤¤à¥à¤°à¥ˆà¤®à¤¾à¤¸à¤¿à¤• à¤ªà¤°à¥€à¤•à¥à¤·à¤¾";
+    if (lower.includes("quarterly") || lower.includes("trimasik") || lower.includes("त्रैमासिक") || lower.includes("1st terminal") || lower.includes("first terminal")) {
+        return "त्रैमासिक परीक्षा";
     }
-    if (lower.includes("half") || lower.includes("ardh") || lower.includes("à¤…à¤°à¥à¤¦à¥à¤§") || lower.includes("2nd terminal") || lower.includes("second terminal")) {
-        return "à¤…à¤°à¥à¤¦à¥à¤§à¤µà¤¾à¤°à¥à¤·à¤¿à¤• à¤ªà¤°à¥€à¤•à¥à¤·à¤¾";
+    if (lower.includes("half") || lower.includes("ardh") || lower.includes("अर्द्ध") || lower.includes("2nd terminal") || lower.includes("second terminal")) {
+        return "अर्द्धवार्षिक परीक्षा";
     }
-    if (lower.includes("annual") || lower.includes("varshik") || lower.includes("à¤µà¤¾à¤°à¥à¤·à¤¿à¤•") || lower.includes("final")) {
-        return "à¤µà¤¾à¤°à¥à¤·à¤¿à¤• à¤ªà¤°à¥€à¤•à¥à¤·à¤¾";
+    if (lower.includes("annual") || lower.includes("varshik") || lower.includes("वार्षिक") || lower.includes("final")) {
+        return "वार्षिक परीक्षा";
     }
-    if (lower.includes("monthly") || lower.includes("masik") || lower.includes("à¤®à¤¾à¤¸à¤¿à¤•")) {
-        return "à¤®à¤¾à¤¸à¤¿à¤• à¤ªà¤°à¥€à¤•à¥à¤·à¤¾";
+    if (lower.includes("monthly") || lower.includes("masik") || lower.includes("मासिक")) {
+        return "मासिक परीक्षा";
     }
-    if (lower.includes("sent up") || lower.includes("sentup") || lower.includes("à¤¸à¥‡à¤‚à¤Ÿà¤…à¤ª") || lower.includes("à¤œà¤¾à¤‚à¤š")) {
-        return "à¤¸à¥‡à¤‚à¤Ÿ-à¤…à¤ª à¤ªà¤°à¥€à¤•à¥à¤·à¤¾";
+    if (lower.includes("sent up") || lower.includes("sentup") || lower.includes("सेंटअप") || lower.includes("जांच")) {
+        return "सेंट-अप परीक्षा";
     }
-    return str.includes("à¤ªà¤°à¥€à¤•à¥à¤·à¤¾") ? str : `${str} à¤ªà¤°à¥€à¤•à¥à¤·à¤¾`;
+    return str.includes("परीक्षा") ? str : `${str} परीक्षा`;
 };
 
 /**
@@ -2204,9 +2204,9 @@ const handleExportToExcel = async () => {
     // Streamwise sorting helper (Science -> Arts -> Commerce -> others)
     const getStreamOrder = (s) => {
         const raw = String(s.stream || "").toLowerCase().trim();
-        if (raw.includes("sci") || raw.includes("à¤µà¤¿à¤œà¥à¤žà¤¾à¤¨")) return 1;
-        if (raw.includes("art") || raw.includes("à¤•à¤²à¤¾")) return 2;
-        if (raw.includes("com") || raw.includes("à¤µà¤¾à¤£à¤¿à¤œà¥à¤¯")) return 3;
+        if (raw.includes("sci") || raw.includes("विज्ञान")) return 1;
+        if (raw.includes("art") || raw.includes("कला")) return 2;
+        if (raw.includes("com") || raw.includes("वाणिज्य")) return 3;
 
         const subNames = (s.subjectDetails || []).map(sub => String(sub.subjectName || sub.name || "").toLowerCase()).join(" ");
         if (subNames.includes("physic") || subNames.includes("chem") || subNames.includes("biol") || subNames.includes("math")) return 1;
@@ -2307,7 +2307,7 @@ const handleExportToExcel = async () => {
     };
 
     if (!isSenior) {
-        // â”€â”€ Class 9-10 (Junior) Official BSEB Clean Print-Register Layout â”€â”€
+        // ── Class 9-10 (Junior) Official BSEB Clean Print-Register Layout ──
         const ws = wb.addWorksheet(`Class ${activeClassVal} Results`);
 
         const juniorSlots = [
@@ -2333,7 +2333,7 @@ const handleExportToExcel = async () => {
         const headerEndRow = hasPrac ? 6 : 5;
 
         // Row 1: Title
-        ws.addRow([`à¤•à¤•à¥à¤·à¤¾ ${String(activeClassVal).padStart(2, "0")} à¤•à¥€ ${hindiExamName}, ${displayYear} à¤•à¤¾ à¤ªà¥à¤°à¤¾à¤ªà¥à¤¤à¤¾à¤‚à¤• à¤ªà¤‚à¤œà¥€`]);
+        ws.addRow([`कक्षा ${String(activeClassVal).padStart(2, "0")} की ${hindiExamName}, ${displayYear} का प्राप्तांक पंजी`]);
         ws.mergeCells(1, 1, 1, totalCols);
         ws.getRow(1).height = 30;
         ws.getCell(1, 1).font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF000000" } };
@@ -2469,7 +2469,7 @@ const handleExportToExcel = async () => {
         const sigStartRow = ws.rowCount + 3;
         ws.mergeCells(sigStartRow, totalCols - 6, sigStartRow + 2, totalCols);
         const sigCell = ws.getCell(sigStartRow, totalCols - 6);
-        sigCell.value = "à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤ªà¥à¤°à¤§à¤¾à¤¨ à¤•à¤¾ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤à¤µà¤‚ à¤®à¥à¤¹à¤°";
+        sigCell.value = "विद्यालय प्रधान का हस्ताक्षर एवं मुहर";
         sigCell.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FF000000" } };
         sigCell.alignment = { horizontal: "center", vertical: "middle" };
 
@@ -2477,7 +2477,7 @@ const handleExportToExcel = async () => {
         makeSheetSetup(ws, headerEndRow, totalCols, sigStartRow + 2);
 
     } else {
-        // â”€â”€ Class 11-12 (Senior) Official 30-Column BSEB Tabulation Register (Exact Match to Reference File) â”€â”€
+        // ── Class 11-12 (Senior) Official 30-Column BSEB Tabulation Register (Exact Match to Reference File) ──
         const getSubDetails = (res, subId) => {
             if (!subId) return null;
             let found = res.subjectDetails && res.subjectDetails.find(s => String(s.subjectId) === String(subId));
@@ -2514,7 +2514,7 @@ const handleExportToExcel = async () => {
             const ws = wb.addWorksheet(sheetName);
 
             // Row 1: Official Exam Title (A1:AD1)
-            ws.addRow([`à¤•à¤•à¥à¤·à¤¾ ${activeClassVal}à¤µà¥€à¤‚ à¤•à¥€ ${hindiExamName}, ${displayYear} à¤•à¤¾ à¤ªà¥à¤°à¤¾à¤ªà¥à¤¤à¤¾à¤‚à¤• à¤ªà¤‚à¤œà¥€ (${streamLabel})`]);
+            ws.addRow([`कक्षा ${activeClassVal}वीं की ${hindiExamName}, ${displayYear} का प्राप्तांक पंजी (${streamLabel})`]);
             ws.mergeCells(1, 1, 1, totalCols);
             ws.getRow(1).height = 30;
             ws.getCell(1, 1).font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF000000" } };
@@ -2675,7 +2675,7 @@ const handleExportToExcel = async () => {
             const sigStartRow = ws.rowCount + 3;
             ws.mergeCells(sigStartRow, 17, sigStartRow + 2, 30);
             const sigCell = ws.getCell(sigStartRow, 17);
-            sigCell.value = "+2 à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ / à¤®à¤¹à¤¾à¤µà¤¿à¤¦à¥à¤¯à¤¾à¤²à¤¯ à¤ªà¥à¤°à¤§à¤¾à¤¨ à¤•à¤¾ à¤¹à¤¸à¥à¤¤à¤¾à¤•à¥à¤·à¤° à¤à¤µà¤‚ à¤®à¥à¤¹à¤°";
+            sigCell.value = "+2 विद्यालय / महाविद्यालय प्रधान का हस्ताक्षर एवं मुहर";
             sigCell.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FF000000" } };
             sigCell.alignment = { horizontal: "center", vertical: "middle" };
 

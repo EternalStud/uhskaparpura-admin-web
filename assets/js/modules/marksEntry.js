@@ -1,11 +1,11 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161450";
+import { showLoader, hideLoader, showLocalLoader, hideLocalLoader } from "../../../components/loader.js?t=202612161455";
 import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161450";
+import { renderNavbar } from "../../../components/navbar.js?t=202612161455";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161450";
+import { populateSessionSelect, loadSessionState, isPreviousSessionReadOnly } from "../../../services/academicYear.js?t=202612161455";
 
 // Local state variables
 let dropdownSubjects = [];  // Available subjects for selected class & stream
@@ -148,7 +148,7 @@ const deriveMaxMarks = (classNum, subjectId) => {
 };
 
 /**
- * Filters #filter-exam dynamically for the selected class â€” shows ONLY unlocked/OPEN exams for that class.
+ * Filters #filter-exam dynamically for the selected class — shows ONLY unlocked/OPEN exams for that class.
  */
 const populateExamsForSelectedClass = (classVal = "") => {
     const examSelect = document.querySelector("#filter-exam");
@@ -439,7 +439,7 @@ const updateStatsAndProgress = () => {
     const summaryContainer = document.querySelector("#stats-summary-text-container");
     if (summaryContainer) {
         summaryContainer.innerHTML = `
-            <strong>ðŸ“Š Stats Summary:</strong> 
+            <strong>📊 Stats Summary:</strong> 
             Total: <span>${total}</span> | 
             Completed: <span style="color:var(--color-success); font-weight:bold;">${completed}</span> | 
             Pending: <span style="color:var(--color-muted);">${pending}</span> | 
@@ -465,7 +465,7 @@ const updateStatsAndProgress = () => {
         floatingBar.classList.toggle("is-visible", !isExamLockedForTeacher && changedCount > 0);
     }
     if (floatingText) {
-        floatingText.textContent = hasErr ? `âš ï¸ Fix error before saving (${changedCount} edited)` : `${changedCount} student${changedCount === 1 ? "" : "s"} edited`;
+        floatingText.textContent = hasErr ? `⚠️ Fix error before saving (${changedCount} edited)` : `${changedCount} student${changedCount === 1 ? "" : "s"} edited`;
     }
     if (floatingSaveBtn) {
         floatingSaveBtn.disabled = isExamLockedForTeacher || changedCount === 0 || hasErr;
