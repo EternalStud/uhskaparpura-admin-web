@@ -133,15 +133,23 @@
                         </thead>
                         <tbody id="admListTableBody">
                             <tr>
-                                <td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading admissions...)</td>
+                                <td colspan="9" style="padding: 16px;">
+                                    <div class="verif-loading-banner">
+                                        <span class="verif-inline-spinner" aria-hidden="true"></span>
+                                        <span>सर्वर से नामांकन डेटा लोड हो रहा है... (Loading admissions...)</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Mobile Cards List View -->
-                <div class="mobile-only-view" id="admMobileCardList" style="display: none; flex-direction: column; gap: 14px;">
-                    <div style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading admissions...)</div>
+                <div class="mobile-only-view" id="admMobileCardList" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div class="verif-loading-banner">
+                        <span class="verif-inline-spinner" aria-hidden="true"></span>
+                        <span>सर्वर से नामांकन डेटा लोड हो रहा है... (Loading admissions...)</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -291,6 +299,21 @@
                 <div>
                     <label style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase;">e-Shikshakosh ID</label>
                     <input type="text" id="modalAdmEshikshakosh" maxlength="15" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600;">
+                </div>
+                <div class="adm-official-verif-row id-span-full">
+                    <div class="adm-official-verif-header">
+                        <span>📋 आधिकारिक नामांकन विवरण (Official Admission Verification)</span>
+                    </div>
+                    <div class="adm-official-verif-fields">
+                        <div>
+                            <label for="modalAdmNumber">नामांकन संख्या (Admission No.) <span style="color:#dc2626">*</span></label>
+                            <input type="text" id="modalAdmNumber" maxlength="30" placeholder="e.g. 2026/001 या 145" autocomplete="off">
+                        </div>
+                        <div>
+                            <label for="modalAdmDate">नामांकन तिथि (Admission Date) <span style="color:#dc2626">*</span></label>
+                            <input type="date" id="modalAdmDate">
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -532,6 +555,54 @@
                 </div>
             </div>
 
+        </form>
+    </div>
+</div>
+
+<!-- Compact Quick Verify Modal (Admission No. & Admission Date) -->
+<div id="admQuickVerifyModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 100000; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px);">
+    <div class="modal-content adm-qv-dialog" role="dialog" aria-modal="true" aria-labelledby="qvAdmModalTitle">
+        <div class="verif-modal-header">
+            <div class="verif-modal-header-top">
+                <div class="verif-modal-title-wrap">
+                    <span class="verif-modal-title" id="qvAdmModalTitle">✅ नामांकन सत्यापन (Quick Verify)</span>
+                </div>
+                <button type="button" id="btnCloseQvModal" class="verif-modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="adm-qv-summary">
+                <div><strong id="qvAdmStudentName">-</strong></div>
+                <div class="adm-qv-meta">
+                    <span id="qvAdmFatherName">-</span> &bull;
+                    <span id="qvAdmClassStream">-</span> &bull;
+                    App ID: <strong id="qvAdmAppIdBadge" style="color: #fbbf24;">-</strong>
+                </div>
+            </div>
+        </div>
+
+        <form id="quickVerifyAdmForm" class="adm-qv-form">
+            <input type="hidden" id="qvAdmAppId">
+            <div class="adm-qv-body">
+                <div class="adm-qv-field">
+                    <label for="qvAdmNumber">नामांकन संख्या (Admission No.) <span style="color:#dc2626">*</span></label>
+                    <input type="text" id="qvAdmNumber" maxlength="30" required placeholder="e.g. 2026/001 या 145" autocomplete="off">
+                </div>
+                <div class="adm-qv-field">
+                    <label for="qvAdmDate">नामांकन तिथि (Admission Date) <span style="color:#dc2626">*</span></label>
+                    <input type="date" id="qvAdmDate" required>
+                    <small class="adm-qv-hint">डिफ़ॉल्ट आज की तिथि सेट है — आवश्यकतानुसार बदल सकते हैं।</small>
+                </div>
+            </div>
+            <div class="adm-qv-footer">
+                <button type="button" id="btnQvOpenFullModal" class="btn btn-secondary adm-qv-btn-full">
+                    👁️ Edit Full Form
+                </button>
+                <div class="adm-qv-footer-right">
+                    <button type="button" id="btnCancelQvModal" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="btnQvSubmit" class="btn btn-primary" style="background: #10b981; border-color: #10b981; color: #fff; font-weight: 700;">
+                        ✅ Confirm Verify
+                    </button>
+                </div>
+            </div>
         </form>
     </div>
 </div>

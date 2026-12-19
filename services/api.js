@@ -2,6 +2,33 @@
 
 import { CONFIG } from "../config/config.js";
 import { getSession, clearSession } from "./session.js";
+import { beginNetworkActivity, endNetworkActivity } from "../components/loader.js?t=202612191400";
+
+const ACTION_LOADING_LABELS = {
+    "registration.getAll": "Loading registrations...",
+    "registration.coverage": "Checking registration status...",
+    "registration.verify": "Saving registration...",
+    "admission.getAll": "Loading admissions...",
+    "admission.verify": "Saving admission verification...",
+    "student.master.load": "Loading student records...",
+    "subject.tag.loadStudents": "Loading students...",
+    "subject.tag.save": "Saving subject tags...",
+    "exam.marks.load": "Loading marks...",
+    "exam.marks.save": "Saving marks...",
+    "exam.results.generate": "Generating results...",
+    "portal.notices.list": "Loading notices...",
+    "portal.notice.save": "Publishing notice...",
+    "settings.load": "Loading portal settings...",
+    "sessions.list": "Syncing academic session...",
+    "exam.list": "Loading exams..."
+};
+
+function getActionLoadingLabel(actionPath, isMutation) {
+    if (ACTION_LOADING_LABELS[actionPath]) {
+        return ACTION_LOADING_LABELS[actionPath];
+    }
+    return isMutation ? "Saving changes..." : "Loading data from server...";
+}
 
 // In-Memory API Cache Map
 const apiCache = new Map();
@@ -305,21 +332,32 @@ export async function apiRequest(path, options = {}) {
         }
         let response;
         let rawText;
-        try {
-            const fetched = await fetchAppsScript(finalUrl, fetchOptions);
-            response = fetched.response;
-            rawText = fetched.text;
-        } catch (netErr) {
-            console.error("API Fetch Error:", netErr);
-            if (!session || !session.user?.email) {
-                clearSession();
-                window.location.hash = "#/login";
-                throw new Error("Session expired or not signed in. Please sign in to continue.");
-            }
-            throw new Error("Unable to connect to school server. Please check your internet connection.");
+        let payload;
+        const showNetworkIndicator = !options.silent;
+        if (showNetworkIndicator) {
+            beginNetworkActivity(options.loadingLabel || getActionLoadingLabel(actionPath, isMutation));
         }
+        try {
+            try {
+                const fetched = await fetchAppsScript(finalUrl, fetchOptions);
+                response = fetched.response;
+                rawText = fetched.text;
+            } catch (netErr) {
+                console.error("API Fetch Error:", netErr);
+                if (!session || !session.user?.email) {
+                    clearSession();
+                    window.location.hash = "#/login";
+                    throw new Error("Session expired or not signed in. Please sign in to continue.");
+                }
+                throw new Error("Unable to connect to school server. Please check your internet connection.");
+            }
 
-        const payload = parseApiJson(rawText, response.status);
+            payload = parseApiJson(rawText, response.status);
+        } finally {
+            if (showNetworkIndicator) {
+                endNetworkActivity();
+            }
+        }
 
         if (!response.ok) {
             throw new Error(payload.error ?? payload.message ?? `API request failed with status ${response.status}`);

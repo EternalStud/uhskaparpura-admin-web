@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612161625";
-import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161625";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612191400";
+import { apiRequest } from "../../../services/api.js?t=202612191400";
+import { renderNavbar } from "../../../components/navbar.js?t=202612191400";
 
 // Local state
 let examsList = [];

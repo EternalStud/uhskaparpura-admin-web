@@ -1,9 +1,9 @@
 "use strict";
 
 import { showToast } from "../../../components/toast.js";
-import { apiRequest } from "../../../services/api.js";
-import { renderNavbar } from "../../../components/navbar.js?t=202612161625";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161625";
+import { apiRequest } from "../../../services/api.js?t=202612191400";
+import { renderNavbar } from "../../../components/navbar.js?t=202612191400";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612191400";
 
 let rawStudents = [];
 let isLoaded = false;
@@ -305,17 +305,15 @@ export async function initStudentMasterView() {
         const statsPanel = document.querySelector("#stats-panel");
         if (statsPanel) statsPanel.style.display = "none";
 
+        // Show skeleton immediately so users see loading before session sync completes
+        if (skeleton) skeleton.style.display = "flex";
+        if (tableContainer) tableContainer.style.display = "none";
+        if (mobileWorkspace) mobileWorkspace.style.display = "none";
+
         // Populate 2 active academic sessions (Current selected by default)
         if (academicYearInput) {
             await populateSessionSelect(academicYearInput);
         }
-
-        if (skeleton) skeleton.style.display = "none";
-        if (tableContainer) tableContainer.style.display = "block";
-        if (mobileWorkspace) mobileWorkspace.style.display = "flex";
-
-        // Initial rendering of placeholders
-        applyFiltersAndRender();
 
         // Wire filters listeners
         const classSelect = document.querySelector("#filter-class");

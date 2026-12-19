@@ -2,6 +2,10 @@
 
 let progressInterval = null;
 let currentProgress = 0;
+let activeNetworkRequests = 0;
+let networkLabels = [];
+let networkPillTimer = null;
+let networkBarRemoveTimer = null;
 
 /**
  * Injects required styles for the premium loader, eyes animation, progress bar, and local loaders.
@@ -86,6 +90,97 @@ function injectStyles() {
             transition: opacity 250ms ease-in-out;
         }
 
+        /* Global non-blocking network activity bar & pill */
+        .network-progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(79, 70, 229, 0.14);
+            z-index: 100001;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 1;
+            transition: opacity 220ms ease;
+        }
+        .network-progress-bar.is-done {
+            opacity: 0;
+        }
+        .network-progress-bar-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 38%;
+            background: linear-gradient(90deg, #4f46e5, #6366f1, #06b6d4);
+            border-radius: 999px;
+            box-shadow: 0 0 10px rgba(79, 70, 229, 0.45);
+            animation: networkBarSlide 1.15s infinite cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .network-status-pill {
+            position: fixed;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-6px);
+            z-index: 100000;
+            pointer-events: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: calc(100vw - 24px);
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.96);
+            color: #1e293b;
+            border: 1px solid rgba(79, 70, 229, 0.35);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(79, 70, 229, 0.18);
+            backdrop-filter: blur(8px);
+            font-size: 0.82rem;
+            font-weight: 700;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0;
+            transition: opacity 180ms ease, transform 180ms ease;
+        }
+        .network-status-pill.is-visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .network-status-pill.is-hidden {
+            display: none !important;
+        }
+        :root[data-theme="dark"] .network-status-pill {
+            background: rgba(30, 41, 59, 0.96);
+            color: #f8fafc;
+            border-color: #6366f1;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+        .network-status-spinner {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(79, 70, 229, 0.22);
+            border-top-color: #4f46e5;
+            flex-shrink: 0;
+            animation: networkPillSpin 0.72s linear infinite;
+        }
+        :root[data-theme="dark"] .network-status-spinner {
+            border-color: rgba(129, 140, 248, 0.26);
+            border-top-color: #818cf8;
+        }
+
+        @keyframes networkBarSlide {
+            0% { left: -40%; width: 32%; }
+            50% { left: 32%; width: 44%; }
+            100% { left: 105%; width: 30%; }
+        }
+        @keyframes networkPillSpin {
+            to { transform: rotate(360deg); }
+        }
+
         @keyframes pupilLook {
             0%, 100% { transform: translate(0px, 0px); }
             15% { transform: translate(-3px, 0px); }
@@ -112,13 +207,168 @@ function injectStyles() {
     document.head.appendChild(style);
 }
 
+function normalizeLoaderOptions(options) {
+    if (typeof options === "string") {
+        return { blocking: true, message: options.trim() || "Processing request..." };
+    }
+    if (options && typeof options === "object") {
+        return {
+            blocking: options.blocking !== false,
+            message: typeof options.message === "string" && options.message.trim()
+                ? options.message.trim()
+                : "Processing request..."
+        };
+    }
+    return { blocking: true, message: "Processing request..." };
+}
+
+function isBlockingLoaderOpen() {
+    const root = document.querySelector("#loader-root");
+    return Boolean(root && root.children.length > 0);
+}
+
+function escapeLoaderText(text) {
+    return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+function updateNetworkPillVisibility() {
+    const pill = document.querySelector(".network-status-pill");
+    if (!pill) return;
+    if (activeNetworkRequests <= 0 || isBlockingLoaderOpen()) {
+        pill.classList.remove("is-visible");
+        pill.classList.add("is-hidden");
+        return;
+    }
+    const labelText = networkLabels.length ? networkLabels[networkLabels.length - 1] : "Processing request...";
+    const textEl = pill.querySelector(".network-status-text");
+    if (textEl) textEl.textContent = labelText;
+    pill.classList.remove("is-hidden");
+    requestAnimationFrame(() => {
+        if (activeNetworkRequests > 0 && !isBlockingLoaderOpen()) {
+            pill.classList.add("is-visible");
+        }
+    });
+}
+
+function ensureNetworkBar() {
+    if (networkBarRemoveTimer) {
+        clearTimeout(networkBarRemoveTimer);
+        networkBarRemoveTimer = null;
+    }
+    let bar = document.querySelector(".network-progress-bar");
+    if (!bar) {
+        bar = document.createElement("div");
+        bar.className = "network-progress-bar";
+        bar.setAttribute("aria-hidden", "true");
+        bar.innerHTML = `<div class="network-progress-bar-fill"></div>`;
+        document.body.appendChild(bar);
+    } else {
+        bar.classList.remove("is-done");
+    }
+}
+
+function ensureNetworkPill(label) {
+    let pill = document.querySelector(".network-status-pill");
+    if (!pill) {
+        pill = document.createElement("div");
+        pill.className = "network-status-pill is-hidden";
+        pill.setAttribute("role", "status");
+        pill.setAttribute("aria-live", "polite");
+        pill.innerHTML = `<span class="network-status-spinner" aria-hidden="true"></span><span class="network-status-text"></span>`;
+        document.body.appendChild(pill);
+    }
+    const textEl = pill.querySelector(".network-status-text");
+    if (textEl) textEl.textContent = label;
+    return pill;
+}
+
+/**
+ * Starts a ref-counted global non-blocking indicator for server requests.
+ * @param {string} label Contextual status text shown in the floating pill.
+ */
+export function beginNetworkActivity(label = "Processing request...") {
+    try {
+        injectStyles();
+        const cleanLabel = typeof label === "string" && label.trim() ? label.trim() : "Processing request...";
+        activeNetworkRequests += 1;
+        networkLabels.push(cleanLabel);
+
+        ensureNetworkBar();
+        ensureNetworkPill(cleanLabel);
+
+        if (isBlockingLoaderOpen()) {
+            updateNetworkPillVisibility();
+            return;
+        }
+
+        const existingPill = document.querySelector(".network-status-pill");
+        if (existingPill && existingPill.classList.contains("is-visible")) {
+            updateNetworkPillVisibility();
+            return;
+        }
+
+        if (networkPillTimer) clearTimeout(networkPillTimer);
+        networkPillTimer = setTimeout(() => {
+            networkPillTimer = null;
+            updateNetworkPillVisibility();
+        }, 100);
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+/**
+ * Finishes one active server request tracked by beginNetworkActivity().
+ */
+export function endNetworkActivity() {
+    try {
+        activeNetworkRequests = Math.max(0, activeNetworkRequests - 1);
+        if (networkLabels.length > 0) networkLabels.pop();
+
+        if (activeNetworkRequests > 0) {
+            updateNetworkPillVisibility();
+            return;
+        }
+
+        if (networkPillTimer) {
+            clearTimeout(networkPillTimer);
+            networkPillTimer = null;
+        }
+
+        const pill = document.querySelector(".network-status-pill");
+        if (pill) {
+            pill.classList.remove("is-visible");
+            setTimeout(() => {
+                if (activeNetworkRequests <= 0) pill.remove();
+            }, 200);
+        }
+
+        const bar = document.querySelector(".network-progress-bar");
+        if (bar) {
+            bar.classList.add("is-done");
+            if (networkBarRemoveTimer) clearTimeout(networkBarRemoveTimer);
+            networkBarRemoveTimer = setTimeout(() => {
+                networkBarRemoveTimer = null;
+                if (activeNetworkRequests <= 0) bar.remove();
+            }, 240);
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
+
 /**
  * Shows the global loading indicator with a top progress bar.
+ * @param {string | { blocking?: boolean, message?: string }} options Optional message or options object.
  * @returns {void}
  */
 export function showLoader(options = { blocking: true }) {
     try {
         injectStyles();
+        const opts = normalizeLoaderOptions(options);
         
         // Add top progress bar directly to body
         if (!document.querySelector(".top-progress-bar")) {
@@ -127,25 +377,31 @@ export function showLoader(options = { blocking: true }) {
             document.body.appendChild(bar);
         }
 
-        if (options && options.blocking !== false) {
+        if (opts.blocking) {
             const root = document.querySelector("#loader-root");
-            if (root && !root.children.length) {
-                root.innerHTML = `
-                    <div class="loader-backdrop" role="status" aria-label="Loading">
-                        <div class="loader-spinner-container">
-                            <div class="eyes-loader">
-                                <svg width="70" height="30" viewBox="0 0 70 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <ellipse cx="22" cy="15" rx="12" ry="12" fill="white" stroke="var(--color-primary, #4f46e5)" stroke-width="2.5"/>
-                                    <ellipse cx="48" cy="15" rx="12" ry="12" fill="white" stroke="var(--color-primary, #4f46e5)" stroke-width="2.5"/>
-                                    <circle class="loader-pupil" cx="22" cy="15" r="4.5" fill="#1e293b"/>
-                                    <circle class="loader-pupil" cx="48" cy="15" r="4.5" fill="#1e293b"/>
-                                </svg>
+            if (root) {
+                if (!root.children.length) {
+                    root.innerHTML = `
+                        <div class="loader-backdrop" role="status" aria-label="Loading">
+                            <div class="loader-spinner-container">
+                                <div class="eyes-loader">
+                                    <svg width="70" height="30" viewBox="0 0 70 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <ellipse cx="22" cy="15" rx="12" ry="12" fill="white" stroke="var(--color-primary, #4f46e5)" stroke-width="2.5"/>
+                                        <ellipse cx="48" cy="15" rx="12" ry="12" fill="white" stroke="var(--color-primary, #4f46e5)" stroke-width="2.5"/>
+                                        <circle class="loader-pupil" cx="22" cy="15" r="4.5" fill="#1e293b"/>
+                                        <circle class="loader-pupil" cx="48" cy="15" r="4.5" fill="#1e293b"/>
+                                    </svg>
+                                </div>
+                                <div class="loader-spinner-text">${escapeLoaderText(opts.message)}</div>
                             </div>
-                            <div class="loader-spinner-text">Processing request...</div>
                         </div>
-                    </div>
-                `;
+                    `;
+                } else {
+                    const textEl = root.querySelector(".loader-spinner-text");
+                    if (textEl) textEl.textContent = opts.message;
+                }
             }
+            updateNetworkPillVisibility();
         }
 
         startProgressBar();
@@ -162,6 +418,9 @@ export function hideLoader() {
     try {
         document.querySelector("#loader-root")?.replaceChildren();
         finishProgressBar();
+        if (activeNetworkRequests > 0) {
+            updateNetworkPillVisibility();
+        }
     } catch (error) {
         console.error(error);
     }

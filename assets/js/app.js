@@ -1,6 +1,6 @@
 "use strict";
 
-import { initRouter, navigateTo, getInitialRoute } from "./router.js?t=202612161625";
+import { initRouter, navigateTo, getInitialRoute } from "./router.js?t=202612191400";
 import { restoreSession } from "../../services/session.js";
 import { showToast } from "../../components/toast.js";
 
@@ -9,8 +9,8 @@ const startApp = async () => {
         const session = await restoreSession();
         if (session && session.token && !session.token.startsWith("UHSSESS_")) {
             // Silently upgrade active session to 30-day server-signed token
-            import("../../services/api.js").then(({ apiRequest }) => {
-                apiRequest("auth.profile").then((profileRes) => {
+            import("../../services/api.js?t=202612191400").then(({ apiRequest }) => {
+                apiRequest("auth.profile", { silent: true }).then((profileRes) => {
                     if (profileRes?.success && profileRes.token) {
                         session.token = profileRes.token;
                         session.expiresAt = Date.now() + (profileRes.expiresIn || (30 * 24 * 60 * 60 * 1000));

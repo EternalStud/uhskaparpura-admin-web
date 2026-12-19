@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612161625";
+import { renderNavbar } from "../../../components/navbar.js?t=202612191400";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161625";
-import { apiRequest } from "../../../services/api.js";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612191400";
+import { apiRequest } from "../../../services/api.js?t=202612191400";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612161625";
+import { populateSessionSelect, toRegistrationSession } from "../../../services/academicYear.js?t=202612191400";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612161625";
+} from "./adminMediaStudio.js?t=202612191400";
 
 let allRegistrations = [];
 let currentFilteredRegistrations = [];
@@ -535,6 +535,7 @@ function toggleAllVisibleRegSelection(checked) {
 }
 
 function renderRegistrationsSkeleton() {
+    setRegViewMode(regViewMode);
     ["stat-total-count", "stat-verified-count", "stat-pending-count"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = "—";
@@ -543,10 +544,19 @@ function renderRegistrationsSkeleton() {
     if (summaryBar) {
         summaryBar.innerHTML = Array.from({ length: 4 }, () => `<div class="skeleton-chip"></div>`).join("");
     }
+    const bannerHtml = `
+        <div class="verif-loading-banner" role="status" aria-live="polite">
+            <span class="verif-inline-spinner" aria-hidden="true"></span>
+            <span>सर्वर से पंजीयन डेटा लोड हो रहा है... (Fetching registrations from server...)</span>
+        </div>`;
     const tbody = document.getElementById("regListTableBody");
     const mobile = document.getElementById("regMobileCardList");
     if (tbody) {
-        tbody.innerHTML = Array.from({ length: 6 }, () => `
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="9" style="padding: 12px 12px 4px;">${bannerHtml}</td>
+            </tr>
+        ` + Array.from({ length: 5 }, () => `
             <tr>
                 <td colspan="9" style="padding: 8px 12px;">
                     <div class="skeleton-row" style="height: 36px;"></div>
@@ -555,8 +565,33 @@ function renderRegistrationsSkeleton() {
         `).join("");
     }
     if (mobile) {
-        mobile.innerHTML = Array.from({ length: 4 }, () => `
+        mobile.innerHTML = bannerHtml + Array.from({ length: 4 }, () => `
             <div class="reg-mobile-card"><div class="skeleton-row" style="height: 84px;"></div></div>
+        `).join("");
+    }
+    const nfBannerHtml = `
+        <div class="verif-loading-banner" role="status" aria-live="polite">
+            <span class="verif-inline-spinner" aria-hidden="true"></span>
+            <span>लंबित छात्रों की सूची लोड हो रही है... (Checking registration status...)</span>
+        </div>`;
+    const nfTbody = document.getElementById("regNotFilledTableBody");
+    const nfMobile = document.getElementById("regNotFilledMobileList");
+    if (nfTbody) {
+        nfTbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="padding: 12px 12px 4px;">${nfBannerHtml}</td>
+            </tr>
+        ` + Array.from({ length: 4 }, () => `
+            <tr>
+                <td colspan="7" style="padding: 8px 12px;">
+                    <div class="skeleton-row" style="height: 34px;"></div>
+                </td>
+            </tr>
+        `).join("");
+    }
+    if (nfMobile) {
+        nfMobile.innerHTML = nfBannerHtml + Array.from({ length: 3 }, () => `
+            <div class="reg-mobile-card"><div class="skeleton-row" style="height: 76px;"></div></div>
         `).join("");
     }
 }

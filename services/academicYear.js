@@ -1,6 +1,6 @@
 "use strict";
 
-import { apiRequest } from "./api.js";
+import { apiRequest } from "./api.js?t=202612191400";
 
 let cachedSessionState = null;
 

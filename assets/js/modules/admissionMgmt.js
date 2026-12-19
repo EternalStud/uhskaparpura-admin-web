@@ -1,11 +1,11 @@
 "use strict";
 
-import { renderNavbar } from "../../../components/navbar.js?t=202612161625";
+import { renderNavbar } from "../../../components/navbar.js?t=202612191400";
 import { showToast } from "../../../components/toast.js";
-import { hideLoader, showLoader } from "../../../components/loader.js?t=202612161625";
-import { apiRequest } from "../../../services/api.js";
+import { hideLoader, showLoader } from "../../../components/loader.js?t=202612191400";
+import { apiRequest } from "../../../services/api.js?t=202612191400";
 import { getSession } from "../../../services/session.js";
-import { populateSessionSelect } from "../../../services/academicYear.js?t=202612161625";
+import { populateSessionSelect } from "../../../services/academicYear.js?t=202612191400";
 import {
     Verhoeff,
     escapeHtml,
@@ -17,7 +17,7 @@ import {
     wireLiveAadhaarBadge,
     wireLiveIfscAutoFill,
     exportStyledRegisterXlsx
-} from "./adminMediaStudio.js?t=202612161625";
+} from "./adminMediaStudio.js?t=202612191400";
 
 let allAdmissions = [];
 let currentFilteredAdmissions = [];
@@ -25,6 +25,7 @@ const selectedAdmIds = new Set();
 let classWiseStats = {};
 let currentModalIndex = -1;
 let currentItem = null;
+let currentQuickVerifyAppId = "";
 let pendingPhotoB64 = "";
 let pendingPhotoDataUrl = "";
 let pendingSignB64 = "";
@@ -33,6 +34,22 @@ let pendingSignDataUrl = "";
 let refreshStudentAadhaarBadge = () => {};
 let refreshParentAadhaarBadge = () => {};
 let refreshIfscBadge = () => {};
+
+function getTodayLocalIsoDate() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatDisplayDate(isoVal) {
+    const norm = normalizeDateForInput(isoVal);
+    if (!norm) return "";
+    const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return norm;
+    return `${m[3]}/${m[2]}/${m[1]}`;
+}
 
 function isCurrentUserAdmin() {
     const session = getSession();
@@ -87,6 +104,34 @@ export async function initAdmissionMgmtView() {
     document.getElementById("btnCancelAdmModal")?.addEventListener("click", closeModal);
     document.getElementById("btnAdmPrevRecord")?.addEventListener("click", () => navigateModalRecord(-1));
     document.getElementById("btnAdmNextRecord")?.addEventListener("click", () => navigateModalRecord(1));
+
+    // Quick Verify modal listeners
+    document.getElementById("btnCloseQvModal")?.addEventListener("click", closeQuickVerifyModal);
+    document.getElementById("btnCancelQvModal")?.addEventListener("click", closeQuickVerifyModal);
+    document.getElementById("btnQvOpenFullModal")?.addEventListener("click", () => {
+        const appId = currentQuickVerifyAppId || document.getElementById("qvAdmAppId")?.value || "";
+        closeQuickVerifyModal();
+        if (appId) openModal(appId);
+    });
+    document.getElementById("quickVerifyAdmForm")?.addEventListener("submit", submitQuickVerify);
+
+    // Auto-switch Pending -> Verified when teacher enters an Admission No. in full modal
+    document.getElementById("modalAdmNumber")?.addEventListener("input", (e) => {
+        const val = String(e.target.value || "").trim();
+        const statusSel = document.getElementById("modalAdmStatus");
+        const dateInp = document.getElementById("modalAdmDate");
+        const wasPending = !currentItem || String(currentItem.status || "").toLowerCase() !== "verified";
+        if (val && wasPending && statusSel && statusSel.value === "Pending") {
+            statusSel.value = "Verified";
+            if (dateInp && !dateInp.value) dateInp.value = getTodayLocalIsoDate();
+        }
+    });
+    document.getElementById("modalAdmStatus")?.addEventListener("change", (e) => {
+        const dateInp = document.getElementById("modalAdmDate");
+        if (e.target.value === "Verified" && dateInp && !dateInp.value) {
+            dateInp.value = getTodayLocalIsoDate();
+        }
+    });
 
     document.getElementById("btnAdmModalPrintReceipt")?.addEventListener("click", () => {
         const appId = document.getElementById("modalAdmAppId")?.value;
@@ -289,10 +334,19 @@ function renderAdmissionsSkeleton() {
     if (summaryBar) {
         summaryBar.innerHTML = Array.from({ length: 4 }, () => `<div class="skeleton-chip"></div>`).join("");
     }
+    const bannerHtml = `
+        <div class="verif-loading-banner" role="status" aria-live="polite">
+            <span class="verif-inline-spinner" aria-hidden="true"></span>
+            <span>सर्वर से नामांकन डेटा लोड हो रहा है... (Fetching admissions from server...)</span>
+        </div>`;
     const tbody = document.getElementById("admListTableBody");
     const mobile = document.getElementById("admMobileCardList");
     if (tbody) {
-        tbody.innerHTML = Array.from({ length: 6 }, () => `
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="9" style="padding: 12px 12px 4px;">${bannerHtml}</td>
+            </tr>
+        ` + Array.from({ length: 5 }, () => `
             <tr>
                 <td colspan="9" style="padding: 8px 12px;">
                     <div class="skeleton-row" style="height: 36px;"></div>
@@ -301,7 +355,7 @@ function renderAdmissionsSkeleton() {
         `).join("");
     }
     if (mobile) {
-        mobile.innerHTML = Array.from({ length: 4 }, () => `
+        mobile.innerHTML = bannerHtml + Array.from({ length: 4 }, () => `
             <div class="adm-mobile-card"><div class="skeleton-row" style="height: 84px;"></div></div>
         `).join("");
     }
@@ -483,7 +537,7 @@ function applyFilters() {
         if (streamVal && String(item.stream || "").toLowerCase() !== streamVal) return false;
         if (statusVal && String(item.status || "").toLowerCase() !== statusVal.toLowerCase()) return false;
         if (query) {
-            const searchStr = `${item.applicationId} ${item.studentNameEnglish} ${item.fatherName} ${item.mobile} ${item.studentAadhaar || ""} ${item.penNumber || ""} ${item.apaarId || ""}`.toLowerCase();
+            const searchStr = `${item.applicationId} ${item.admissionNumber || ""} ${item.studentNameEnglish} ${item.fatherName} ${item.mobile} ${item.studentAadhaar || ""} ${item.penNumber || ""} ${item.apaarId || ""}`.toLowerCase();
             if (!searchStr.includes(query)) return false;
         }
         return true;
@@ -521,6 +575,22 @@ function renderTable(list) {
             : `<span class="verif-status-badge verif-status-pending" style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">⏳ Pending</span>`;
 
         const formattedDate = item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : "-";
+        const admNoClean = String(item.admissionNumber || "").trim();
+        const admDateDisplay = formatDisplayDate(item.admissionDate);
+        const deskAdmMeta = (admNoClean || admDateDisplay)
+            ? `<div class="adm-verif-meta">${admNoClean ? `Adm No: <strong>${escapeHtml(admNoClean)}</strong>` : ""}${admNoClean && admDateDisplay ? " &bull; " : ""}${admDateDisplay ? escapeHtml(admDateDisplay) : ""}</div>`
+            : "";
+        const mobileAdmMeta = (admNoClean || admDateDisplay)
+            ? `
+                    <div>
+                        <div class="adm-mobile-label">Admission No</div>
+                        <div class="adm-mobile-val" style="color: #059669;">${escapeHtml(admNoClean || "-")}</div>
+                    </div>
+                    <div>
+                        <div class="adm-mobile-label">Admission Date</div>
+                        <div class="adm-mobile-val">${escapeHtml(admDateDisplay || "-")}</div>
+                    </div>`
+            : "";
 
         desktopHtml += `
             <tr style="border-bottom: 1px solid #f1f5f9;">
@@ -536,7 +606,7 @@ function renderTable(list) {
                 <td style="padding: 12px 15px;">Class ${escapeHtml(item.admissionClass)} ${item.stream ? "(" + escapeHtml(item.stream) + ")" : ""}</td>
                 <td style="padding: 12px 15px;">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</td>
                 <td style="padding: 12px 15px; font-size: 0.85rem; color: #64748b;">${escapeHtml(formattedDate)}</td>
-                <td style="padding: 12px 15px;">${statusBadge}</td>
+                <td style="padding: 12px 15px;">${statusBadge}${deskAdmMeta}</td>
                 <td style="padding: 12px 15px; text-align: center; white-space: nowrap;">
                     <button type="button" class="btn btn-sm btn-open-adm-detail" data-appid="${escapeHtml(item.applicationId)}" style="background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;">👁️ Verify / Edit</button>
                     <button type="button" class="btn btn-sm btn-print-adm-direct" data-appid="${escapeHtml(item.applicationId)}" style="background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-right: 4px;" title="Print Form">🖨️</button>
@@ -572,9 +642,9 @@ function renderTable(list) {
                         <div class="adm-mobile-val">${item.mobile ? `<a href="tel:${escapeHtml(item.mobile)}" style="color: #2563eb; text-decoration: none;">📞 ${escapeHtml(item.mobile)}</a>` : "-"}</div>
                     </div>
                     <div>
-                        <div class="adm-mobile-label">Date</div>
+                        <div class="adm-mobile-label">Submitted</div>
                         <div class="adm-mobile-val">${escapeHtml(formattedDate)}</div>
-                    </div>
+                    </div>${mobileAdmMeta}
                 </div>
                 <div class="adm-mobile-actions">
                     <button type="button" class="btn-open-adm-detail" data-appid="${escapeHtml(item.applicationId)}" style="background: #e0f2fe; color: #0369a1;">👁️ Verify / Edit</button>
@@ -620,7 +690,7 @@ function renderTable(list) {
     });
 
     document.querySelectorAll(".btn-quick-verify-adm").forEach((btn) => {
-        btn.addEventListener("click", () => quickVerify(btn.dataset.appid));
+        btn.addEventListener("click", () => openQuickVerifyModal(btn.dataset.appid));
     });
     updateAdmSelectionUi();
 }
@@ -680,6 +750,8 @@ function openModal(appId) {
     document.getElementById("modalAdmPen").value = item.penNumber || "";
     document.getElementById("modalAdmApaar").value = item.apaarId || "";
     document.getElementById("modalAdmEshikshakosh").value = item.eshikshakoshId || "";
+    document.getElementById("modalAdmNumber").value = item.admissionNumber || "";
+    document.getElementById("modalAdmDate").value = normalizeDateForInput(item.admissionDate) || getTodayLocalIsoDate();
 
     // Section 1: Basic Details
     document.getElementById("modalAdmStudentName").value = item.studentNameEnglish || "";
@@ -737,21 +809,86 @@ function closeModal() {
     pendingSignDataUrl = "";
 }
 
-async function quickVerify(appId) {
-    if (!confirm(`Confirm verification for Application ID ${appId}?`)) return;
+function openQuickVerifyModal(appId) {
+    const item = allAdmissions.find((r) => String(r.applicationId || "").trim() === String(appId || "").trim());
+    if (!item) return;
+    currentQuickVerifyAppId = item.applicationId;
+
+    const idInp = document.getElementById("qvAdmAppId");
+    const badge = document.getElementById("qvAdmAppIdBadge");
+    const nameEl = document.getElementById("qvAdmStudentName");
+    const fatherEl = document.getElementById("qvAdmFatherName");
+    const clsEl = document.getElementById("qvAdmClassStream");
+    const numInp = document.getElementById("qvAdmNumber");
+    const dateInp = document.getElementById("qvAdmDate");
+
+    if (idInp) idInp.value = item.applicationId || "";
+    if (badge) badge.textContent = item.applicationId || "-";
+    if (nameEl) nameEl.textContent = item.studentNameEnglish || "-";
+    if (fatherEl) fatherEl.textContent = `Father: ${item.fatherName || "-"}`;
+    if (clsEl) clsEl.textContent = `Class ${item.admissionClass || "-"}${item.stream ? " (" + item.stream + ")" : ""}`;
+    if (numInp) numInp.value = item.admissionNumber || "";
+    if (dateInp) dateInp.value = normalizeDateForInput(item.admissionDate) || getTodayLocalIsoDate();
+
+    const modal = document.getElementById("admQuickVerifyModal");
+    if (modal) modal.style.display = "flex";
+    window.setTimeout(() => numInp?.focus(), 60);
+}
+
+function closeQuickVerifyModal() {
+    const modal = document.getElementById("admQuickVerifyModal");
+    if (modal) modal.style.display = "none";
+    currentQuickVerifyAppId = "";
+}
+
+async function submitQuickVerify(e) {
+    e.preventDefault();
+    const appId = document.getElementById("qvAdmAppId")?.value.trim();
+    const admNoInput = document.getElementById("qvAdmNumber");
+    const admDateInput = document.getElementById("qvAdmDate");
+    const admissionNumber = String(admNoInput?.value || "").trim();
+    const admissionDate = String(admDateInput?.value || "").trim();
+
+    if (!appId) return;
+    if (!admissionNumber) {
+        showToast("कृपया नामांकन संख्या (Admission No.) दर्ज करें।", "error");
+        admNoInput?.focus();
+        return;
+    }
+    if (!admissionDate) {
+        showToast("कृपया नामांकन तिथि (Admission Date) चुनें।", "error");
+        admDateInput?.focus();
+        return;
+    }
+
     showLoader("Verifying admission...");
     try {
         const response = await apiRequest("admission.verify", {
-            body: { applicationId: appId, status: "Verified" }
+            body: {
+                applicationId: appId,
+                status: "Verified",
+                admissionNumber,
+                admissionDate
+            }
         });
         if (response && response.success) {
+            const idx = allAdmissions.findIndex((r) => r.applicationId === appId);
+            if (idx !== -1) {
+                allAdmissions[idx].status = "Verified";
+                allAdmissions[idx].admissionNumber = response.admissionNumber ?? admissionNumber;
+                allAdmissions[idx].admissionDate = response.admissionDate || admissionDate;
+            }
+            recomputeTopStats();
+            renderClassWiseStats(classWiseStats);
+            applyFilters();
+            closeQuickVerifyModal();
             showToast("Admission verified successfully!", "success");
-            await loadAdmissions();
         } else {
             showToast(response?.error || "Verification failed.", "error");
         }
-    } catch (_) {
-        showToast("Server error.", "error");
+    } catch (err) {
+        console.error(err);
+        showToast(err?.message || "Server error.", "error");
     } finally {
         hideLoader();
     }
@@ -798,6 +935,25 @@ async function saveModalChanges({ advanceNext = false } = {}) {
         return;
     }
 
+    const statusVal = document.getElementById("modalAdmStatus").value || "Verified";
+    const admNoInput = document.getElementById("modalAdmNumber");
+    const admDateInput = document.getElementById("modalAdmDate");
+    const admissionNumber = String(admNoInput?.value || "").trim();
+    const admissionDate = String(admDateInput?.value || "").trim();
+
+    if (statusVal === "Verified") {
+        if (!admissionNumber) {
+            showToast("कृपया सत्यापन से पहले नामांकन संख्या (Admission No.) दर्ज करें।", "error");
+            admNoInput?.focus();
+            return;
+        }
+        if (!admissionDate) {
+            showToast("कृपया नामांकन तिथि (Admission Date) चुनें।", "error");
+            admDateInput?.focus();
+            return;
+        }
+    }
+
     const nextIdxAfterSave = currentModalIndex + 1;
     const nextItem = advanceNext && nextIdxAfterSave < currentFilteredAdmissions.length
         ? currentFilteredAdmissions[nextIdxAfterSave]
@@ -807,7 +963,9 @@ async function saveModalChanges({ advanceNext = false } = {}) {
 
     const payload = {
         applicationId: appId,
-        status: document.getElementById("modalAdmStatus").value || "Verified",
+        status: statusVal,
+        admissionNumber,
+        admissionDate,
         stream: document.getElementById("modalAdmStream").value.trim(),
         studentNameEnglish: document.getElementById("modalAdmStudentName").value.trim().toUpperCase(),
         dob: document.getElementById("modalAdmDob").value,
@@ -847,6 +1005,8 @@ async function saveModalChanges({ advanceNext = false } = {}) {
             const idx = allAdmissions.findIndex((r) => r.applicationId === appId);
             if (idx !== -1) {
                 Object.assign(allAdmissions[idx], payload, {
+                    admissionNumber: response.admissionNumber ?? payload.admissionNumber,
+                    admissionDate: response.admissionDate || payload.admissionDate,
                     bankAccount: payload.accountNumber,
                     bankIFSC: payload.ifscCode,
                     photoUrl: response.photoUrl || allAdmissions[idx].photoUrl,
@@ -919,11 +1079,14 @@ async function handleExportAdmissionsExcel() {
             { header: "CWSN", key: "cwsn", width: 8, align: "center" },
             { header: "Income", key: "income", text: true, width: 11, align: "right" },
             { header: "Status", key: "status", width: 11, align: "center" },
+            { header: "Admission No", key: "admissionNumber", text: true, width: 15, align: "center" },
+            { header: "Admission Date", key: "admissionDateFormatted", text: true, width: 14, align: "center" },
             { header: "Submitted On", key: "submittedOn", text: true, width: 13, align: "center" }
         ];
 
         const rows = list.map((item) => ({
             ...item,
+            admissionDateFormatted: formatDisplayDate(item.admissionDate),
             accountNumber: item.accountNumber || item.bankAccount || "",
             ifscCode: item.ifscCode || item.bankIFSC || "",
             submittedOn: item.timestamp ? new Date(item.timestamp).toLocaleDateString("en-IN") : ""
@@ -984,6 +1147,11 @@ function handlePrintAllAdmissions(list) {
                 <span>Class: <strong>Class ${escapeHtml(d.admissionClass || "-")} ${d.stream ? "(" + escapeHtml(d.stream) + ")" : ""}</strong></span>
                 <span>Status: <strong>${escapeHtml(d.status || "Pending")}</strong></span>
             </div>
+            ${(d.admissionNumber || d.admissionDate) ? `
+            <div class="rc-strip" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46;">
+                <span>Admission No.: <strong>${escapeHtml(d.admissionNumber || "-")}</strong></span>
+                <span>Admission Date: <strong>${escapeHtml(formatDisplayDate(d.admissionDate) || "-")}</strong></span>
+            </div>` : ""}
             <div style="display:flex;gap:10px;align-items:flex-start;">
                 <table class="tbl" style="flex:1;">
                     <tr><th>Student Name</th><td colspan="3"><strong>${escapeHtml(d.studentNameEnglish || "-")}</strong></td></tr>

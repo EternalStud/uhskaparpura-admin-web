@@ -1,9 +1,9 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612161625";
+import { renderNavbar } from "../../components/navbar.js?t=202612191400";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612161625";
+import { navigateTo } from "./router.js?t=202612191400";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
-import { apiRequest } from "../../services/api.js";
+import { apiRequest } from "../../services/api.js?t=202612191400";
 
 const modules = [
     {
@@ -222,11 +222,11 @@ export async function initDashboardView() {
         });
 
         // Warm core caches in background so modules open near-instantly
-        void apiRequest("exam.list").catch(() => {});
+        void apiRequest("exam.list", { silent: true }).catch(() => {});
         window.setTimeout(() => {
-            void apiRequest("sessions.list").catch(() => {});
+            void apiRequest("sessions.list", { silent: true }).catch(() => {});
             if (userRole === "ADMIN" || userRole === "HM") {
-                void apiRequest("settings.load").catch(() => {});
+                void apiRequest("settings.load", { silent: true }).catch(() => {});
             }
         }, 350);
     } catch (error) {

@@ -144,15 +144,23 @@
                         </thead>
                         <tbody id="regListTableBody">
                             <tr>
-                                <td colspan="9" style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</td>
+                                <td colspan="9" style="padding: 16px;">
+                                    <div class="verif-loading-banner">
+                                        <span class="verif-inline-spinner" aria-hidden="true"></span>
+                                        <span>सर्वर से पंजीयन डेटा लोड हो रहा है... (Loading registrations...)</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
                 <!-- Mobile Cards List View (Submitted) -->
-                <div class="mobile-only-view" id="regMobileCardList" style="display: none; flex-direction: column; gap: 14px;">
-                    <div style="text-align: center; padding: 30px; color: #94a3b8;">लोड हो रहा है... (Loading registrations...)</div>
+                <div class="mobile-only-view" id="regMobileCardList" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div class="verif-loading-banner">
+                        <span class="verif-inline-spinner" aria-hidden="true"></span>
+                        <span>सर्वर से पंजीयन डेटा लोड हो रहा है... (Loading registrations...)</span>
+                    </div>
                 </div>
 
                 <!-- Not Filled Yet Desktop View -->
@@ -171,7 +179,12 @@
                         </thead>
                         <tbody id="regNotFilledTableBody">
                             <tr>
-                                <td colspan="7" style="text-align: center; padding: 30px; color: #94a3b8;">Loading coverage...</td>
+                                <td colspan="7" style="padding: 16px;">
+                                    <div class="verif-loading-banner">
+                                        <span class="verif-inline-spinner" aria-hidden="true"></span>
+                                        <span>लंबित छात्रों की सूची लोड हो रही है... (Checking registration status...)</span>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -179,6 +192,10 @@
 
                 <!-- Not Filled Yet Mobile Cards View -->
                 <div class="mobile-only-view" id="regNotFilledMobileList" style="display: none; flex-direction: column; gap: 14px;">
+                    <div class="verif-loading-banner">
+                        <span class="verif-inline-spinner" aria-hidden="true"></span>
+                        <span>लंबित छात्रों की सूची लोड हो रही है... (Checking registration status...)</span>
+                    </div>
                 </div>
             </div>
         </div>
