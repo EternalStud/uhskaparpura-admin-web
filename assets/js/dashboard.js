@@ -1,9 +1,28 @@
-import { renderNavbar } from "../../components/navbar.js?t=202612191400";
+import { renderNavbar } from "../../components/navbar.js?t=202612191430";
 import { logout } from "../../services/auth.js";
-import { navigateTo } from "./router.js?t=202612191400";
+import { navigateTo } from "./router.js?t=202612191430";
 import { showToast } from "../../components/toast.js";
 import { getSession, saveSession } from "../../services/session.js";
-import { apiRequest } from "../../services/api.js?t=202612191400";
+import { apiRequest } from "../../services/api.js?t=202612191430";
+import { getFallbackSessions } from "../../services/academicYear.js?t=202612191430";
+
+const ROLE_META = {
+    ADMIN: {
+        icon: "admin_panel_settings",
+        label: "School Admin Portal",
+        subtitle: "Manage admissions, registrations, student records, exams, results, and website."
+    },
+    HM: {
+        icon: "verified_user",
+        label: "Headmaster Console",
+        subtitle: "Monitor admissions, registrations, exams, results, and school notices."
+    },
+    TEACHER: {
+        icon: "school",
+        label: "Teacher Portal",
+        subtitle: "Manage student records, subject tagging, marks entry, verifications, and notices."
+    }
+};
 
 const modules = [
     {
@@ -180,6 +199,20 @@ export async function initDashboardView() {
             }
         }
 
+        const roleMeta = ROLE_META[userRole] || ROLE_META.TEACHER;
+        const roleIconEl = document.querySelector("#dashboard-role-icon");
+        const roleLabelEl = document.querySelector("#dashboard-role-label");
+        const titleEl = document.querySelector("#dashboard-title");
+        const subtitleEl = document.querySelector("#dashboard-subtitle");
+        const sessionLabelEl = document.querySelector("#dashboard-session-label");
+        const displayName = String(session?.user?.name || "").trim();
+
+        if (roleIconEl) roleIconEl.textContent = roleMeta.icon;
+        if (roleLabelEl) roleLabelEl.textContent = roleMeta.label;
+        if (titleEl) titleEl.textContent = displayName ? `Welcome, ${displayName}` : "School Portal Dashboard";
+        if (subtitleEl) subtitleEl.textContent = roleMeta.subtitle;
+        if (sessionLabelEl) sessionLabelEl.textContent = `Session ${getFallbackSessions().activeSession}`;
+
         const visibleCards = modules.filter(module => {
             if (module.hidden) return false;
             // Hide Admin/HM-only modules from TEACHERs (allow portal-control as Notice Board)
@@ -224,7 +257,13 @@ export async function initDashboardView() {
         // Warm core caches in background so modules open near-instantly
         void apiRequest("exam.list", { silent: true }).catch(() => {});
         window.setTimeout(() => {
-            void apiRequest("sessions.list", { silent: true }).catch(() => {});
+            void apiRequest("sessions.list", { silent: true })
+                .then((res) => {
+                    if (res?.activeSession && sessionLabelEl) {
+                        sessionLabelEl.textContent = `Session ${res.activeSession}`;
+                    }
+                })
+                .catch(() => {});
             if (userRole === "ADMIN" || userRole === "HM") {
                 void apiRequest("settings.load", { silent: true }).catch(() => {});
             }

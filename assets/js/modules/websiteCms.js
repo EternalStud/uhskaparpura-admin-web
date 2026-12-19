@@ -1,8 +1,8 @@
 "use strict";
 
-import { apiRequest } from "../../../services/api.js?t=202612191400";
+import { apiRequest } from "../../../services/api.js?t=202612191430";
 import { showToast } from "../../../components/toast.js";
-import { showLoader, hideLoader } from "../../../components/loader.js?t=202612191400";
+import { showLoader, hideLoader } from "../../../components/loader.js?t=202612191430";
 
 const DEFAULT_GALLERY_URL = "https://drive.google.com/drive/folders/1fYqzZA8aM9VlTtkM7Z92DWV1Ck6M9eXn?usp=sharing";
 

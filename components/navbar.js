@@ -120,7 +120,7 @@ export function renderNavbar(target) {
                     </span>
                     <span class="topbar-title">
                         <strong>UHS Kaparpura</strong>
-                        <span>${session?.user?.email ?? "Examination Portal"}</span>
+                        <span>${session?.user?.email ?? "School Portal"}</span>
                     </span>
                 </div>
                 <div class="nav-actions-group">

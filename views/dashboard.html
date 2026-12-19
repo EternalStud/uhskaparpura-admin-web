@@ -2,12 +2,18 @@
     <header id="navbar-root"></header>
     <main class="dashboard-main">
         <section class="dashboard-head" aria-labelledby="dashboard-title">
-            <span class="status-pill">
-                <span class="material-symbols-rounded" aria-hidden="true">verified_user</span>
-                Examination Admin
-            </span>
-            <h1 id="dashboard-title">Dashboard</h1>
-            <p>Select a workspace to manage student records, subject tags, marks, verifications, and results.</p>
+            <div class="dashboard-head-badges">
+                <span class="status-pill" id="dashboard-role-pill">
+                    <span class="material-symbols-rounded" id="dashboard-role-icon" aria-hidden="true">verified_user</span>
+                    <span id="dashboard-role-label">School Portal</span>
+                </span>
+                <span class="status-pill session-pill" id="dashboard-session-pill">
+                    <span class="material-symbols-rounded" aria-hidden="true">calendar_month</span>
+                    <span id="dashboard-session-label">Session</span>
+                </span>
+            </div>
+            <h1 id="dashboard-title">Welcome</h1>
+            <p id="dashboard-subtitle">Select a workspace to manage school operations.</p>
         </section>
         <section id="dashboard-actions" class="dashboard-grid" aria-label="Dashboard modules"></section>
     </main>

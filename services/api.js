@@ -2,7 +2,7 @@
 
 import { CONFIG } from "../config/config.js";
 import { getSession, clearSession } from "./session.js";
-import { beginNetworkActivity, endNetworkActivity } from "../components/loader.js?t=202612191400";
+import { beginNetworkActivity, endNetworkActivity } from "../components/loader.js?t=202612191430";
 
 const ACTION_LOADING_LABELS = {
     "registration.getAll": "Loading registrations...",
